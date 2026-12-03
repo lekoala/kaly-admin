@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Kaly\Admin;
 
+use Kaly\Core\Middleware\CsrfMiddleware;
+use Kaly\Core\Module;
 use Kaly\Di\Definitions;
 use Kaly\View\RendererInterface;
 use Kaly\View\TemplatePathRegistryInterface;
+use Psr\Http\Server\MiddlewareInterface;
 
 /**
  * Package entry points for an application composing the admin layer.
@@ -14,7 +17,7 @@ use Kaly\View\TemplatePathRegistryInterface;
  * Kaly never discovers packages installed in vendor/ (kaly docs/modules.md),
  * so the application enables the admin explicitly from one of its own modules
  * (typically `modules/Admin/config.php`) and, for assets, from its composition
- * root. Nothing here decides routes, identity or authorization.
+ * root. Nothing here decides identity or the application's permissions.
  */
 final class Admin
 {
@@ -40,18 +43,38 @@ final class Admin
     }
 
     /**
-     * Register the package templates under `@admin` on the application renderer.
+     * Turn an application module into the admin scope.
      *
-     * The application module that calls this must not have its own
-     * `templates/` folder: kaly-tpl keeps one directory per namespace and the
-     * last registration wins (no per-file override cascade).
+     * Always installs, in this order: the application's identity middlewares,
+     * CSRF and the guard. There is no way to mount the admin without them
+     * (deny by default); the application then declares its routes with
+     * `$module->routes(...)`. Convention routing is disabled so that only
+     * explicitly declared routes are reachable.
+     *
+     * The module folder must not contain a `templates/` directory: kaly-tpl
+     * keeps one directory per namespace and `@admin` belongs to the package.
+     *
+     * @param list<class-string<MiddlewareInterface>> $identity Middlewares restoring the principal
      */
-    public static function registerTemplates(Definitions $di): void
-    {
+    public static function mount(
+        Module $module,
+        Definitions $di,
+        Shell $shell,
+        AdminGuard $guard,
+        array $identity = [],
+        string $path = self::NAMESPACE,
+    ): Module {
         $di->callback(RendererInterface::class, static function (RendererInterface $renderer): void {
             if ($renderer instanceof TemplatePathRegistryInterface) {
                 $renderer->setPath(self::NAMESPACE, self::templatesDir());
             }
         });
+        $di->set(Shell::class, $shell);
+        $di->set(AdminGuard::class, $guard);
+
+        return $module
+            ->mount($path)
+            ->withoutConventionRouting()
+            ->middleware(...$identity, ...[CsrfMiddleware::class, AdminGuard::class]);
     }
 }

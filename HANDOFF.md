@@ -55,9 +55,13 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 3. **P3.** Copy kaly-demo-app's `ActualTheme` and `FormErrors` when kaly-forms is first imported, then `composer require lekoala/kaly-forms:^0.3`. Build customer edit, archive action and failed-task retry. Then the settings page form.
 4. **P4.** Audit, docs, decision on create/delete.
 
-## Decisions waiting for the maintainer
+## Working stance
 
-1. Should the package refuse to boot when the admin module has no guard? Today the guard is app-owned and only documented.
-2. How should a single package template be overridden (kaly-tpl has no fallback chain)? The options are an upstream kaly-tpl change, an `exists()` check across two namespaces, or "copy the namespace".
-3. Should vendored assets (~430 KB) stay in the package, or should the app vendor them? Should `actual.full.js` ship?
-4. Upstream frictions to file (listed in SPIKE-REPORT.md): `AssetSources` not extensible, the stale data-grid PHP demo, and a Kaly docs version mention.
+The briefing is a starting point, not a contract: make the smart call, record it with its tradeoff in SPIKE-REPORT.md, and move on. Ask only before outward-facing actions (push, tag, publish, filing upstream issues).
+
+Decisions already taken (details in SPIKE-REPORT.md):
+
+- Deny by default is structural: `Admin::mount()` always installs identity → CSRF → `AdminGuard`.
+- There is no template override layer. Pages are app templates; the shell is customized through `Shell` and CSS tokens.
+- Prebuilt assets stay in the package, and only the files actually used ship.
+- Upstream frictions are drafted in [docs/upstream-issues.md](docs/upstream-issues.md) and not filed.

@@ -35,9 +35,9 @@ composer test           # Mago format/lint/analyze/guard + kaly-tests
 ## Layout
 
 ```text
-src/            package code (Kaly\Admin\): Admin entry points, Shell, NavItem
+src/            package code (Kaly\Admin\): Admin::mount(), AdminGuard, Shell, NavItem
 templates/      package templates, registered as @admin (kaly-tpl)
-assets/         prebuilt files served as @admin: Actual CSS 0.22.0, data-grid 3.11.0, admin.css
+assets/         prebuilt files served as @admin (no Node): Actual CSS 0.22.0, data-grid 3.11.0, admin.css
 examples/demo/  the single runnable demo app (Demo\): modules/Login, modules/Admin, demo identities
 tests/          kaly-tests suites driving the demo through Kaly's TestClient
 docs/           design notes and the verified integration inventory

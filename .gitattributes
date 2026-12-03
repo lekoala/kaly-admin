@@ -15,3 +15,6 @@
 /ROADMAP.md export-ignore
 /SPIKE-REPORT.md export-ignore
 /HANDOFF.md export-ignore
+
+# Vendored upstream builds: keep the published bytes untouched.
+/assets/vendor/** -text

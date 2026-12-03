@@ -54,7 +54,7 @@ Sources: Packagist/npm releases installed in this repo, local checkouts under `~
 
 ### Kaly 0.17.1 — facts that shape the package
 
-- **No package discovery.** `App` only loads `modules/*/config.php` of the application. The app enables admin through its own `modules/Admin/config.php`, which calls `Kaly\Admin\Admin::registerTemplates($di)`. Module `templatesDir()`/`assetsDir()` are fixed to the app folder.
+- **No package discovery.** `App` only loads `modules/*/config.php` of the application. The app enables admin through its own `modules/Admin/config.php`, which calls `Kaly\Admin\Admin::mount(...)` (templates, `Shell`, guard, middleware chain). Module `templatesDir()`/`assetsDir()` are fixed to the app folder.
 - **Routing** (`Kaly\Router\Routes`): `get/post/put/patch/delete/map`, `prefix()->middleware()->group()`; `RouteDefinition::name()/where()/priority()`. Names are module-qualified (`admin:dashboard`). URL generation: `$ctx->url()` / `RouterInterface::url()` / template `$url('name', $params)`. Ordering: priority, static segments, placeholder count, declaration. 405 with `Allow` is authoritative; GET implies HEAD. Use `withoutConventionRouting()` on admin modules (convention routing exposes every public controller method).
 - **Module middleware**: `$module->middleware(A::class, B::class)` covers routes, claims and convention; no `except()`, so the login lives in another module.
 - **Auth** (`Kaly\Auth`): `Authentication` (`isAuthenticated/principal/allows/authenticate`), `SessionAuthentication::login/logout/identifier`, `PermissionSet` (flat strings/enums, no roles). The handler gets it via `Kaly\Core\HttpContext::from($request)->auth()` (namespace is **Core**, not Http). No `RequireAuthenticated`: the app writes `ResolveUser` + guard (docs/auth.md).
@@ -93,7 +93,7 @@ Sources: Packagist/npm releases installed in this repo, local checkouts under `~
 
 - Shell: `.sidebar-shell` (aside + main, side by side from 64rem; below, the aside is hidden and the drawer needs JS or Invoker Commands). kaly-admin adds a `<details>` narrow-screen nav in `assets/admin.css` for the no-JS case. The "Admini" demo (`actual-css/demo/sites/admini/`) uses demo-local `.admini-*` classes: do not depend on them.
 - Nav: `ul.nav-list > li > a.nav-link[aria-current=page]`. Alerts: `.alert success|warning|danger`. Tables: `.table-wrap > table.table`. Pagination: `nav > ol.pagination > li > a.btn.ghost` (`aria-current="page"`, disabled `span[aria-disabled]`). Fields: `label.field > span.field-label + .input|.select + span.field-error`, `aria-invalid`. Buttons: `.btn [primary|danger|neutral] [outline|ghost|soft] [sm]`. Confirmation dialog: `dialog.modal` (or a server-rendered confirmation page, preferred without JS).
-- `dist/actual.full.js` (IIFE, 69 KB) enables enhancers (flyout, drawer); not loaded by the shell yet. No icon font bundled (Tabler via CDN in demos): `NavItem::$icon` renders `ti ti-*` classes only if the app loads Tabler.
+- `dist/actual.full.js` (IIFE, 69 KB) enables enhancers (flyout, drawer); not shipped yet (re-add from the npm tarball when an enhancer is needed). No icon font bundled (Tabler via CDN in demos): `NavItem::$icon` renders `ti ti-*` classes only if the app loads Tabler.
 
 ### kaly-demo-app (reference app, not a dependency)
 
