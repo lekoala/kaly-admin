@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Demo-only sign-in page (no passwords, fixture principals).
+ *
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var list<Demo\Auth\DemoUser> $users
+ * @var string|null $error
+ * @var Kaly\Router\UrlView $url
+ * @var Kaly\Asset\AssetView $asset
+ * @var Kaly\Http\Csrf\CsrfView $csrf
+ */
+$error ??= null;
+?>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in · Kaly Admin demo</title>
+    <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/actual-css/0.22.0/actual.full.min.css')) ?>">
+</head>
+<body>
+<main class="center stack" style="padding: var(--space-40); max-width: 28rem">
+    <h1>Sign in</h1>
+    <div class="alert warning" role="note">Demo only: pick a fixture user. No passwords, synthetic data.</div>
+<?php if ($error !== null): ?>
+    <div class="alert danger" role="alert"><?= $v->e($error) ?></div>
+<?php endif ?>
+    <form class="stack" method="post" action="<?= $v->url($url('login:submit')) ?>">
+        <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
+        <label class="field">
+            <span class="field-label">User</span>
+            <select class="select" name="user">
+<?php foreach ($users as $user): ?>
+                <option value="<?= $v->attr($user->id) ?>"><?= $v->e($user->name) ?> — tenant <?= $v->e(strtoupper($user->tenant)) ?></option>
+<?php endforeach ?>
+            </select>
+        </label>
+        <div class="cluster form-actions">
+            <button class="btn primary" type="submit">Sign in</button>
+        </div>
+    </form>
+</main>
+</body>
+</html>

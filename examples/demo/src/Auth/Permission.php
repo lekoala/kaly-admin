@@ -1,0 +1,14 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Demo\Auth;
+
+/**
+ * Application-owned permission names. kaly-admin never defines its own.
+ */
+final class Permission
+{
+    public const string ADMIN_ACCESS = 'admin.access';
+    public const string CUSTOMERS_UPDATE = 'customers.update';
+}

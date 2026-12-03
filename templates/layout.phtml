@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Admin shell: Actual CSS sidebar-shell, server-rendered, usable without JS.
+ *
+ * Page templates opt in with:
+ *   $v->layout('@admin/layout', ['shell' => $shell, 'current' => 'admin:dashboard']);
+ *
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var Kaly\Admin\Shell $shell
+ * @var string $current Route name of the active menu entry
+ * @var Kaly\Router\UrlView $url
+ * @var Kaly\Asset\AssetView $asset
+ * @var Kaly\Auth\AuthView $auth
+ * @var Kaly\Http\Csrf\CsrfView $csrf
+ */
+$principal = $auth->principal();
+$nav = $v->inc('@admin/_nav', ['shell' => $shell, 'current' => $current]);
+?>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= $v->e($v->title() !== '' ? $v->title() . ' · ' . $shell->brand : $shell->brand) ?></title>
+    <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/actual-css/0.22.0/actual.full.min.css')) ?>">
+    <link rel="stylesheet" href="<?= $v->url($asset('@admin/admin.css')) ?>">
+</head>
+<body>
+<div class="sidebar-shell">
+    <aside class="stack admin-sidebar" aria-label="Admin">
+        <strong><?= $v->e($shell->brand) ?></strong>
+        <nav aria-label="Admin"><?= $nav ?></nav>
+    </aside>
+    <div class="stack">
+        <header class="topbar cluster" style="--cluster-justify: space-between">
+            <details class="admin-narrow-nav">
+                <summary class="btn neutral ghost sm">Menu</summary>
+                <nav aria-label="Admin (compact)"><?= $nav ?></nav>
+            </details>
+            <div class="grow"></div>
+<?php if ($principal !== null): ?>
+            <div class="cluster">
+<?php if ($principal instanceof Stringable): ?>
+                <span class="muted"><?= $v->e((string) $principal) ?></span>
+<?php endif ?>
+<?php if ($shell->logoutRoute !== null): ?>
+                <form method="post" action="<?= $v->url($url($shell->logoutRoute)) ?>">
+                    <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
+                    <button class="btn neutral outline sm" type="submit">Sign out</button>
+                </form>
+<?php endif ?>
+            </div>
+<?php endif ?>
+        </header>
+        <main class="stack admin-main" id="main">
+<?= $v->content() ?>
+        </main>
+    </div>
+</div>
+</body>
+</html>

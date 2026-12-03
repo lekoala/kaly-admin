@@ -3,4 +3,7 @@ vendor
 .phpunit.cache
 .trash
 .tmp
-/examples/demo/var/
+/.kaly-tests/
+/examples/demo/.env.local
+/examples/demo/temp/
+/examples/demo/public/assets/

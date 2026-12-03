@@ -1,0 +1,21 @@
+/*
+ * kaly-admin layout policy on top of Actual CSS. Keep this file tiny: visual
+ * vocabulary belongs to Actual CSS.
+ */
+
+.admin-main {
+    padding: var(--space-40);
+}
+
+/* No-JS navigation for narrow screens: Actual's sidebar-shell hides the aside
+   below 64rem and its drawer needs JS (or Invoker Commands). */
+@media (width >= 64rem) {
+    .admin-narrow-nav {
+        display: none;
+    }
+}
+
+.admin-sidebar {
+    padding: var(--space-40);
+    border-inline-end: var(--border-width) solid var(--border);
+}

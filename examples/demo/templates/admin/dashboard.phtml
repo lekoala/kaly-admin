@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var Kaly\Admin\Shell $shell
+ * @var Kaly\Auth\AuthView $auth
+ */
+$v->layout('@admin/layout', ['shell' => $shell, 'current' => 'admin:dashboard']);
+$v->title('Dashboard');
+$principal = $auth->principal();
+?>
+<hgroup>
+    <h1>Dashboard</h1>
+    <p class="muted">A custom page: an ordinary controller and template inside the shared admin shell.</p>
+</hgroup>
+<section class="card stack">
+    <p>Signed in as <strong><?= $v->e($principal instanceof Stringable ? (string) $principal : '') ?></strong>.</p>
+</section>

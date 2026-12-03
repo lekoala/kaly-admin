@@ -1,0 +1,50 @@
+#:schema vendor/carthage-software/mago/schema.json
+version = "1.62"
+php-version = "8.3"
+
+[source]
+paths = ["src", "templates", "tests", "examples/demo"]
+includes = ["vendor"]
+excludes = ["examples/demo/temp", "examples/demo/public/assets", ".kaly-tests"]
+extensions = ["php", "phtml"]
+
+[formatter]
+print-width = 120
+tab-width = 4
+use-tabs = false
+excludes = ["**/*.phtml"]
+
+[linter]
+integrations = []
+
+[linter.rules]
+# Same relaxations as lekoala/kaly-tpl.
+ambiguous-function-call = { enabled = false }
+literal-named-argument = { enabled = false }
+assert-description = { enabled = false }
+single-class-per-file = { enabled = false }
+excessive-parameter-list = { enabled = false }
+
+[analyzer]
+minimum-fail-level = "error"
+
+[guard]
+mode = "perimeter"
+
+[guard.perimeter.layers]
+kaly-foundations = ["@native", "Kaly\\**", "Psr\\**"]
+
+[[guard.perimeter.rules]]
+namespace = "@global"
+permit = ["@all"]
+reason = "Bootstraps, module config.php files and templates are composition roots."
+
+[[guard.perimeter.rules]]
+namespace = "Kaly\\Admin\\"
+permit = ["@self", "@layer:kaly-foundations"]
+reason = "The package depends on Kaly and PSR contracts only, never on the demo application."
+
+[[guard.perimeter.rules]]
+namespace = "Demo\\"
+permit = ["@self", "@layer:kaly-foundations"]
+reason = "The demo application composes the package like any adopter would."

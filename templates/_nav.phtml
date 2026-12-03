@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var Kaly\Admin\Shell $shell
+ * @var string $current Route name of the active entry
+ * @var Kaly\Router\UrlView $url
+ * @var Kaly\Auth\AuthView $auth
+ */
+?>
+<ul class="nav-list">
+<?php foreach ($shell->nav as $item): ?>
+<?php if ($item->permission !== null && !$auth->allows($item->permission)) {
+    continue;
+} ?>
+    <li><a class="nav-link" href="<?= $v->url($url($item->route, $item->params)) ?>"<?= $item->route === $current ? ' aria-current="page"' : '' ?>><?php if ($item->icon !== null): ?><i class="ti ti-<?= $v->attr($item->icon) ?>" aria-hidden="true"></i> <?php endif ?><?= $v->e($item->label) ?></a></li>
+<?php endforeach ?>
+</ul>

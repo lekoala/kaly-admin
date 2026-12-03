@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kaly\Admin\Tests;
+
+use Kaly\Core\App;
+use Kaly\Di\Definitions;
+use Kaly\Http\Session\SessionProviderInterface;
+use Kaly\Test\MemorySessionProvider;
+use Kaly\Test\TestClient;
+use RuntimeException;
+
+/**
+ * One booted demo application per test, driven through Kaly's real kernel.
+ *
+ * Sessions live in memory and follow the client's cookies, so multi-request
+ * flows (login, CSRF, redirects) behave as in a browser without JS.
+ */
+final readonly class DemoApp
+{
+    private function __construct(
+        public App $app,
+        public TestClient $client,
+    ) {}
+
+    public static function boot(): self
+    {
+        /** @var App $app */
+        $app = require dirname(__DIR__) . '/examples/demo/bootstrap.php';
+        $app->configure(static function (Definitions $di): void {
+            $di->rebind(SessionProviderInterface::class, new MemorySessionProvider());
+        });
+        $app->boot();
+
+        return new self($app, TestClient::for($app));
+    }
+
+    public function shutdown(): void
+    {
+        $this->app->shutdown();
+    }
+
+    public function body(string $path): string
+    {
+        return (string) $this->client->get($path)->response()->getBody();
+    }
+
+    /**
+     * The masked CSRF token rendered on a page (default: the login form).
+     */
+    public function csrfToken(string $path = '/login'): string
+    {
+        $matches = [];
+        if (preg_match('/name="_csrf" value="([^"]*)"/', $this->body($path), $matches) !== 1) {
+            throw new RuntimeException("No CSRF token found on {$path}");
+        }
+
+        return html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    /**
+     * Sign in as a demo fixture user through the real login form.
+     */
+    public function signInAs(string $user): void
+    {
+        $response = $this->client
+            ->post('/login', ['form' => ['_csrf' => $this->csrfToken(), 'user' => $user]])
+            ->response();
+
+        if ($response->getStatusCode() !== 303) {
+            throw new RuntimeException("Sign-in as {$user} failed with HTTP {$response->getStatusCode()}");
+        }
+    }
+}
