@@ -36,3 +36,7 @@ Build the smallest useful administration layer for Kaly. Prefer reuse, compositi
 ## Deliverable
 
 A working local spike, runnable demo, tests, concise README and filled SPIKE-REPORT.md. Do not publish, tag, or push unrelated upstream changes without maintainer approval. If integration is more costly than expected, report it and propose a smaller viable scope.
+
+## Current state
+
+P0 is done and the skeleton is green: start with [HANDOFF.md](HANDOFF.md) (commands, conventions, traps, next steps). Keep `composer test` green on every commit.

@@ -22,6 +22,29 @@ An application with existing authentication, repositories and forms registers a 
 
 The first successful implementation should be boring: small PHP contracts, existing routing, templates, Actual CSS, data-grid and kaly-forms. No new framework within the framework.
 
-## Status of this bundle
+## Quick start
 
-This is a hand-off for an implementation agent, not a package skeleton, installable Composer package or working demo. No dependency versions or current public signatures are asserted; verify them against the checked-out releases. The proposed API and directory names can change during the spike. The architectural constraints should not change without an explicit decision.
+Requirements: PHP ≥ 8.3 with Composer. No Node, no database for now.
+
+```sh
+composer install
+composer serve          # http://127.0.0.1:8080/admin → sign in with a demo fixture user
+composer test           # Mago format/lint/analyze/guard + kaly-tests
+```
+
+## Layout
+
+```text
+src/            package code (Kaly\Admin\): Admin entry points, Shell, NavItem
+templates/      package templates, registered as @admin (kaly-tpl)
+assets/         prebuilt files served as @admin: Actual CSS 0.22.0, data-grid 3.11.0, admin.css
+examples/demo/  the single runnable demo app (Demo\): modules/Login, modules/Admin, demo identities
+tests/          kaly-tests suites driving the demo through Kaly's TestClient
+docs/           design notes and the verified integration inventory
+```
+
+An application enables the admin from its own `modules/Admin/config.php` (Kaly never loads modules from `vendor/`); see [examples/demo/modules/Admin/config.php](examples/demo/modules/Admin/config.php) and [examples/demo/bootstrap.php](examples/demo/bootstrap.php).
+
+## Status
+
+Spike in progress — P0 done, P1 partly done. See [SPIKE-REPORT.md](SPIKE-REPORT.md) for evidence and [HANDOFF.md](HANDOFF.md) for the next steps. API and directory names may still change; the architectural constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.

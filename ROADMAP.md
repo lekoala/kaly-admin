@@ -1,24 +1,26 @@
 # Roadmap — from spike to 0.1
 
+Legend: `[x]` done with evidence in SPIKE-REPORT.md, `[~]` partly done, `[ ]` not started.
+
 Each phase is a reviewable increment, not a requirement to create a PR immediately. The first target is a working spike; the 0.1 public API is decided only after the spike.
 
 ## P0 — Evidence and boundaries
 
-- [ ] Inspect Kaly, kaly-di, kaly-forms, template integration, Actual CSS, data-grid and kaly-tests releases.
-- [ ] Identify actual route registration, middleware/auth, CSRF, template overrides, form handling, grid protocol, asset distribution and test APIs.
-- [ ] Record precise commit/tag references and the minimum compatible versions actually tested.
-- [ ] Establish a package/demo skeleton matching existing Kaly conventions; keep a single demo app.
-- [ ] Note what is already available in MyConsultation Next, without requiring that application as a dependency.
+- [x] Inspect Kaly, kaly-di, kaly-forms, template integration, Actual CSS, data-grid and kaly-tests releases.
+- [x] Identify actual route registration, middleware/auth, CSRF, template overrides, form handling, grid protocol, asset distribution and test APIs.
+- [x] Record precise commit/tag references and the minimum compatible versions actually tested.
+- [x] Establish a package/demo skeleton matching existing Kaly conventions; keep a single demo app.
+- [x] Note what is already available in MyConsultation Next, without requiring that application as a dependency.
 
 **Gate:** no invented interfaces needed merely to bridge an API that already exists. Unresolved prerequisites have an explicit workaround or are marked blockers.
 
 ## P1 — Shell and custom page
 
-- [ ] Mount under a configurable admin prefix, with explicit registration and a protected group of routes.
-- [ ] Render navigation, active state, title, content slot, messages and account area using Actual CSS.
-- [ ] Add a custom page via normal Kaly controller/handler + shared layout.
-- [ ] Verify asset installation/serving without Node at runtime and document deployment.
-- [ ] Verify unauthenticated / unauthorized behavior and that two different page links work.
+- [~] Mount under a configurable admin prefix, with explicit registration and a protected group of routes. *(protected module done; non-default prefix not tested yet — R02)*
+- [~] Render navigation, active state, title, content slot, messages and account area using Actual CSS. *(all but messages/flash)*
+- [x] Add a custom page via normal Kaly controller/handler + shared layout.
+- [~] Verify asset installation/serving without Node at runtime and document deployment. *(dev server + publisher work; deployment doc missing)*
+- [~] Verify unauthenticated / unauthorized behavior and that two different page links work. *(anonymous → 303 login and authenticated-without-access → 403 tested; second page missing)*
 
 **Gate:** usable layout with no JavaScript and no generated app/router layer.
 
