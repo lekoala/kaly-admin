@@ -1,89 +1,93 @@
-# Proposed contracts — deliberately small
+# Contracts — implemented in the spike
 
-All snippets below are design sketches, not working public API. Verify namespaces, constructor signatures and existing equivalents before implementation. Prefer concrete classes and callables over parallel interfaces and builder DSLs. Do not implement an example simply because it appears here.
+**Status after P4:** the contracts below are the ones exercised by the demo and
+the tests. The package still has no released public API; everything may change
+before 0.1. The original "Resource/DataSource/Action class" sketches were not
+implemented and are kept here only as rejected design directions.
 
-## Resource
+## What the package owns
 
-A resource has an explicit stable key, label and optional icon, a list definition, and optional record/form/actions. A list-only resource should not need dummy CRUD methods. Registration should use the existing module/container facilities without automatically discovering domain entities.
+| Contract | Purpose | Evidence |
+| --- | --- | --- |
+| `Admin::mount(Module, Definitions, Shell, AdminGuard, identity, path)` | Installs the template namespace, `Shell`, guard and the identity → CSRF → guard middleware chain. | R02, R03, R07 |
+| `AdminGuard(permission, ?loginRoute)` | Anonymous → 303 login or 403; missing permission → 403. | R03 |
+| `Shell(brand, nav, ?logoutRoute)` + `NavItem(label, route, params, icon, permission)` | Explicit menu with duplicate detection. | R01 |
+| `ListSpec(sortable, filters, defaultSort, defaultDirection, defaultPageSize, maxPageSize)` | Per-resource allow-list of public sort/filter names and bounds. | Q02 |
+| `ListQuery::fromQuery(array, ListSpec)` | Validated data-grid query for HTML and JSON; 400 on unknown/invalid input. | Q01, Q02, Q04 |
+| `ListPage(rows, total, query)` | Projected rows + scoped total + `{rows,total,hasMore,meta}`. | Q04, Q06 |
+| `ListSort`, `ListFilter` | One requested sort/filter value. | Q01 |
+| `Flash::add()` / `Flash::take()` | One-shot messages on Kaly's `SessionInterface`. | F01, U05 |
 
-```php
-// Illustrative only: names and signatures TBD by the spike.
-new Resource(
-    name: 'customers',
-    label: 'Customers',
-    source: $customerList,
-    columns: [
-        new Column('name', label: 'Name', sortable: true),
-        new Column('email', label: 'Email'),
-        new Column('status', label: 'Status'),
-    ],
-    // Optional capabilities, wired explicitly using existing application services.
-);
-```
+There is **no** `Resource`, `ResourceRegistry`, `Navigation`, `Query`,
+`PageResult`, `DataSource`, `Action` or `Column` class. A resource is the
+application's controller + routes + repository + template; the package only
+supplies the list query and the shell.
 
-Columns declare exposed projected keys, labels and permitted sorting/filtering where relevant. Reuse data-grid format identifiers and options where possible, not a separate formatting DSL. Distinguish machine values from display text when necessary. Do not serialize arbitrary entities or use dotted paths to traverse inaccessible fields. Row IDs are stable and opaque to admin; adapters project only allowed fields.
-
-## Query boundary
-
-```php
-// Illustrative shape; names must be reconciled with data-grid.
-interface DataSource
-{
-    public function load(Query $query): PageResult;
-}
-```
-
-The scope must be part of the call context or bound to the source for this request; never rely on a singleton mutable current user. Prefer explicit context where it improves clarity. A read-only source has no save/delete methods. Do not create a general repository interface or generic SQL compiler. If a callable is enough, start there.
-
-Query represents validated pagination, sort list and filters; optional search only if supported by the resource. Use actual grid protocol as the basis of the transport adapter. Specify page indexing, sort precedence, allowed operators, encoding, null semantics, and how malformed inputs are rejected after inspection. Use bounded positive page sizes and input lengths; unknown sort/filter keys, unsupported operators, conflicting values and malformed payloads should fail clearly (400/422 according to application conventions). Do not silently drop security-sensitive constraints. Implement deterministic ordering (stable tie-breaker where supported) and scoped total count. If a source cannot provide a reliable total, do not invent one: document limitations or defer that source until grid supports the necessary paging contract.
+## List contract
 
 ```text
-HTML GET params OR grid request
-    -> parse and normalize
-    -> validate resource allowlist and pagination bounds
-    -> authorized / scoped source query
-    -> projected PageResult
-    -> HTML template OR grid wire response
+HTML GET params OR data-grid request
+    -> ListQuery::fromQuery($request->getQueryParams(), $spec)   // 400 on bad input
+    -> application repository: tenant scope + allowlisted mapping + parameters
+    -> ListPage (projected rows + total)
+    -> HTML template OR JsonResult {rows,total,hasMore,meta}
 ```
 
-The source maps allowed logical keys to its own safe query implementation and parameterizes inputs. Admin does not decide SQL identifiers or filter all records after loading. Both paths use the same search and sort meaning; do not promise backend-independent case/accent behavior unless verified.
+- Query shape: `page`, `pageSize`, `search`, `sort[i][field|direction]`,
+  `filters[f][operator|value]`. Unknown top-level keys, fields, operators and
+  directions are a 400; `pageSize` is capped by the spec; a page beyond the end
+  is a valid empty page.
+- The repository—not the package—maps public names to SQL columns and adds the
+  tenant to every `WHERE`, including the `COUNT(*)`. No client string becomes an
+  identifier.
+- The same `ListPage` feeds both transports; Q04 asserts equal IDs, order and
+  total. `meta.unfilteredTotal` and filter options are added by the application
+  for data-grid.
+- The enhanced data-grid page is opt-in. `src` discards the server `<tbody>` and
+  refetches; `initialResult`/`initialQuery` are JS-only properties. The plain HTML
+  page is the supported no-JS path.
 
-## Record and form boundary
-
-A record lookup occurs through an application-provided, scoped operation (or equivalent policy-checked lookup). Use the same ID normalization in detail, edit and action routes. No generic `find($id)` followed by accidental serialization.
-
-Reuse an existing kaly-forms definition. The application supplies initial values, authorized field set and the update operation. Admin owns the HTTP flow and delegates form processing to existing APIs. No admin field types, entity hydration, persistence hooks or automatic updates of unknown fields.
+## Form and record contract
 
 ```text
-GET edit: authorize -> scoped lookup -> bind existing form -> render
-POST edit: authenticate + CSRF -> scoped lookup + authorize
-           -> bind/validate allowed values -> application update service
-           -> on success redirect (303); on invalid input render form errors
+GET edit:  permission -> tenant-scoped lookup -> kaly-forms -> render
+POST edit: CSRF -> permission -> tenant-scoped lookup
+           -> InputMapper -> RequestInput DTO (allow-list) -> validate
+           -> invalid: 422 + FormErrors + safe submitted values
+           -> valid: application update service -> Flash -> 303 redirect
 ```
 
-Validation errors keep safe submitted values and render accessible field messages. Business conflicts are handled explicitly (e.g. stale update rejected by domain service); do not add a generic optimistic-locking framework. Never echo sensitive form fields on error. Use configured application error/exception handling, not raw exception messages in HTML or JSON.
+- `RequestInput`/`ValidatableInput` are the schema and the business rules; the
+  form definition only owns presentation. Never persist `InputResult::values()`.
+- kaly-forms' missing fields are a 400 from `InputResult::status()`; form
+  controllers deliberately re-render them as 422 with field errors.
+- The application's repository/domain service owns the update. Admin does not
+  hydrate entities, discover fields or update unknown columns.
+- Record-level authorization is explicit in each handler: permission first, then
+  a lookup scoped by tenant. A foreign id is a 404; a missing permission is a 403.
+- The same IDs are used in detail, edit and action routes; no arbitrary class or
+  method name is accepted from the URL.
 
-## Action boundary
+## Action contract
 
-An action has a stable key, label, explicit target scope, authorization and application callable/service. A row action operates on one authorized record. Global actions and bulk selections can wait. An action can optionally require existing kaly-forms parameters or a confirmation page. The confirmation UI is not a security guarantee.
-
-```php
-// Sketch: this remains a normal domain service, unaware of the admin UI.
-$customerService->archive($customerId, $actor);
-```
-
-On execution re-check action existence, authorization and record scope; use CSRF and POST. The service owns transactionality, idempotency where appropriate, and invariants. Admin maps success/error to an appropriate redirect or validation response. Never select arbitrary method names, allow an unvalidated return URL, or replay a mutation on GET. Avoid broad catch-and-ignore.
+An action is an application service call exposed by one confirmation GET (no
+side effect) and one POST (CSRF + permission + scoped lookup). The demo's
+`archive` and `retry` are the examples. Success is a flash + 303; an impossible
+transition is a 409 with no mutation. There is no generic action registry, no
+bulk action and no delete.
 
 ## Authorization
 
-Resource list permission is separate from row permissions. Conceptually: list, view, create, update and explicit named actions (delete only if enabled). Use actual application authorization API instead of inventing a second policy engine. Deny missing capabilities and policy decisions. Filter navigation and controls using the same policy, but authorize every request independently. An accessible list does not imply an accessible edit. A user allowed to update their own record cannot update another tenant's record by changing an ID.
-
-Use consistent forbidden/not-found behavior according to application policy; avoid leaking cross-tenant record existence, counts or sensitive attributes. Authentication can be supplied by the host; no bundled users/passwords/roles system. Keep admin prefix protected even when new custom pages are mounted.
+The guard answers "is this an admin user?"; resources still decide list, view,
+update and named actions. Navigation hides links, but every request is checked.
+Cross-tenant rows, counts and record lookups are scoped in SQL; a foreign id must
+not disclose existence or data.
 
 ## Extension seams
 
-1. Register a resource or ordinary custom page explicitly.
-2. Reuse/override templates using the existing template mechanism, if needed.
-3. Supply application query and domain services using Kaly DI.
+1. Add an ordinary Kaly controller + template for a custom page.
+2. Declare routes/nav explicitly and add a `ListSpec` + repository for a list.
+3. Use application services for forms/actions; use Kaly DI for composition.
 
-These are sufficient for the spike. No event lifecycle, hook catalogue, plugin manager, generic field registry or renderer abstraction unless a demonstrated need survives review.
+No event lifecycle, hook catalogue, plugin manager, generic field registry or
+renderer abstraction exists. Add one only when two real use cases demand it.

@@ -1,14 +1,14 @@
 # Spike report
 
-Status: **P0, P1, P2 and P3 done.** P4 not started. Unchecked or "TBD" sections are not evidence.
+Status: **P0–P4 done; candidate 0.1, not tagged or published.** Unchecked or "TBD" sections are not evidence.
 Last update: 2026-12-03.
 
 ## Summary / recommendation
 
-- Implemented: package skeleton on released dependencies; `Admin::mount()` that always installs identity → CSRF → `AdminGuard` (deny by default); tooling (Mago fmt/lint/analyze/guard, kaly-tests, CI file); `@admin` layout on Actual CSS `sidebar-shell` with no-JS narrow navigation; explicit `Shell`/`NavItem` menu; package assets served without Node (dev server and publisher, deployment documented in README); demo app with a public Login module and a guarded Admin module; custom pages (dashboard, settings); configurable admin mount proven at `/staff` (R02); **read-only customers list over SQLite** with one `ListQuery` serving HTML and JSON (`{rows,total}`), allowlisted sorts/filters, capped page size, escaped cells and stable IDs; opt-in data-grid enhancement; **invoices** external-style fake with a safe 502 failure path; **customer detail/edit/archive** with kaly-forms, Kaly CSRF/InputMapper, allow-listed DTO, 422 re-render and 303 redirect; **failed-task retry** as one explicit domain operation; **settings form** on the same shell; package `Flash` on `SessionInterface`; 34 HTTP tests / 196 assertions.
-- Deferred: custom error pages; create/delete decision (P4); browser automation for the data-grid JS.
-- Blocked: nothing so far. Frictions are listed below.
-- Recommendation: **proceed** with the P4 audit. No blocker found in Kaly, kaly-tpl, kaly-forms or the asset pipeline.
+- Implemented: package skeleton on released dependencies; `Admin::mount()` that always installs identity → CSRF → `AdminGuard` (deny by default); tooling (Mago fmt/lint/analyze/guard, kaly-tests, CI file); `@admin` layout on Actual CSS `sidebar-shell` with no-JS narrow navigation; explicit `Shell`/`NavItem` menu; package assets served without Node (dev server and publisher, deployment documented in README); demo app with a public Login module and a guarded Admin module; custom pages (dashboard, settings); configurable admin mount proven at `/staff` (R02); **read-only customers list over SQLite** with one `ListQuery` serving HTML and JSON (`{rows,total}`), allowlisted sorts/filters, capped page size, escaped cells and stable IDs; opt-in data-grid enhancement; **invoices** external-style fake with a safe 502 failure path; **customer detail/edit/archive** with kaly-forms, Kaly CSRF/InputMapper, allow-listed DTO, 422 re-render and 303 redirect; **failed-task retry** as one explicit domain operation; **settings form** on the same shell; package `Flash` on `SessionInterface`; P4 audit, adopter guide and create/delete decision; 37 tests / 236 assertions.
+- Deferred: custom error pages; real-browser automation of data-grid and narrow viewport (U02/U03); create/delete (decided against for 0.1); `--prefer-lowest` and the GitHub workflow (repo not pushed).
+- Blocked: nothing. Frictions are listed below.
+- Recommendation: **candidate 0.1** after a maintainer review and a real-browser pass. Do not tag or publish from the spike.
 
 ## Dependency evidence
 
@@ -40,23 +40,23 @@ Last update: 2026-12-03.
 | Form integration and ownership | kaly-forms owns presentation; the app owns the schema and validation. `FormFactory` gets an app-copied `ActualTheme`; each form has a `RequestInput` DTO (the allow-list) and `ValidatableInput` rules; `InputMapperInterface::mapResult()` → 422 with `FormError`s or 303 after the domain call. CSRF stays Kaly's hidden `_csrf` + module middleware. | F01–F04, U05. kaly-forms ships **no** Actual theme and its `InputResult::values()` is raw input: the app copies the theme and never persists raw values. Mass assignment is impossible because only DTO constructor properties are read (F03). |
 | Record-level authorization | Guard checks `ADMIN_ACCESS`; each edit/archive/retry handler checks its own permission (`CUSTOMERS_UPDATE`, `TASKS_RETRY`, `SETTINGS_UPDATE`), then looks the record up **with the tenant in the WHERE clause**. A missing record is a 404, so a cross-tenant id does not disclose existence. | R04 (reader 403), R05 (cross-tenant 404 on read/edit/archive/update/retry), A03 (409 on impossible transition). Buttons are hidden too, but every direct request is checked. |
 | Flash messages | Package `Flash` on Kaly's `SessionInterface`: `add(type, message)` before a redirect, `take()` on the next render. The layout renders `messages` passed by the page; output is escaped there. | F01/U05/A02 show a message once and not on reload. No new Kaly primitive and no query-string status. |
-| Explicit create/delete scope | TBD (P4) | |
+| Explicit create/delete scope | **No create, no delete in 0.1.** Archive is the only destructive-looking operation (it preserves the record); creation waits for a real workflow with an application create service and invariants. | A create form would need ownership/tenant defaults, uniqueness and onboarding rules that the demo does not have; a delete would need explicit retention semantics. Archive already proves the action pattern. Revisit with a concrete application requirement, not to complete a CRUD grid. |
 
 ## Reproduction
 
 - Installation: `composer install` (PHP ≥ 8.3 + `pdo_sqlite`, no Node).
 - Demo: `composer serve` → http://127.0.0.1:8080/admin (redirects to `/login`; pick a fixture user). `examples/demo/.env` sets `APP_DEBUG=true` (dev asset URLs). Customers live in `examples/demo/temp/demo.sqlite` (seeded on first boot; delete to reseed). Production-like: `APP_DEBUG=false` in `examples/demo/.env.local` then `composer demo:publish`.
-- Tests: `composer test` (format, lint, analyze, guard, kaly-tests). Suite only: `composer test:suite`. 34 HTTP tests / 196 assertions.
-- Verified locally on 2026-12-03: `composer test` green on PHP 8.5.13; `kaly-tests` green on PHP 8.3.21 and 8.4.7. `--prefer-lowest` and the GitHub workflow **not run** (repo not pushed).
-- Browser checks: **not done**. curl on the built-in server: anonymous 303 → login, login 303 → `/admin`, dashboard 200, CSS 200 `text/css`, `/_assets/admin/../../composer.json` 404.
-- Acceptance results: R01 (nav duplicates), R02 (`/staff` mount; old prefix 404), R03 (custom pages + list/data), R04 (reader can view, direct edit/archive/retry/settings denied), R05 (cross-tenant 404 across detail/edit/update/archive/retry), R06/Q06 (rows and totals scoped), R07 (GET on POST → 405), Q02–Q05 (list query bounds, injection-like values, empty/out-of-range pages), Q04 (HTML/JSON parity), Q06 (failed upstream → generic 502), F01–F05 (valid/invalid update, mass assignment, CSRF, escaping), A01–A04 (no GET side effect, archive, impossible transition, no open redirect), U05 (settings). Not covered yet: U02 real browser data-grid JS, U03 narrow viewport/keyboard, browser smoke tests; create/delete (P4 decision).
+- Tests: `composer test` (format, lint, analyze, guard, kaly-tests). Suite only: `composer test:suite`. 37 tests / 236 assertions (4 HTTP suites + a package parser suite).
+- Verified locally on 2026-12-03: `composer test` green on PHP 8.5.13; `kaly-tests` green on PHP 8.3.21/8.4.7/8.5.13. `--prefer-lowest` and the GitHub workflow **not run** (repo not pushed).
+- Browser checks: **no real browser**. curl on the built-in server: anonymous 303 → login, login 303 → `/admin`, dashboard/customer list/detail/edit/invoices/tasks/settings/grid 200, CSS 200 `text/css`, `/_assets/admin/../../composer.json` 404.
+- Acceptance results: R01 (nav duplicates), R02 (`/staff` mount; old prefix 404), R03 (custom pages + list/data), R04 (reader can view, direct edit/archive/retry/settings denied), R05 (cross-tenant 404 across detail/edit/update/archive/retry), R06/Q06 (rows and totals scoped), R07 (GET on POST → 405), Q01/Q02 (valid query defaults, malformed input), Q03 (injection-like search/filter), Q04 (HTML/JSON parity), Q05 (empty/out-of-range), Q06 (failed upstream → generic 502), F01–F05 (valid/invalid update, mass assignment, CSRF, escaping), A01–A04 (no GET side effect, archive/retry, impossible transition, no open redirect), U01 (plain list without JS), U04 (no Node; publisher run), U05 (settings). Not covered: U02 real browser data-grid JS, U03 narrow viewport/keyboard; create/delete by decision.
 
 ## Complexity audit
 
 - Production PHP LOC (src/): 761 lines across 10 classes: `Admin`, `AdminGuard`, `Flash`, `Shell`, `NavItem`, `List\{ListQuery,ListSpec,ListPage,ListSort,ListFilter}`. `Flash` is ~55 lines; the list layer is 5 small value/parser classes.
-- Templates and integration CSS: 90 package template lines (`layout`, `_nav`) + 21 (`admin.css`); demo templates (12) and controllers are app code. No JS of our own.
+- Templates and integration CSS: 92 package template lines (`layout`, `_nav`) + 21 (`admin.css`); demo templates (12) and controllers are app code. No JS of our own.
 - Direct runtime dependencies: kaly, kaly-di, kaly-contracts, kaly-tpl, kaly-forms (0.3.0).
-- Demo-only / test-only dependencies: kaly-tests, mago, nyholm/psr7, nyholm/psr7-server. Demo app: 2819 lines including templates/controllers/fixtures/theme copy; tests: 943 lines (4 suites + helpers).
+- Demo-only / test-only dependencies: kaly-tests, mago, nyholm/psr7, nyholm/psr7-server. Demo app: 2825 lines including templates/controllers/fixtures/theme copy; tests: 1081 lines (5 suites + helpers).
 - Vendored assets: Actual CSS 0.22.0 (css + js), data-grid 3.11.0 (min js/css + Actual theme).
 - New public contracts and why: `Admin::mount()` (Kaly has no vendor module discovery; makes the guard structural), `AdminGuard` (deny by default on Kaly auth), `Shell`/`NavItem` (explicit menu with duplicate check), `ListQuery`/`ListSpec`/`ListPage` (one validated, allowlisted query shared by HTML and JSON), `Flash` (Kaly has no flash and P3 needs post-redirect feedback).
 - Abstractions removed or avoided: `Navigation` class merged into `Shell`; per-app `RequireAdmin` replaced by package `AdminGuard`; no auth/user contract; no admin user interface; no template override layer; no asset abstraction (Kaly's own); **no Resource class, no query builder, no ORM, no generic column metadata, no generic form schema**; the repository owns SQL/tenant scope, the DTO owns the input allow-list and kaly-forms owns presentation.
@@ -66,10 +66,19 @@ Last update: 2026-12-03.
   3. data-grid: `demo/demo-server.php` still answers `{meta:{total}, data}` while `parseResult` expects `{rows, total}`.
   4. Kaly docs: `docs/views.md` mentions `kaly-tpl:^0.4` and `@Module/template` (code uses the decamelized id).
 
+## P4 audit
+
+- **Four demo cases verified.** Customers (list/detail/edit/archive), invoices (read-only fake + failure), failed tasks (retry) and settings (form) are covered by HTTP tests. A curl run against `composer serve` (PHP 8.5.13) returned 200 for `/admin`, the customer list/detail/edit, invoices, tasks, settings and the grid page; CSS 200 `text/css`; the `/_assets/admin/../../composer.json` traversal returned 404. No real browser was available for U02/U03.
+- **Compatibility:** the full suite is green on PHP 8.3.21, 8.4.7 and 8.5.13 (37 tests / 236 assertions on each). `--prefer-lowest` and the GitHub workflow were not run because the repo has no remote.
+- **Audit fixes:** moved `InvoiceSourceException` to its own file (PSR-4 correctness); fixed `archived_at` when the status field archives a customer (SQLite compared a bound string to an integer, so the `CASE` never fired) and added a regression assertion; added parser tests for defaults, cap, multi-sort, `in`/`empty` and malformed input; added a `%` filter case to Q03; added missing settings CSRF coverage.
+- **No speculative abstraction added.** The rejected Resource/Repository/DataSource/Action hierarchy is documented in `docs/contracts.md` and `docs/architecture.md`; routes, SQL, forms and actions remain app code. The package adds only `Flash` beyond the list query and shell.
+- **Security review:** every POST goes through Kaly `CsrfMiddleware` (F04 includes customer, archive, retry and settings); `AdminGuard` is always installed; each handler re-checks permission and tenant-scopes the lookup (R04/R05); no mass assignment (F03); output is escaped (F05); redirects are named routes only (A04); no arbitrary class/method or SQL identifier comes from a URL (Q02/Q03).
+- **Create/delete:** not implemented. Archive is enough for the spike and preserves history; creation needs a real application workflow. Recorded as a decision, not a gap to fill speculatively.
+
 ## Remaining questions before 0.1
 
-- Security gaps: no create/delete decision yet (P4); browser-level CSRF/JS behavior not automated; the data-grid JS path is asserted only at the markup/contract level.
-- Integration gaps: data-grid initial render/query preservation (documented limitation); no custom error pages.
-- Breaking or unstable APIs: everything in `src/` is spike-level.
-- Documentation gaps: adopter setup is only shown through the demo; a short "add a resource" guide is still missing.
-- Proposed next smallest change: P4 audit and documentation; see HANDOFF.md.
+- Security gaps: no browser-level CSRF/JS automation; the data-grid JS path is asserted at the markup/contract level. Create/delete are intentionally absent.
+- Integration gaps: data-grid initial render/query preservation (documented limitation); no custom error pages; `--prefer-lowest` not run.
+- Breaking or unstable APIs: everything in `src/` is spike-level. Candidate 0.1 contracts are `Admin`, `AdminGuard`, `Shell`/`NavItem`, `ListSpec`/`ListQuery`/`ListPage`/`ListSort`/`ListFilter`, `Flash`.
+- Documentation gaps: real-browser checks (U02/U03); an upstream issue for data-grid's `initialResult`/`initialQuery` attribute gap could be drafted.
+- Proposed next smallest change: maintainer review + real-browser pass, then freeze/tag 0.1 only with approval.

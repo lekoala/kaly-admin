@@ -100,7 +100,7 @@ final readonly class CustomerRepository
         $now = gmdate('Y-m-d\TH:i:s\Z');
         $statement = $this->pdo->prepare(
             'UPDATE customers SET name = :name, email = :email, status = :status,'
-            . ' archived_at = CASE WHEN :archived = 1 THEN COALESCE(archived_at, :archived_at) ELSE NULL END,'
+            . " archived_at = CASE WHEN :archived = '1' THEN COALESCE(archived_at, :archived_at) ELSE NULL END,"
             . ' updated_at = :updated_at'
             . ' WHERE id = :id AND tenant = :tenant',
         );

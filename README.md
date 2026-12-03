@@ -3,7 +3,7 @@
 > A lean, server-first admin toolkit for Kaly applications.
 > Assemble existing components. Keep business logic in the application.
 
-**Status:** design proposal / spike, not a released package. API sketches in this bundle are deliberately non-normative. Date: 2026-12-02.
+**Status:** spike complete, candidate 0.1, not a released package. API sketches in the design bundle are non-normative; the implemented contracts are in [docs/contracts.md](docs/contracts.md). Date: 2026-12-03.
 
 Kaly Admin aims to bring the productivity of SilverStripe ModelAdmin to Kaly without requiring an ORM, a CMS, an SPA, a frontend build or a second form system. It is an optional application-level composition package, not an expansion of Kaly core.
 
@@ -11,10 +11,11 @@ Kaly Admin aims to bring the productivity of SilverStripe ModelAdmin to Kaly wit
 
 1. Read [AGENTS.md](AGENTS.md): constraints and first assignment.
 2. Read [ROADMAP.md](ROADMAP.md): small, ordered deliverables and stop/go gates.
-3. Read [architecture](docs/architecture.md) and [contracts](docs/contracts.md): proposed boundaries and examples.
-4. Use [integration inventory](docs/integrations.md) to verify real dependency APIs before writing code.
-5. Follow [reference application](docs/reference-app.md) and [acceptance tests](docs/acceptance.md).
-6. Record decisions and evidence in [SPIKE-REPORT.md](SPIKE-REPORT.md).
+3. Read [adopting](docs/adopting.md): the implemented setup, list, form and action patterns.
+4. Read [architecture](docs/architecture.md) and [contracts](docs/contracts.md): boundaries and the implemented contracts.
+5. Use [integration inventory](docs/integrations.md) to verify real dependency APIs before writing code.
+6. Follow [reference application](docs/reference-app.md) and [acceptance tests](docs/acceptance.md).
+7. Record decisions and evidence in [SPIKE-REPORT.md](SPIKE-REPORT.md).
 
 ## Target experience
 
@@ -64,4 +65,4 @@ The package ships prebuilt CSS/JS; there is no Node step at any point.
 
 ## Status
 
-Spike in progress — P0–P3 done, P4 (audit and 0.1 freeze) next. See [SPIKE-REPORT.md](SPIKE-REPORT.md) for evidence and [HANDOFF.md](HANDOFF.md) for the next steps. API and directory names may still change; the architectural constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.
+Spike complete — P0–P4 done, candidate 0.1 **not tagged or published**. See [SPIKE-REPORT.md](SPIKE-REPORT.md) for evidence, [docs/adopting.md](docs/adopting.md) for setup, and [HANDOFF.md](HANDOFF.md) for the maintainer review steps. API and directory names may still change; the architectural constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.

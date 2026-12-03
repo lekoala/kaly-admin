@@ -8,7 +8,6 @@ use Kaly\Admin\List\ListPage;
 use Kaly\Admin\List\ListQuery;
 use Kaly\Admin\List\ListSpec;
 use LogicException;
-use RuntimeException;
 
 /**
  * An external-style, read-only source: fixed data in PHP instead of SQL, with
@@ -158,8 +157,3 @@ final readonly class FakeInvoiceSource
         return new ListPage($projected, $total, $query);
     }
 }
-
-/**
- * The fake behaves like a failed upstream call: callers get no payload.
- */
-final class InvoiceSourceException extends RuntimeException {}

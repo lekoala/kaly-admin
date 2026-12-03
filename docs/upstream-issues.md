@@ -20,6 +20,14 @@ Drafts only. Nothing here was filed: opening issues is a maintainer decision. Ea
 - Smallest fix idea: an ordered list of directories per namespace (first hit wins), like Twig's `FilesystemLoader::prependPath()`.
 - Workaround here: no override. The app owns its page templates; the shell is customized through `Shell` and CSS tokens.
 
+## data-grid — no declarative initial result/query
+
+- Version: data-grid-component 3.11.0 (`src/data-grid.js`, `setupInitialState`/`setupDataSource`).
+- Problem: `initialResult` and `initialQuery` are JS properties only. With `src`, the connected grid always refetches and discards the server-rendered `<tbody>`, so a server-first page cannot avoid a duplicate fetch or carry the current query without inline JS. There is no attribute form and no "adopt the existing rows" mode while a source is configured.
+- Reproducer: `<data-grid src="/data"><table><tbody><tr data-row-key="1">…</tr></tbody></table></data-grid>` — the authored row is discarded and a GET to `/data?page=1&pageSize=10` fires on connect.
+- Smallest fix idea: `initial-result` / `initial-query` JSON attributes (or a `<script type="application/json">` child) read before the first fetch; alternatively, keep the authored rows until the user changes a query.
+- Workaround here: enhancement is opt-in at `/customers/grid`; the plain HTML list is the supported path. The grid page starts at page 1 and does not preserve the plain page's query (documented in SPIKE-REPORT).
+
 ## data-grid — stale PHP demo server
 
 - Version: data-grid-component 3.10.0 / 3.11.0 (`demo/demo-server.php`).

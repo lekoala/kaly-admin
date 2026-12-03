@@ -87,7 +87,6 @@ final class CustomerController extends AbstractController
             );
         }
 
-        /** @var CustomerInput $input */
         $input = $result->require();
 
         if (!$this->customers->update($id, $this->tenant(), $input->name, $input->email, $input->status)) {

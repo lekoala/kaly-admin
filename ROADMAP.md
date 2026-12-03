@@ -47,12 +47,12 @@ Each phase is a reviewable increment, not a requirement to create a PR immediate
 
 ## P4 — Spike review and candidate 0.1
 
-- [ ] Verify the four demo cases in docs/reference-app.md.
-- [ ] Run acceptance/security tests, browser smoke tests and dependency compatibility checks.
-- [ ] Audit dependencies and LOC; remove speculative interfaces, adapters and options. A few thousand lines of PHP/templates at most is a directional target, not a quota.
-- [ ] Document minimal setup, resource examples, permissions, customization, assets and limitations.
-- [ ] Decide whether create/delete add real value immediately. Include explicit create if validated with the customer form; deletion is never assumed (archive is enough for the spike).
-- [ ] Freeze only the demonstrated public contracts; review before tagging 0.1.
+- [x] Verify the four demo cases in docs/reference-app.md. *(tests + curl against `composer serve`; status table in docs/reference-app.md)*
+- [~] Run acceptance/security tests, browser smoke tests and dependency compatibility checks. *(37 HTTP/package tests green on PHP 8.3/8.4/8.5; real browser and `--prefer-lowest` still open)*
+- [x] Audit dependencies and LOC; remove speculative interfaces, adapters and options. A few thousand lines of PHP/templates at most is a directional target, not a quota. *(src 761 lines / 10 classes; no Resource/ORM/query builder; P4 fixes recorded)*
+- [x] Document minimal setup, resource examples, permissions, customization, assets and limitations. *(README + docs/adopting.md + docs/contracts.md + architecture update)*
+- [x] Decide whether create/delete add real value immediately. Include explicit create if validated with the customer form; deletion is never assumed (archive is enough for the spike). *(neither in 0.1; archive preserves history; recorded in SPIKE-REPORT)*
+- [~] Freeze only the demonstrated public contracts; review before tagging 0.1. *(candidate contracts listed; not tagged/published, maintainer approval required)*
 
 **Gate:** another developer can install and configure the demo from the docs; all critical tests pass; no hidden build step or implicit record exposure. Unresolved contract/security issues block release, not necessarily the spike report.
 

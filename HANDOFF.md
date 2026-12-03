@@ -7,7 +7,8 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 - P0 done. P1 done except flash messages (deferred until P3 needs feedback): guarded admin module, shared shell, custom pages (dashboard, settings), assets without Node and deployment docs, R02 non-default prefix proven.
 - P2 done: tenant-scoped customers list over SQLite; one `ListQuery` serves HTML and `/{resource}/data` JSON; allowlisted sort/filter, capped page size, Q04 parity; opt-in data-grid page; invoices external-style fake with a safe 502 path.
 - P3 done: customer detail/edit with kaly-forms + Kaly CSRF/InputMapper, archive with confirmation, failed-task retry, settings form, package `Flash`. Record-level permission and tenant scoping are checked in every handler.
-- `composer test` is green (format, lint, analyze, guard, 34 HTTP tests). Keep it green on every commit.
+- P4 done: adopter guide, architecture/contract docs, audit fixes, create/delete decision (neither for 0.1), 37 tests. Candidate 0.1, **not tagged or published**.
+- `composer test` is green (format, lint, analyze, guard, 37 tests / 236 assertions). Keep it green on every commit.
 - Git: local repo on `main`, **no remote**. Do not push, tag or publish without maintainer approval.
 
 ## Commands
@@ -56,12 +57,12 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 
 ## Next steps (smallest first)
 
-1. **P4 — spike review and candidate 0.1.**
-   - Re-read the four demo cases in `docs/reference-app.md`; run the walkthrough (browser smoke if possible) and record what is still missing.
-   - Audit `src/` for speculative APIs; the list layer and `Flash` are the only new contracts. Remove or justify anything not exercised.
-   - Decide create/delete explicitly: archive is enough for the spike unless the customer form proves create is needed. Deletion is never assumed.
-   - Document minimal adopter setup, how to add a resource (routes + `ListSpec` + repository), permissions, assets and known limitations. Update README/SPIKE-REPORT and freeze only demonstrated contracts.
-   - Re-run `composer test`, `composer demo:publish`; check PHP 8.3/8.4 if available; do not tag or push.
+1. **Maintainer review of candidate 0.1.**
+   - Real-browser pass (U02/U03): data-grid load/sort/filter/paging, narrow viewport, keyboard/focus. The plain no-JS path is covered.
+   - `composer update --prefer-lowest --dry-run` (or a clean lowest install) and the GitHub workflow once a remote exists.
+   - Re-read `docs/adopting.md` against a clean application; the demo is the only adopter today.
+   - Only with maintainer approval: freeze `Admin`, `AdminGuard`, `Shell`/`NavItem`, `List*`, `Flash`, then tag/publish 0.1. Do not push/tag/publish otherwise.
+2. **Post-0.1 candidates, only with a real need.** Create with an application create service; delete with retention semantics; related lists; export; background actions. The roadmap's "Later" table lists the triggers.
 
 ## Working stance
 
@@ -76,4 +77,5 @@ Decisions already taken (details in SPIKE-REPORT.md):
 - data-grid enhancement is opt-in; the plain table is the default and needs no JS.
 - kaly-forms owns presentation; the app copies the Actual theme and keeps a `RequestInput` DTO as the input allow-list. No second form renderer, no generic form schema.
 - `Flash` is the only package addition for feedback: a tiny session store, no query-string status and no new Kaly primitive.
+- No create/delete in 0.1: archive preserves history; creation needs an application workflow with ownership/uniqueness rules. Revisit only with a real requirement.
 - Upstream frictions are drafted in [docs/upstream-issues.md](docs/upstream-issues.md) and not filed.

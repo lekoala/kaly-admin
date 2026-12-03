@@ -9,6 +9,19 @@ Use synthetic data only. Keep the demo runnable locally without external credent
 | Failed tasks | List, details, retry one task | Domain action without generic CRUD or kaly-tasks dependency |
 | Settings | Custom page with a form | Arbitrary page using shared shell, no Resource subclass required |
 
+## Implementation status (P4)
+
+| Case | Demo route | Status / evidence |
+| --- | --- | --- |
+| Customers | `/admin/customers`, `/admin/customers/{id}`, `/edit`, `/archive`, `/data`, `/grid` | List/detail/edit/archive implemented; Q04/Q06/F01–F05/A01–A03/R05 |
+| Invoices | `/admin/invoices`, `/admin/invoices/data` | Read-only fake, tenant-scoped, safe 502 on upstream failure; Q06 |
+| Failed tasks | `/admin/tasks`, `/admin/tasks/{id}/retry` | One explicit retry action, confirmation + POST, tenant-scoped; A02/A03 |
+| Settings | `/admin/settings` | kaly-forms on the shared shell, validation + persistence; U05 |
+
+The four cases are covered by HTTP tests and a curl smoke run against
+`composer serve`. The data-grid JavaScript path is asserted at the markup and
+wire-contract level; a real browser run is still open (U02/U03).
+
 ## Fixture permissions
 
 Use two tenants with overlapping-looking record IDs/labels and at least three principals: anonymous, restricted reader for tenant A, editor/operator for tenant A. Include a tenant B record that must never appear in A's list, total, details or actions. For invoices, use a fake remote adapter with explicit tenant scope and deterministic results; for tasks, retry records an observable state change or event. Never use real patient, billing or production task data. A demo-only login or injected test identity must be clearly separated from reusable package code.

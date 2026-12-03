@@ -118,6 +118,10 @@ return [
         expect($html)->toContain('No customers match this query.');
 
         expect($demo->body('/admin/customers?search=' . rawurlencode('%')))->toContain('data-total="0"');
+        expect($demo->body(
+            '/admin/customers?filters[name][operator]=contains&filters[name][value]=' . rawurlencode('%'),
+        ))
+            ->toContain('data-total="0"');
 
         // The table is still intact after the hostile value.
         expect($demo->body('/admin/customers'))->toContain('data-total="5"');

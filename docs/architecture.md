@@ -10,8 +10,8 @@
 | Layout, controls, responsive shell | Actual CSS |
 | Enhanced data table | data-grid |
 | Templates and escaping | Existing Kaly template integration |
-| Resource registration, navigation, HTTP orchestration, view models | kaly-admin |
-| Query implementation, persistence, transactions, side effects | Application |
+| Guard, navigation, list query contract, flash, HTTP orchestration | kaly-admin |
+| Routes, SQL, tenant scope, persistence, transactions, side effects | Application |
 
 ```mermaid
 flowchart TD
@@ -26,27 +26,38 @@ flowchart TD
 
 A resource is a logical set of administrable records, not necessarily a model. A custom page is a normal Kaly handler using the shared shell. An action is a named operation bound to an application service. These are concepts, not a requirement for three class hierarchies.
 
-## Proposed package shape (adjust after P0)
+## Implemented package shape (P4)
 
 ```text
 src/
-  Admin.php             # mounting/configuration if needed
-  Resource.php          # explicit metadata and operations
-  ResourceRegistry.php  # lookup and duplicate checking, if useful
-  Navigation.php        # derived menu with explicit entries/overrides
-  Query.php             # validated list request, if no suitable existing type
-  PageResult.php        # rows + count
-  Action.php            # operation metadata + callable, if justified
-  Http/                 # list, detail, edit and action handlers
-  View/                 # only necessary view models/helpers
-  ...
-templates/              # shell, list, detail/form, error/confirmation
-assets/                 # minimal integration JS, only if needed
-examples/demo/          # single runnable demo
-tests/                  # unit, HTTP integration, browser smoke
+  Admin.php             # mount(): templates, Shell, guard, identity -> CSRF -> guard
+  AdminGuard.php        # deny-by-default permission on Kaly Authentication
+  Shell.php             # brand + explicit nav + optional logout route
+  NavItem.php           # label, route, params, icon, optional permission
+  Flash.php             # one-shot messages on SessionInterface
+  List/
+    ListSpec.php        # allowed sorts/filters/operators, page bounds
+    ListQuery.php       # validated data-grid query for HTML and JSON
+    ListPage.php        # projected rows + scoped total + grid response
+    ListSort.php
+    ListFilter.php
+templates/
+  layout.phtml          # Actual CSS sidebar shell, messages, head/scripts stacks
+  _nav.phtml
+assets/
+  admin.css             # tiny layout policy on top of Actual CSS
+  vendor/actual-css/0.22.0/
+  vendor/data-grid/3.11.0/
+examples/demo/          # one runnable app: routes, SQL, forms, actions
+tests/                  # HTTP integration + package parser tests
 ```
 
-Do not create all these files by default. Begin with the shell and one list, extract shared code only when duplication has become real. Use the actual Kaly naming conventions. Prefer one package with default templates; no separate core/UI/bridge packages in the spike.
+The sketches for a `Resource`, `ResourceRegistry`, `Navigation`, `Query`,
+`PageResult` and `Action` class hierarchy were **not** implemented: routes, SQL
+and templates stay in the application, and the list layer is only five small
+value/parser classes. No generic repository, query builder, field registry or
+transport-neutral command bus exists. The store, records and actions are normal
+application code (see `examples/demo/src/Customers`, `Tasks`, `Settings`).
 
 ## Routes and transport
 

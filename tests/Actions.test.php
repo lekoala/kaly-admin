@@ -9,9 +9,9 @@ use function Kaly\Tests\expectResponse;
 use function Kaly\Tests\test;
 
 /**
- * @return array<string,mixed>|null
+ * @return array<string,mixed>
  */
-function findCustomerRow(DemoApp $demo, string $id): ?array
+function findCustomerRow(DemoApp $demo, string $id): array
 {
     foreach (jsonRows(jsonBody($demo->body('/admin/customers/data?pageSize=100'))) as $row) {
         if (jsonRowId($row) === $id) {
@@ -19,7 +19,7 @@ function findCustomerRow(DemoApp $demo, string $id): ?array
         }
     }
 
-    return null;
+    throw new RuntimeException("Customer {$id} was not found in the visible list");
 }
 
 return [
@@ -45,6 +45,21 @@ return [
 
         // A flash is pulled once: the next render has no message.
         expect($demo->body('/admin/customers/c-1001'))->notToContain('Customer saved.');
+
+        // The status field can archive through the same update service.
+        $archiveToken = $demo->csrfToken('/admin/customers/c-1001/edit');
+        $demo
+            ->client
+            ->post('/admin/customers/c-1001', ['form' => [
+                '_csrf' => $archiveToken,
+                'name' => 'Ada Lovelace Jr',
+                'email' => 'ada.jr@example.test',
+                'status' => 'archived',
+            ]])
+            ->response();
+        $archived = findCustomerRow($demo, 'c-1001');
+        expect($archived['status'])->toBe('archived');
+        expect($archived['archivedAt'])->notToBeNull();
     }),
 
     test('F02: an invalid update returns 422 with errors and mutates nothing', function (DemoApp $demo): void {
@@ -121,8 +136,13 @@ return [
             $demo->client->post('/admin/tasks/task-1001/retry')->response(),
             'retry without CSRF',
         )->toHaveStatus(403);
+        expectResponse(
+            $demo->client->post('/admin/settings', ['form' => ['siteName' => 'No Token']])->response(),
+            'settings without CSRF',
+        )->toHaveStatus(403);
 
         expect(findCustomerRow($demo, 'c-1001')['name'])->toBe('Ada Lovelace');
+        expect($demo->body('/admin/settings'))->toContain('value="Kaly Admin demo"');
     }),
 
     test('F05: stored text is escaped in detail and list output', function (DemoApp $demo): void {

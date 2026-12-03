@@ -61,7 +61,6 @@ final class SettingsController extends AbstractController
             return $this->renderForm($values, $state, 422);
         }
 
-        /** @var SettingsInput $input */
         $input = $result->require();
 
         $this->settings->set('siteName', $input->siteName);
