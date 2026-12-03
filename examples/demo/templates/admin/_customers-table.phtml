@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Shared customers table. The plain page renders it directly; the enhanced
+ * page wraps the same markup in <data-grid> so the fallback and the first
+ * paint agree.
+ *
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var Kaly\Admin\List\ListPage $page
+ * @var Kaly\Admin\List\ListQuery $query
+ * @var bool $sortable Whether headers link to the HTML sort (false inside data-grid)
+ * @var Kaly\Router\UrlView $url
+ */
+$activeSort = $query->sort[0] ?? null;
+$activeField = $activeSort?->field;
+$activeDirection = $activeSort?->direction ?? 'asc';
+$columns = [
+    'id' => 'ID',
+    'name' => 'Name',
+    'email' => 'Email',
+    'status' => 'Status',
+    'updatedAt' => 'Updated',
+];
+?>
+<table class="table" data-total="<?= $v->attr($page->total) ?>" data-page-size="<?= $v->attr($query->pageSize) ?>">
+    <thead>
+        <tr>
+<?php foreach ($columns as $field => $label): ?>
+<?php
+$isActive = $activeField === $field;
+$ariaSort = 'none';
+if ($isActive) {
+    $ariaSort = $activeDirection === 'asc' ? 'ascending' : 'descending';
+}
+$sortHref = $v->url($url('admin:customers', $query->withSort($field)->withPage(1)->toArray()));
+?>
+            <th data-field="<?= $v->attr($field) ?>" aria-sort="<?= $v->attr($ariaSort) ?>">
+<?php if ($sortable): ?>
+                <a href="<?= $sortHref ?>"><?= $v->e($label) ?><?php if ($isActive): ?> <span aria-hidden="true"><?= $activeDirection === 'asc' ? '↑' : '↓' ?></span><?php endif ?></a>
+<?php else: ?>
+                <?= $v->e($label) ?>
+<?php endif ?>
+            </th>
+<?php endforeach ?>
+        </tr>
+    </thead>
+    <tbody>
+<?php if ($page->rows === []): ?>
+<?php if ($sortable): ?>
+        <tr><td colspan="<?= count($columns) ?>">No customers match this query.</td></tr>
+<?php endif ?>
+<?php endif ?>
+<?php foreach ($page->rows as $row): ?>
+        <tr data-row-key="<?= $v->attr($row['id']) ?>">
+            <td><?= $v->e($row['id']) ?></td>
+            <td><?= $v->e($row['name']) ?></td>
+            <td><?= $v->e($row['email']) ?></td>
+            <td data-value="<?= $v->attr($row['status']) ?>"><span class="badge soft <?= $row['status'] === 'active' ? 'success' : 'neutral' ?>"><?= $v->e($row['status']) ?></span></td>
+            <td><time datetime="<?= $v->attr($row['updatedAt']) ?>"><?= $v->e($row['updatedAt']) ?></time></td>
+        </tr>
+<?php endforeach ?>
+    </tbody>
+</table>

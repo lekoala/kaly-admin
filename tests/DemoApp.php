@@ -22,6 +22,8 @@ final readonly class DemoApp
     private function __construct(
         public App $app,
         public TestClient $client,
+        private string $databasePath,
+        private bool $ownsDatabase,
     ) {}
 
     public static function boot(): self
@@ -34,6 +36,20 @@ final readonly class DemoApp
      */
     public static function bootWith(array $env): self
     {
+        $ownsDatabase = !array_key_exists('DEMO_DB_PATH', $env);
+        if ($ownsDatabase) {
+            $directory = dirname(__DIR__) . '/examples/demo/temp';
+            if (!is_dir($directory) && !mkdir($directory, 0o775, true) && !is_dir($directory)) {
+                throw new RuntimeException("Could not create '{$directory}'");
+            }
+            $path = tempnam($directory, 'kaly-admin-test-');
+            if ($path === false) {
+                throw new RuntimeException('Could not create a test database');
+            }
+            $env['DEMO_DB_PATH'] = $path;
+        }
+        $databasePath = $env['DEMO_DB_PATH'];
+
         $previous = [];
         foreach ($env as $key => $value) {
             $previous[$key] = $_ENV[$key] ?? null;
@@ -57,12 +73,23 @@ final readonly class DemoApp
             }
         }
 
-        return new self($app, TestClient::for($app));
+        return new self($app, TestClient::for($app), $databasePath, $ownsDatabase);
     }
 
     public function shutdown(): void
     {
         $this->app->shutdown();
+
+        if ($this->ownsDatabase) {
+            $files = glob($this->databasePath . '*');
+            if ($files !== false) {
+                foreach ($files as $file) {
+                    if (is_file($file)) {
+                        unlink($file);
+                    }
+                }
+            }
+        }
     }
 
     public function body(string $path): string

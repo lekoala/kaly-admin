@@ -26,11 +26,11 @@ Each phase is a reviewable increment, not a requirement to create a PR immediate
 
 ## P2 — Read-only resources and list transport
 
-- [ ] Register one explicit resource (customers). Add minimal list metadata and record link generation.
-- [ ] Implement a scoped query, a page result, allowlisted filters/sorts and capped page size.
-- [ ] Render the same data in HTML with GET-based search/filter/sort/pagination and in a data-grid enhanced view. Verify actual data-grid contract and choose one mapping location.
-- [ ] Verify empty results, out-of-range pages, error handling, stable IDs and safe output.
-- [ ] Implement a second read-only source backed by an external-style fake, not SQL.
+- [x] Register one explicit resource (customers). Add minimal list metadata and record link generation. *(app controller + routes + nav + `ListSpec`; no resource class)*
+- [x] Implement a scoped query, a page result, allowlisted filters/sorts and capped page size. *(`ListQuery`/`ListSpec`/`ListPage`; tenant scope in the repository; pageSize capped at 100)*
+- [x] Render the same data in HTML with GET-based search/filter/sort/pagination and in a data-grid enhanced view. Verify actual data-grid contract and choose one mapping location. *(Q04; one `ListQuery` for both, opt-in `/customers/grid`)*
+- [x] Verify empty results, out-of-range pages, error handling, stable IDs and safe output. *(Q02/Q03/Q05, escaped markup, stable `id` tie-break)*
+- [x] Implement a second read-only source backed by an external-style fake, not SQL. *(invoices; same query, safe 502 on upstream failure — Q06)*
 
 **Gate:** no ORM dependency; the second source requires only application-specific query code, not a change to the admin core. Enhanced and non-enhanced paths produce equivalent authorized results. If HTML adoption of remote grid cannot be made reliable, keep enhancement opt-in and document the limitation.
 

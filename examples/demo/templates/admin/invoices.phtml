@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var Kaly\Admin\Shell $shell
+ * @var Kaly\Admin\List\ListQuery $query
+ * @var Kaly\Admin\List\ListPage|null $page
+ * @var string|null $error
+ * @var Kaly\Router\UrlView $url
+ */
+$v->layout('@admin/layout', ['shell' => $shell, 'current' => 'admin:invoices']);
+$v->title('Invoices');
+$statusFilter = $query->filters['status'] ?? null;
+$statusValue = $statusFilter instanceof \Kaly\Admin\List\ListFilter && is_string($statusFilter->value) ? $statusFilter->value : '';
+$activeSort = $query->sort[0] ?? null;
+$activeField = $activeSort?->field;
+$activeDirection = $activeSort?->direction ?? 'asc';
+$columns = [
+    'reference' => 'Reference',
+    'customer' => 'Customer',
+    'status' => 'Status',
+    'amount' => 'Amount',
+    'issuedAt' => 'Issued',
+];
+?>
+<hgroup>
+    <h1>Invoices</h1>
+    <p class="muted">Read-only external-style source. No edit or delete capability is exposed.</p>
+</hgroup>
+
+<?php if ($error !== null): ?>
+<section class="alert danger" role="alert"><?= $v->e($error) ?></section>
+<?php endif ?>
+
+<form class="cluster" method="get" action="<?= $v->url($url('admin:invoices')) ?>">
+    <label class="field">
+        <span class="field-label">Search</span>
+        <input class="input" type="search" name="search" value="<?= $v->attr($query->search) ?>" placeholder="Reference, customer or status">
+    </label>
+    <label class="field">
+        <span class="field-label">Status</span>
+        <select class="select" name="filters[status][value]">
+            <option value="">All</option>
+            <option value="paid"<?= $statusValue === 'paid' ? ' selected' : '' ?>>Paid</option>
+            <option value="open"<?= $statusValue === 'open' ? ' selected' : '' ?>>Open</option>
+            <option value="overdue"<?= $statusValue === 'overdue' ? ' selected' : '' ?>>Overdue</option>
+        </select>
+    </label>
+    <input type="hidden" name="filters[status][operator]" value="eq">
+    <input type="hidden" name="pageSize" value="<?= $v->attr($query->pageSize) ?>">
+    <button class="btn primary" type="submit">Apply</button>
+    <a class="btn neutral ghost" href="<?= $v->url($url('admin:invoices')) ?>">Reset</a>
+</form>
+
+<?php if ($page !== null): ?>
+<div class="table-wrap">
+    <table class="table" data-total="<?= $v->attr($page->total) ?>">
+        <thead>
+            <tr>
+<?php foreach ($columns as $field => $label): ?>
+<?php
+$isActive = $activeField === $field;
+$ariaSort = 'none';
+if ($isActive) {
+    $ariaSort = $activeDirection === 'asc' ? 'ascending' : 'descending';
+}
+$sortHref = $v->url($url('admin:invoices', $query->withSort($field)->withPage(1)->toArray()));
+?>
+                <th data-field="<?= $v->attr($field) ?>" aria-sort="<?= $v->attr($ariaSort) ?>"><a href="<?= $sortHref ?>"><?= $v->e($label) ?><?php if ($isActive): ?> <span aria-hidden="true"><?= $activeDirection === 'asc' ? '↑' : '↓' ?></span><?php endif ?></a></th>
+<?php endforeach ?>
+            </tr>
+        </thead>
+        <tbody>
+<?php if ($page->rows === []): ?>
+            <tr><td colspan="<?= count($columns) ?>">No invoices match this query.</td></tr>
+<?php endif ?>
+<?php foreach ($page->rows as $row): ?>
+            <tr data-row-key="<?= $v->attr($row['id']) ?>">
+                <td><?= $v->e($row['reference']) ?></td>
+                <td><?= $v->e($row['customer']) ?></td>
+                <td><?= $v->e($row['status']) ?></td>
+                <td><?= $v->e(number_format((int) $row['amount'] / 100, 2, '.', ' ') . ' EUR') ?></td>
+                <td><time datetime="<?= $v->attr($row['issuedAt']) ?>"><?= $v->e($row['issuedAt']) ?></time></td>
+            </tr>
+<?php endforeach ?>
+        </tbody>
+    </table>
+</div>
+
+<?php $pages = $page->pageCount(); ?>
+<nav aria-label="Pagination">
+    <ol class="pagination">
+        <li>
+<?php if ($query->page > 1): ?>
+            <a class="btn ghost" href="<?= $v->url($url('admin:invoices', $query->withPage($query->page - 1)->toArray())) ?>">Previous</a>
+<?php else: ?>
+            <span aria-disabled="true">Previous</span>
+<?php endif ?>
+        </li>
+        <li><span aria-current="page">Page <?= $v->e($query->page) ?> of <?= $v->e($pages) ?></span></li>
+        <li>
+<?php if ($query->page < $pages): ?>
+            <a class="btn ghost" href="<?= $v->url($url('admin:invoices', $query->withPage($query->page + 1)->toArray())) ?>">Next</a>
+<?php else: ?>
+            <span aria-disabled="true">Next</span>
+<?php endif ?>
+        </li>
+    </ol>
+</nav>
+<?php endif ?>

@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use Demo\Auth\DemoUsers;
+use Demo\Customers\CustomerRepository;
+use Demo\Database;
+use Demo\Invoices\FakeInvoiceSource;
 use Kaly\Admin\Admin;
 use Kaly\Asset\AssetSources;
 use Kaly\Asset\Middleware\AssetServer;
@@ -34,6 +37,15 @@ $app->configure(static function (Definitions $di): void {
 
     // Demo-only identity store: fixed principals, no passwords.
     $di->set(DemoUsers::class, DemoUsers::fixtures());
+
+    // Demo-only fixtures. A file keeps edits visible across requests; tests
+    // override DEMO_DB_PATH with a throw-away file.
+    $database = $_ENV['DEMO_DB_PATH'] ?? __DIR__ . '/temp/demo.sqlite';
+    $di->set(CustomerRepository::class, new CustomerRepository(Database::connect($database)));
+
+    // External-style fixture. DEMO_INVOICES_FAIL simulates the upstream
+    // failing so the safe error path can be tested.
+    $di->set(FakeInvoiceSource::class, FakeInvoiceSource::fixtures(($_ENV['DEMO_INVOICES_FAIL'] ?? '0') === '1'));
 });
 
 $app->middleware()->incoming(FileServer::class, priority: -100);

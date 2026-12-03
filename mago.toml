@@ -24,6 +24,13 @@ literal-named-argument = { enabled = false }
 assert-description = { enabled = false }
 single-class-per-file = { enabled = false }
 excessive-parameter-list = { enabled = false }
+# Query parsing and tenant-scoped SQL condition building are branchy by
+# nature. Keep every method under the strict limit; the class-level sum (a
+# crude metric that adds unrelated methods together) gets room. kaly and
+# kaly-tpl raise it for the same reason.
+cyclomatic-complexity = { threshold = 80, method-threshold = 15 }
+kan-defect = { threshold = 6 }
+too-many-methods = { threshold = 20 }
 
 [analyzer]
 minimum-fail-level = "error"

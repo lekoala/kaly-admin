@@ -50,7 +50,7 @@ Sources: Packagist/npm releases installed in this repo, local checkouts under `~
 | carthage-software/mago | 1.62.0 | dev | yes | same pin as kaly-mago 0.3.0 |
 | nyholm/psr7 (+ psr7-server) | 1.8.3 / 1.1.0 | dev (demo) | yes | PSR-7/17 for the demo and TestClient |
 | Actual CSS | 0.22.0 | vendored asset | yes | `assets/vendor/actual-css/0.22.0/` from the npm tarball (byte-identical to kaly-demo-app's copy), MIT |
-| data-grid-component | 3.11.0 | vendored asset | no (P2) | `assets/vendor/data-grid/3.11.0/` from npm; MIT. Local checkout is 3.10.0: `data-source.js` and `query-state.js` are identical in 3.11.0; 3.11 adds `th[data-first-filter-option]` |
+| data-grid-component | 3.11.0 | vendored asset | yes (P2 markup + contract; JS not browser-tested) | `assets/vendor/data-grid/3.11.0/` from npm; MIT. Local checkout is 3.10.0: `data-source.js` and `query-state.js` are identical in 3.11.0; 3.11 adds `th[data-first-filter-option]`. The demo confirms the plain GET query shape and `{rows,total}`; `src` still discards server rows and refetches. |
 
 ### Kaly 0.17.1 — facts that shape the package
 
@@ -71,6 +71,7 @@ Sources: Packagist/npm releases installed in this repo, local checkouts under `~
 
 - No auto-escape: `$v->e()`, `attr()`, `url()` (unsafe schemes → `#`), `attrs()`, `json()`; trusted markup only through `Kaly\Tpl\Html`.
 - One directory per namespace; `addPath()` **replaces**. No per-file override cascade → an app module named `Admin` must not have a `templates/` folder (it would replace `@admin`). Overriding a single package template is an open question.
+- `push('name')`/`end()` + `stack('name')` carry per-page `<head>`/script markup into the layout; the layout renders `$v->stack('head')` and `$v->stack('scripts')`. Exercised by the opt-in data-grid page.
 - `inc()` = isolated include (sees its data, globals, shared data). Blocks are global to a render.
 - kaly-forms interop: `<?= $form ?>` works; `$v->e($form)` double-escapes; `$v->raw($form)` is a TypeError (`Kaly\Forms\Html` ≠ `Kaly\Tpl\Html`).
 

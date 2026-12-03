@@ -12,3 +12,5 @@ $_ENV['APP_LOCALES'] = 'en';
 
 // Production-shaped asset URLs without publishing files.
 $_ENV['APP_ASSETS_VERSION'] = 'test';
+
+require __DIR__ . '/helpers.php';

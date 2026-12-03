@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use Demo\Auth\Permission;
 use Demo\Auth\ResolveUser;
+use Demo\Http\CustomersController;
 use Demo\Http\DashboardController;
+use Demo\Http\InvoicesController;
 use Demo\Http\SettingsController;
 use Kaly\Admin\Admin;
 use Kaly\Admin\AdminGuard;
@@ -30,6 +32,8 @@ return static function (Module $module, Definitions $di): void {
             brand: 'Kaly Admin demo',
             nav: [
                 new NavItem('Dashboard', 'admin:dashboard'),
+                new NavItem('Customers', 'admin:customers'),
+                new NavItem('Invoices', 'admin:invoices'),
                 new NavItem('Settings', 'admin:settings'),
             ],
             logoutRoute: 'login:logout',
@@ -39,6 +43,11 @@ return static function (Module $module, Definitions $di): void {
         path: $prefix,
     )->routes(static function (Routes $routes): void {
         $routes->get('/', [DashboardController::class, 'index'])->name('dashboard');
+        $routes->get('/customers', [CustomersController::class, 'index'])->name('customers');
+        $routes->get('/customers/data', [CustomersController::class, 'data'])->name('customers:data');
+        $routes->get('/customers/grid', [CustomersController::class, 'grid'])->name('customers:grid');
+        $routes->get('/invoices', [InvoicesController::class, 'index'])->name('invoices');
+        $routes->get('/invoices/data', [InvoicesController::class, 'data'])->name('invoices:data');
         $routes->get('/settings', [SettingsController::class, 'index'])->name('settings');
     });
 };

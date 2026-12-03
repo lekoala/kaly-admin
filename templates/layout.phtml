@@ -28,6 +28,7 @@ $nav = $v->inc('@admin/_nav', ['shell' => $shell, 'current' => $current]);
     <title><?= $v->e($v->title() !== '' ? $v->title() . ' · ' . $shell->brand : $shell->brand) ?></title>
     <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/actual-css/0.22.0/actual.full.min.css')) ?>">
     <link rel="stylesheet" href="<?= $v->url($asset('@admin/admin.css')) ?>">
+<?= $v->stack('head') ?>
 </head>
 <body>
 <div class="sidebar-shell">
@@ -61,5 +62,6 @@ $nav = $v->inc('@admin/_nav', ['shell' => $shell, 'current' => $current]);
         </main>
     </div>
 </div>
+<?= $v->stack('scripts') ?>
 </body>
 </html>

@@ -24,7 +24,7 @@ The first successful implementation should be boring: small PHP contracts, exist
 
 ## Quick start
 
-Requirements: PHP ≥ 8.3 with Composer. No Node, no database for now.
+Requirements: PHP ≥ 8.3 with Composer and `pdo_sqlite`. No Node, no external database.
 
 ```sh
 composer install
@@ -32,13 +32,15 @@ composer serve          # http://127.0.0.1:8080/admin → sign in with a demo fi
 composer test           # Mago format/lint/analyze/guard + kaly-tests
 ```
 
+The demo seeds `examples/demo/temp/demo.sqlite` on first boot (delete that file to reseed). Customers are tenant-scoped; the invoice list uses an in-memory external-style fake, so no credentials are needed.
+
 ## Layout
 
 ```text
-src/            package code (Kaly\Admin\): Admin::mount(), AdminGuard, Shell, NavItem
+src/            package code (Kaly\Admin\): Admin::mount(), AdminGuard, Shell, NavItem, List\* query
 templates/      package templates, registered as @admin (kaly-tpl)
 assets/         prebuilt files served as @admin (no Node): Actual CSS 0.22.0, data-grid 3.11.0, admin.css
-examples/demo/  the single runnable demo app (Demo\): modules/Login, modules/Admin, demo identities
+examples/demo/  the single runnable demo app (Demo\): modules/Login, modules/Admin, SQLite + invoice fakes
 tests/          kaly-tests suites driving the demo through Kaly's TestClient
 docs/           design notes and the verified integration inventory
 ```
@@ -62,4 +64,4 @@ The package ships prebuilt CSS/JS; there is no Node step at any point.
 
 ## Status
 
-Spike in progress — P0 done, P1 partly done. See [SPIKE-REPORT.md](SPIKE-REPORT.md) for evidence and [HANDOFF.md](HANDOFF.md) for the next steps. API and directory names may still change; the architectural constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.
+Spike in progress — P0, P1 and P2 done. See [SPIKE-REPORT.md](SPIKE-REPORT.md) for evidence and [HANDOFF.md](HANDOFF.md) for the next steps. API and directory names may still change; the architectural constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.

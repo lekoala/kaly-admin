@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Opt-in enhancement. Without JS the table below is still readable; data-grid
+ * replaces it and refetches /customers/data on load.
+ *
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var Kaly\Admin\Shell $shell
+ * @var Kaly\Admin\List\ListPage $page
+ * @var Kaly\Admin\List\ListQuery $query
+ * @var Kaly\Router\UrlView $url
+ * @var Kaly\Asset\AssetView $asset
+ */
+$v->layout('@admin/layout', ['shell' => $shell, 'current' => 'admin:customers']);
+$v->title('Customers (enhanced)');
+
+$v->push('head');
+?>
+    <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/data-grid/3.11.0/data-grid.min.css')) ?>">
+    <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/data-grid/3.11.0/theme-actual.css')) ?>">
+<?php
+$v->end();
+
+$v->push('scripts');
+?>
+    <script type="module" src="<?= $v->url($asset('@admin/vendor/data-grid/3.11.0/data-grid.min.js')) ?>"></script>
+<?php
+$v->end();
+?>
+<hgroup>
+    <h1>Customers <span class="muted">(enhanced)</span></h1>
+    <p class="muted">This page loads data-grid. With JavaScript disabled, the table below is a plain fallback.</p>
+</hgroup>
+
+<p>
+    <a class="btn neutral outline" href="<?= $v->url($url('admin:customers', $query->toArray())) ?>">Back to the plain list</a>
+</p>
+
+<data-grid
+    src="<?= $v->url($url('admin:customers:data')) ?>"
+    sortable
+    filterable
+    searchable
+    row-key="id"
+    page-size="<?= $v->attr($query->pageSize) ?>"
+    page-sizes="10,25,50,100"
+    no-data="No customers match this query."
+>
+<?= $v->inc('admin/_customers-table', ['page' => $page, 'query' => $query, 'sortable' => false]) ?>
+</data-grid>
