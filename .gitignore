@@ -1,0 +1,6 @@
+composer.lock
+vendor
+.phpunit.cache
+.trash
+.tmp
+/examples/demo/var/

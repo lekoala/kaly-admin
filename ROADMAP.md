@@ -1,0 +1,71 @@
+# Roadmap — from spike to 0.1
+
+Each phase is a reviewable increment, not a requirement to create a PR immediately. The first target is a working spike; the 0.1 public API is decided only after the spike.
+
+## P0 — Evidence and boundaries
+
+- [ ] Inspect Kaly, kaly-di, kaly-forms, template integration, Actual CSS, data-grid and kaly-tests releases.
+- [ ] Identify actual route registration, middleware/auth, CSRF, template overrides, form handling, grid protocol, asset distribution and test APIs.
+- [ ] Record precise commit/tag references and the minimum compatible versions actually tested.
+- [ ] Establish a package/demo skeleton matching existing Kaly conventions; keep a single demo app.
+- [ ] Note what is already available in MyConsultation Next, without requiring that application as a dependency.
+
+**Gate:** no invented interfaces needed merely to bridge an API that already exists. Unresolved prerequisites have an explicit workaround or are marked blockers.
+
+## P1 — Shell and custom page
+
+- [ ] Mount under a configurable admin prefix, with explicit registration and a protected group of routes.
+- [ ] Render navigation, active state, title, content slot, messages and account area using Actual CSS.
+- [ ] Add a custom page via normal Kaly controller/handler + shared layout.
+- [ ] Verify asset installation/serving without Node at runtime and document deployment.
+- [ ] Verify unauthenticated / unauthorized behavior and that two different page links work.
+
+**Gate:** usable layout with no JavaScript and no generated app/router layer.
+
+## P2 — Read-only resources and list transport
+
+- [ ] Register one explicit resource (customers). Add minimal list metadata and record link generation.
+- [ ] Implement a scoped query, a page result, allowlisted filters/sorts and capped page size.
+- [ ] Render the same data in HTML with GET-based search/filter/sort/pagination and in a data-grid enhanced view. Verify actual data-grid contract and choose one mapping location.
+- [ ] Verify empty results, out-of-range pages, error handling, stable IDs and safe output.
+- [ ] Implement a second read-only source backed by an external-style fake, not SQL.
+
+**Gate:** no ORM dependency; the second source requires only application-specific query code, not a change to the admin core. Enhanced and non-enhanced paths produce equivalent authorized results. If HTML adoption of remote grid cannot be made reliable, keep enhancement opt-in and document the limitation.
+
+## P3 — Forms and domain actions
+
+- [ ] Add customer details/edit using existing kaly-forms and application update service.
+- [ ] Use existing CSRF mechanism (or application integration if not supplied by Kaly), validation, safe binding, errors and redirect-after-success.
+- [ ] Add a single explicit archive action with confirmation, POST and record-level authorization.
+- [ ] Add a failed-task fixture with retry action; no generic task manager.
+- [ ] Confirm record-level authorization and scoped lookup across all endpoints.
+- [ ] Add settings as a custom page using kaly-forms; no special settings abstraction.
+
+**Gate:** actions remain callable from ordinary application code; admin does not implement business logic or a generic persistence mechanism. Invalid and denied requests produce no mutation.
+
+## P4 — Spike review and candidate 0.1
+
+- [ ] Verify the four demo cases in docs/reference-app.md.
+- [ ] Run acceptance/security tests, browser smoke tests and dependency compatibility checks.
+- [ ] Audit dependencies and LOC; remove speculative interfaces, adapters and options. A few thousand lines of PHP/templates at most is a directional target, not a quota.
+- [ ] Document minimal setup, resource examples, permissions, customization, assets and limitations.
+- [ ] Decide whether create/delete add real value immediately. Include explicit create if validated with the customer form; deletion is never assumed (archive is enough for the spike).
+- [ ] Freeze only the demonstrated public contracts; review before tagging 0.1.
+
+**Gate:** another developer can install and configure the demo from the docs; all critical tests pass; no hidden build step or implicit record exposure. Unresolved contract/security issues block release, not necessarily the spike report.
+
+## Later, only when justified
+
+| Candidate | Trigger |
+| --- | --- |
+| Bulk actions | Real workflow requiring multiple records; explicit bounded selection, per-record authorization, failure semantics |
+| Related lists / nested resources | Two real use cases; prefer links and filtered resources first |
+| CSV/XLSX export | Reuse baresheet; scope data exactly like the list and handle large datasets |
+| Background actions | A real slow operation; reuse kaly-tasks and authorize at appropriate execution boundaries |
+| More dashboard components | Repeated layout needs; prefer custom pages and Actual CSS recipes |
+| Audit trail | Real application requirement; integrate existing audit services first |
+| Public admin API / MCP | Actual consumers and a separate threat model; reuse application services and policies |
+
+## Explicit non-goals
+
+ORM, query builder, CMS/site tree, generic authentication system, custom form DSL, own grid, SPA, mandatory JS build, workflow engine, widget framework, schema compiler, automatic entity discovery, AI assistant, generic plugin marketplace, universal backend adapter. Do not add these to 0.1.
