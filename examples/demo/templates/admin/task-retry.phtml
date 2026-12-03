@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var Kaly\Admin\Shell $shell
+ * @var Demo\Tasks\Task $task
+ * @var list<array{type:string,message:string}> $messages
+ * @var Kaly\Router\UrlView $url
+ * @var Kaly\Http\Csrf\CsrfView $csrf
+ */
+$v->layout('@admin/layout', [
+    'shell' => $shell,
+    'current' => 'admin:tasks',
+    'messages' => $messages,
+]);
+$v->title('Retry ' . $task->name);
+?>
+<hgroup>
+    <h1>Retry task</h1>
+    <p class="muted"><?= $v->e($task->name) ?> · <?= $v->e($task->id) ?></p>
+</hgroup>
+
+<section class="card stack">
+    <dl>
+        <dt>Status</dt>
+        <dd><?= $v->e($task->status) ?></dd>
+        <dt>Attempts</dt>
+        <dd><?= $v->e($task->attempts) ?></dd>
+        <dt>Last error</dt>
+        <dd><?= $v->e($task->lastError ?? '') ?></dd>
+    </dl>
+<?php if ($task->status === 'failed'): ?>
+    <p>This queues the task for another attempt and increments its attempt count.</p>
+    <form class="cluster" method="post" action="<?= $v->url($url('admin:tasks:retry', ['id' => $task->id])) ?>">
+        <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
+        <button class="btn primary" type="submit">Retry task</button>
+        <a class="btn neutral ghost" href="<?= $v->url($url('admin:tasks')) ?>">Cancel</a>
+    </form>
+<?php else: ?>
+    <p class="alert warning">Only a failed task can be retried. Nothing was changed.</p>
+    <p><a class="btn neutral outline" href="<?= $v->url($url('admin:tasks')) ?>">Back to failed tasks</a></p>
+<?php endif ?>
+</section>

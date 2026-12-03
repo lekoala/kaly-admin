@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use Demo\Auth\Permission;
 use Demo\Auth\ResolveUser;
+use Demo\Http\CustomerController;
 use Demo\Http\CustomersController;
 use Demo\Http\DashboardController;
 use Demo\Http\InvoicesController;
 use Demo\Http\SettingsController;
+use Demo\Http\TasksController;
 use Kaly\Admin\Admin;
 use Kaly\Admin\AdminGuard;
 use Kaly\Admin\NavItem;
@@ -34,7 +36,8 @@ return static function (Module $module, Definitions $di): void {
                 new NavItem('Dashboard', 'admin:dashboard'),
                 new NavItem('Customers', 'admin:customers'),
                 new NavItem('Invoices', 'admin:invoices'),
-                new NavItem('Settings', 'admin:settings'),
+                new NavItem('Tasks', 'admin:tasks'),
+                new NavItem('Settings', 'admin:settings', permission: Permission::SETTINGS_UPDATE),
             ],
             logoutRoute: 'login:logout',
         ),
@@ -46,8 +49,37 @@ return static function (Module $module, Definitions $di): void {
         $routes->get('/customers', [CustomersController::class, 'index'])->name('customers');
         $routes->get('/customers/data', [CustomersController::class, 'data'])->name('customers:data');
         $routes->get('/customers/grid', [CustomersController::class, 'grid'])->name('customers:grid');
+        $routes->get('/customers/{id}', [CustomerController::class, 'show'])->name('customers:show')->where(
+            'id',
+            '[A-Za-z0-9-]+',
+        );
+        $routes->get('/customers/{id}/edit', [CustomerController::class, 'edit'])->name('customers:edit')->where(
+            'id',
+            '[A-Za-z0-9-]+',
+        );
+        $routes
+            ->post('/customers/{id}', [CustomerController::class, 'update'])
+            ->name('customers:update')
+            ->where('id', '[A-Za-z0-9-]+');
+        $routes->get('/customers/{id}/archive', [CustomerController::class, 'confirmArchive'])->name(
+            'customers:archive:confirm',
+        )->where('id', '[A-Za-z0-9-]+');
+        $routes
+            ->post('/customers/{id}/archive', [CustomerController::class, 'archive'])
+            ->name('customers:archive')
+            ->where('id', '[A-Za-z0-9-]+');
         $routes->get('/invoices', [InvoicesController::class, 'index'])->name('invoices');
         $routes->get('/invoices/data', [InvoicesController::class, 'data'])->name('invoices:data');
+        $routes->get('/tasks', [TasksController::class, 'index'])->name('tasks');
+        $routes->get('/tasks/{id}/retry', [TasksController::class, 'confirmRetry'])->name('tasks:retry:confirm')->where(
+            'id',
+            '[A-Za-z0-9-]+',
+        );
+        $routes
+            ->post('/tasks/{id}/retry', [TasksController::class, 'retry'])
+            ->name('tasks:retry')
+            ->where('id', '[A-Za-z0-9-]+');
         $routes->get('/settings', [SettingsController::class, 'index'])->name('settings');
+        $routes->post('/settings', [SettingsController::class, 'save'])->name('settings:save');
     });
 };

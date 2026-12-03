@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var Kaly\Admin\Shell $shell
+ * @var Demo\Customers\Customer $customer
+ * @var list<array{type:string,message:string}> $messages
+ * @var Kaly\Router\UrlView $url
+ * @var Kaly\Auth\AuthView $auth
+ */
+$v->layout('@admin/layout', [
+    'shell' => $shell,
+    'current' => 'admin:customers',
+    'messages' => $messages,
+]);
+$v->title($customer->name);
+$canUpdate = $auth->allows(Demo\Auth\Permission::CUSTOMERS_UPDATE);
+?>
+<hgroup>
+    <h1><?= $v->e($customer->name) ?></h1>
+    <p class="muted">Customer <?= $v->e($customer->id) ?></p>
+</hgroup>
+
+<section class="card stack">
+    <dl>
+        <dt>Name</dt>
+        <dd><?= $v->e($customer->name) ?></dd>
+        <dt>Email</dt>
+        <dd><?= $v->e($customer->email) ?></dd>
+        <dt>Status</dt>
+        <dd><span class="badge soft <?= $customer->status === 'active' ? 'success' : 'neutral' ?>"><?= $v->e($customer->status) ?></span></dd>
+        <dt>Updated</dt>
+        <dd><time datetime="<?= $v->attr($customer->updatedAt) ?>"><?= $v->e($customer->updatedAt) ?></time></dd>
+<?php if ($customer->archivedAt !== null): ?>
+        <dt>Archived</dt>
+        <dd><time datetime="<?= $v->attr($customer->archivedAt) ?>"><?= $v->e($customer->archivedAt) ?></time></dd>
+<?php endif ?>
+    </dl>
+
+    <div class="cluster">
+        <a class="btn neutral outline" href="<?= $v->url($url('admin:customers')) ?>">Back to customers</a>
+<?php if ($canUpdate): ?>
+        <a class="btn primary" href="<?= $v->url($url('admin:customers:edit', ['id' => $customer->id])) ?>">Edit</a>
+<?php if ($customer->status !== 'archived'): ?>
+        <a class="btn danger outline" href="<?= $v->url($url('admin:customers:archive:confirm', ['id' => $customer->id])) ?>">Archive</a>
+<?php endif ?>
+<?php endif ?>
+    </div>
+</section>

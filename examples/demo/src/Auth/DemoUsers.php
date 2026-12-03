@@ -22,9 +22,19 @@ final readonly class DemoUsers
     {
         $users = [
             // The name carries markup on purpose: it must always be escaped.
-            new DemoUser('alice', 'Alice <Editor A>', 'a', [Permission::ADMIN_ACCESS, Permission::CUSTOMERS_UPDATE]),
+            new DemoUser('alice', 'Alice <Editor A>', 'a', [
+                Permission::ADMIN_ACCESS,
+                Permission::CUSTOMERS_UPDATE,
+                Permission::TASKS_RETRY,
+                Permission::SETTINGS_UPDATE,
+            ]),
             new DemoUser('rita', 'Rita (reader A)', 'a', [Permission::ADMIN_ACCESS]),
-            new DemoUser('bob', 'Bob (editor B)', 'b', [Permission::ADMIN_ACCESS, Permission::CUSTOMERS_UPDATE]),
+            new DemoUser('bob', 'Bob (editor B)', 'b', [
+                Permission::ADMIN_ACCESS,
+                Permission::CUSTOMERS_UPDATE,
+                Permission::TASKS_RETRY,
+                Permission::SETTINGS_UPDATE,
+            ]),
             new DemoUser('victor', 'Victor (no admin access)', 'a', []),
         ];
 

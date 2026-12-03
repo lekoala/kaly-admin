@@ -92,6 +92,53 @@ final readonly class CustomerRepository
         return $this->count('SELECT COUNT(*) FROM customers WHERE tenant = :tenant', [':tenant' => $tenant]);
     }
 
+    /**
+     * Explicit domain mutation: only the three editable columns are written.
+     */
+    public function update(string $id, string $tenant, string $name, string $email, string $status): bool
+    {
+        $now = gmdate('Y-m-d\TH:i:s\Z');
+        $statement = $this->pdo->prepare(
+            'UPDATE customers SET name = :name, email = :email, status = :status,'
+            . ' archived_at = CASE WHEN :archived = 1 THEN COALESCE(archived_at, :archived_at) ELSE NULL END,'
+            . ' updated_at = :updated_at'
+            . ' WHERE id = :id AND tenant = :tenant',
+        );
+        $statement->execute([
+            ':name' => $name,
+            ':email' => $email,
+            ':status' => $status,
+            ':archived' => $status === 'archived' ? 1 : 0,
+            ':archived_at' => $now,
+            ':updated_at' => $now,
+            ':id' => $id,
+            ':tenant' => $tenant,
+        ]);
+
+        return $statement->rowCount() > 0;
+    }
+
+    /**
+     * Archive is its own operation, not a generic status write: an already
+     * archived record is left untouched and reports false.
+     */
+    public function archive(string $id, string $tenant): bool
+    {
+        $now = gmdate('Y-m-d\TH:i:s\Z');
+        $statement = $this->pdo->prepare(
+            "UPDATE customers SET status = 'archived', archived_at = :archived_at, updated_at = :updated_at"
+            . " WHERE id = :id AND tenant = :tenant AND status != 'archived'",
+        );
+        $statement->execute([
+            ':archived_at' => $now,
+            ':updated_at' => $now,
+            ':id' => $id,
+            ':tenant' => $tenant,
+        ]);
+
+        return $statement->rowCount() > 0;
+    }
+
     public function find(string $id, string $tenant): ?Customer
     {
         $statement = $this->pdo->prepare('SELECT id, tenant, name, email, status, updated_at, archived_at'

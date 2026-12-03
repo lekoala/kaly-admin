@@ -36,12 +36,12 @@ Each phase is a reviewable increment, not a requirement to create a PR immediate
 
 ## P3 — Forms and domain actions
 
-- [ ] Add customer details/edit using existing kaly-forms and application update service.
-- [ ] Use existing CSRF mechanism (or application integration if not supplied by Kaly), validation, safe binding, errors and redirect-after-success.
-- [ ] Add a single explicit archive action with confirmation, POST and record-level authorization.
-- [ ] Add a failed-task fixture with retry action; no generic task manager.
-- [ ] Confirm record-level authorization and scoped lookup across all endpoints.
-- [ ] Add settings as a custom page using kaly-forms; no special settings abstraction.
+- [x] Add customer details/edit using existing kaly-forms and application update service. *(F01/F02; `CustomerForm` + `CustomerInput` + repository `update()`)*
+- [x] Use existing CSRF mechanism (or application integration if not supplied by Kaly), validation, safe binding, errors and redirect-after-success. *(F01–F04; Kaly CSRF + `InputMapper` + `ValidatableInput`, 422 re-render, 303)*
+- [x] Add a single explicit archive action with confirmation, POST and record-level authorization. *(A01–A03; GET confirm has no side effect, POST archives, second attempt 409)*
+- [x] Add a failed-task fixture with retry action; no generic task manager. *(A02; failed list, confirmation, POST retry, tenant-scoped)*
+- [x] Confirm record-level authorization and scoped lookup across all endpoints. *(R04/R05; reader 403, cross-tenant 404, direct POSTs tested)*
+- [x] Add settings as a custom page using kaly-forms; no special settings abstraction. *(U05; same shell/form, validation, persistence, flash)*
 
 **Gate:** actions remain callable from ordinary application code; admin does not implement business logic or a generic persistence mechanism. Invalid and denied requests produce no mutation.
 

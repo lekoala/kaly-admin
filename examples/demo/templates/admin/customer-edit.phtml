@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var Kaly\Admin\Shell $shell
+ * @var Demo\Customers\Customer $customer
+ * @var Kaly\Forms\Form $form
+ * @var Kaly\Router\UrlView $url
+ */
+$v->layout('@admin/layout', ['shell' => $shell, 'current' => 'admin:customers']);
+$v->title('Edit ' . $customer->name);
+?>
+<hgroup>
+    <h1>Edit customer</h1>
+    <p class="muted">Customer <?= $v->e($customer->id) ?>. Only the fields in the form are accepted.</p>
+</hgroup>
+
+<section class="card">
+<?= $form ?>
+</section>
+
+<p><a class="btn neutral ghost" href="<?= $v->url($url('admin:customers:show', ['id' => $customer->id])) ?>">Cancel</a></p>

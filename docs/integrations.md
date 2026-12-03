@@ -45,7 +45,7 @@ Sources: Packagist/npm releases installed in this repo, local checkouts under `~
 | lekoala/kaly-di | 0.6.1 | runtime | yes | `Definitions::callback/rebind/set/bind` |
 | lekoala/kaly-contracts | 1.2.0 | runtime | yes | `Kaly\View\RendererInterface`, `TemplatePathRegistryInterface` |
 | lekoala/kaly-tpl | 0.6.2 | runtime (templates) | yes | local checkout is 0.6.1; 0.6.2 only adds docblock tooling |
-| lekoala/kaly-forms | 0.3.0 | runtime (P3) | no | not required yet: add when first imported |
+| lekoala/kaly-forms | 0.3.0 | runtime | yes | customer edit + settings form; `ActualTheme`/`FormErrors` copied from kaly-demo-app into `Demo\Forms` (not shipped by the package) |
 | lekoala/kaly-tests | 0.6.0 | dev | yes | own runner, no PHPUnit |
 | carthage-software/mago | 1.62.0 | dev | yes | same pin as kaly-mago 0.3.0 |
 | nyholm/psr7 (+ psr7-server) | 1.8.3 / 1.1.0 | dev (demo) | yes | PSR-7/17 for the demo and TestClient |
@@ -75,12 +75,13 @@ Sources: Packagist/npm releases installed in this repo, local checkouts under `~
 - `inc()` = isolated include (sees its data, globals, shared data). Blocks are global to a render.
 - kaly-forms interop: `<?= $form ?>` works; `$v->e($form)` double-escapes; `$v->raw($form)` is a TypeError (`Kaly\Forms\Html` ≠ `Kaly\Tpl\Html`).
 
-### kaly-forms 0.3.0 (to be used from P3)
+### kaly-forms 0.3.0 (P3, exercised)
 
-- `FormFactory::create(name, action, method, children, actions, …)`, `Fields` facade (text, email, textarea, choice, checkbox, radio, numeric, date…, readonly, hidden), `FormState::from(values, errors)`, `FormError`, optional `StructuralValidator`.
-- Renders via PHP string building; theming through `FormTheme` + `RenderProfile`. **No Actual CSS theme ships in the package**: the working one is app code in `kaly-demo-app/src/Forms/ActualTheme.php` (and `FormErrors.php` for validation → `FormError`). Copy, don't depend.
+- `FormFactory::create(name, action, method, children, actions, …)`, `Fields` facade (text, email, textarea, choice, checkbox, radio, numeric, date…, readonly, hidden), `FormState::from(values, errors)`, `FormError`, optional `StructuralValidator`. `Form::withState()`, `<?= $form ?>` rendering.
+- Renders via PHP string building; theming through `FormTheme` + `RenderProfile`. **No Actual CSS theme ships in the package**: the working one is app code in `kaly-demo-app/src/Forms/ActualTheme.php` (and `FormErrors.php` for validation → `FormError`). Copied into `examples/demo/src/Forms/`; do not depend on the reference app.
 - **No allowed-field extraction** (mass assignment): use a `RequestInput` DTO per form (`InputMapper::mapResult()` builds it from constructor parameters only) and never persist `InputResult::values()` (raw input). `ReadonlyField` emits a client-controlled hidden mirror.
-- Flat field names only; unchecked checkbox submits nothing (use `bool $x = false` in DTOs). No CSRF ownership: add `hidden('_csrf')` + token in `FormState` (kaly-demo-app `ContactForm`).
+- `InputMapper` missing fields produce a 400 (`InputResult::status()`), not a 422; form controllers re-render any invalid result as 422 with `InputResult::validation()`.
+- Flat field names only; unchecked checkbox submits nothing (use `bool $x = false` in DTOs). No CSRF ownership: add `hidden('_csrf')` + token in `FormState` and keep Kaly's `CsrfMiddleware` on the module.
 
 ### data-grid 3.11.0 (P2, highest risk)
 

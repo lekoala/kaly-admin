@@ -6,7 +6,8 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 
 - P0 done. P1 done except flash messages (deferred until P3 needs feedback): guarded admin module, shared shell, custom pages (dashboard, settings), assets without Node and deployment docs, R02 non-default prefix proven.
 - P2 done: tenant-scoped customers list over SQLite; one `ListQuery` serves HTML and `/{resource}/data` JSON; allowlisted sort/filter, capped page size, Q04 parity; opt-in data-grid page; invoices external-style fake with a safe 502 path.
-- `composer test` is green (format, lint, analyze, guard, 21 HTTP tests). Keep it green on every commit.
+- P3 done: customer detail/edit with kaly-forms + Kaly CSRF/InputMapper, archive with confirmation, failed-task retry, settings form, package `Flash`. Record-level permission and tenant scoping are checked in every handler.
+- `composer test` is green (format, lint, analyze, guard, 34 HTTP tests). Keep it green on every commit.
 - Git: local repo on `main`, **no remote**. Do not push, tag or publish without maintainer approval.
 
 ## Commands
@@ -26,8 +27,11 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 - PHP ^8.3, `declare(strict_types=1)` everywhere (templates too), `final`/`readonly` by default, English only.
 - Package code `Kaly\Admin\` (src/) may only depend on Kaly and PSR (`mago guard` enforces it). Demo code is `Demo\` (examples/demo/src). Never let demo concepts (users, tenants, permissions) leak into src/.
 - Tests are kaly-tests files `tests/*.test.php` returning `[test(...)]`; parameters come from `tests/resources.php` (one booted `DemoApp` per test, in-memory sessions, throw-away SQLite file). Name tests with the acceptance ID they cover (R03, F04, Q04…). Drive real HTTP through `$demo->client`; `$demo->signInAs('alice')` and `$demo->csrfToken($path)` are the helpers. `tests/helpers.php` has `htmlRowIds()`, `jsonBody()`, `jsonRows()`, `jsonMeta()`, `jsonInt()`, `jsonRowId()`.
-- Demo fixtures: `alice` (editor, tenant A), `rita` (reader, tenant A), `bob` (editor, tenant B), `victor` (no admin access). Alice's name and the customer `c-1004` contain markup on purpose (escaping checks). Customers live in SQLite; invoices are an in-memory fake that can be switched to a failing upstream with `DEMO_INVOICES_FAIL=1`.
+- Demo fixtures: `alice` (editor, tenant A), `rita` (reader, tenant A), `bob` (editor, tenant B), `victor` (no admin access). Alice has `CUSTOMERS_UPDATE`, `TASKS_RETRY`, `SETTINGS_UPDATE`; Rita has only `ADMIN_ACCESS`. Alice's name and the customer `c-1004` contain markup on purpose (escaping checks). Customers, tasks and settings live in SQLite; invoices are an in-memory fake that can be switched to a failing upstream with `DEMO_INVOICES_FAIL=1`.
 - List queries use data-grid's shape for both transports: `page`, `pageSize`, `search`, `sort[i][field|direction]`, `filters[f][operator|value]`. Add public fields to `CustomerRepository::listSpec()` and map them in the repository; never accept a field as an SQL identifier.
+- Forms: every form has a `RequestInput` DTO (the only allow-list), `ValidatableInput` rules, and a presentation class (`CustomerForm`, `SettingsForm`) built on `FormFactory`/`Fields`. Use `InputMapperInterface::mapResult()` and re-render with 422 + `FormErrors` (a 400 from `status()` is intentionally shown as 422 for forms). Never persist `InputResult::values()`.
+- Record-level authorization is per handler: check the permission, then look the record up with the tenant in the WHERE clause; return 404 for a foreign id, 403 for a missing permission.
+- Redirect after POST with `redirectToRoute()` (303); flash messages use `new Flash($this->ctx()->session())` and are passed to the layout as `messages`.
 - One focused commit per milestone; update SPIKE-REPORT.md and ROADMAP.md in the same commit as the evidence.
 
 ## Traps already found
@@ -44,17 +48,20 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 - A filter with an empty scalar value is dropped ("All" in a select); this is intentional.
 - SQLite is a demo fixture only: `Database` seeds `examples/demo/temp/demo.sqlite` when the `customers` table is empty. Tests set `DEMO_DB_PATH` to a temp file, so they never touch demo data.
 - `mago.toml` raises the class-level complexity/kan thresholds (per-method stays 15) for the branchy query parser and SQL condition builder; kaly/kaly-tpl do the same.
+- kaly-forms' `InputMapper` returns 400 when a required field is missing. Form controllers deliberately re-render any invalid mapping as 422 so the user gets field errors; use `InputResult::validation()` for the messages.
+- kaly-forms ships no Actual theme. The demo copies `ActualTheme`/`FormErrors` into `Demo\Forms` and binds one `FormFactory` with `RenderProfile(new ActualTheme(), NodeRendererRegistry::defaults())`. Do not render a form with `$v->e($form)` or `$v->raw($form)` (`<?= $form ?>` only).
+- kaly-forms' submit button sends its name/value (`save=1`) in the body; the DTO ignores it. Extra fields are ignored by design; do not use `InputResult::values()` for persistence.
+- Flash messages are one-shot (session `pull`); a second GET must not show them. Tests assert both.
+- PDO returns `mixed`; Mago needs `/** @var ... */` annotations around `fetch()`/`fetchAll()` and around test JSON helpers (`tests/helpers.php`).
 
 ## Next steps (smallest first)
 
-1. **P3 — forms and domain actions.** *(P1/P2 are done; flash messages are deferred to here.)*
-   - `composer require lekoala/kaly-forms:^0.3`; copy kaly-demo-app's `ActualTheme`/`FormErrors` when first imported.
-   - Add customer edit (`GET /customers/{id}/edit`, `POST /customers/{id}`) with a `RequestInput` DTO allow-list, CSRF, validation, record-level authorization (tenant + `CUSTOMERS_UPDATE`) and redirect-after-success.
-   - Add archive as a confirmation page + POST (`GET /customers/{id}/archive`, `POST /customers/{id}/archive`), or a POST-only confirmation page; no GET mutation.
-   - Add a failed-task fixture + retry POST; record an observable state change in SQLite.
-   - Add the settings form on the existing page.
-   - Decide flash messages (smallest: `SessionInterface::set()/pull()`; a redirect status query is the alternative).
-2. **P4.** Audit, docs, decision on create/delete.
+1. **P4 — spike review and candidate 0.1.**
+   - Re-read the four demo cases in `docs/reference-app.md`; run the walkthrough (browser smoke if possible) and record what is still missing.
+   - Audit `src/` for speculative APIs; the list layer and `Flash` are the only new contracts. Remove or justify anything not exercised.
+   - Decide create/delete explicitly: archive is enough for the spike unless the customer form proves create is needed. Deletion is never assumed.
+   - Document minimal adopter setup, how to add a resource (routes + `ListSpec` + repository), permissions, assets and known limitations. Update README/SPIKE-REPORT and freeze only demonstrated contracts.
+   - Re-run `composer test`, `composer demo:publish`; check PHP 8.3/8.4 if available; do not tag or push.
 
 ## Working stance
 
@@ -67,4 +74,6 @@ Decisions already taken (details in SPIKE-REPORT.md):
 - Prebuilt assets stay in the package, and only the files actually used ship.
 - There is no Resource class: routes, templates, SQL and tenant scope stay in the app; the package only owns `ListQuery`/`ListSpec`/`ListPage` and the shell.
 - data-grid enhancement is opt-in; the plain table is the default and needs no JS.
+- kaly-forms owns presentation; the app copies the Actual theme and keeps a `RequestInput` DTO as the input allow-list. No second form renderer, no generic form schema.
+- `Flash` is the only package addition for feedback: a tiny session store, no query-string status and no new Kaly primitive.
 - Upstream frictions are drafted in [docs/upstream-issues.md](docs/upstream-issues.md) and not filed.

@@ -24,6 +24,7 @@ $columns = [
     'status' => 'Status',
     'updatedAt' => 'Updated',
 ];
+$columnCount = count($columns) + ($sortable ? 1 : 0);
 ?>
 <table class="table" data-total="<?= $v->attr($page->total) ?>" data-page-size="<?= $v->attr($query->pageSize) ?>">
     <thead>
@@ -45,12 +46,15 @@ $sortHref = $v->url($url('admin:customers', $query->withSort($field)->withPage(1
 <?php endif ?>
             </th>
 <?php endforeach ?>
+<?php if ($sortable): ?>
+            <th>Actions</th>
+<?php endif ?>
         </tr>
     </thead>
     <tbody>
 <?php if ($page->rows === []): ?>
 <?php if ($sortable): ?>
-        <tr><td colspan="<?= count($columns) ?>">No customers match this query.</td></tr>
+        <tr><td colspan="<?= $columnCount ?>">No customers match this query.</td></tr>
 <?php endif ?>
 <?php endif ?>
 <?php foreach ($page->rows as $row): ?>
@@ -60,6 +64,9 @@ $sortHref = $v->url($url('admin:customers', $query->withSort($field)->withPage(1
             <td><?= $v->e($row['email']) ?></td>
             <td data-value="<?= $v->attr($row['status']) ?>"><span class="badge soft <?= $row['status'] === 'active' ? 'success' : 'neutral' ?>"><?= $v->e($row['status']) ?></span></td>
             <td><time datetime="<?= $v->attr($row['updatedAt']) ?>"><?= $v->e($row['updatedAt']) ?></time></td>
+<?php if ($sortable): ?>
+            <td><a class="btn neutral ghost sm" href="<?= $v->url($url('admin:customers:show', ['id' => $row['id']])) ?>">View</a></td>
+<?php endif ?>
         </tr>
 <?php endforeach ?>
     </tbody>

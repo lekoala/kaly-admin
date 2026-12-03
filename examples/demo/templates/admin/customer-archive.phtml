@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var Kaly\Admin\Shell $shell
+ * @var Demo\Customers\Customer $customer
+ * @var list<array{type:string,message:string}> $messages
+ * @var Kaly\Router\UrlView $url
+ * @var Kaly\Http\Csrf\CsrfView $csrf
+ */
+$v->layout('@admin/layout', [
+    'shell' => $shell,
+    'current' => 'admin:customers',
+    'messages' => $messages,
+]);
+$v->title('Archive ' . $customer->name);
+$archived = $customer->status === 'archived';
+?>
+<hgroup>
+    <h1><?= $archived ? 'Already archived' : 'Archive customer' ?></h1>
+    <p class="muted"><?= $v->e($customer->name) ?> · <?= $v->e($customer->id) ?></p>
+</hgroup>
+
+<section class="card stack">
+<?php if ($archived): ?>
+    <p class="alert warning">This customer is already archived. Nothing was changed.</p>
+    <p><a class="btn neutral outline" href="<?= $v->url($url('admin:customers:show', ['id' => $customer->id])) ?>">Back to the customer</a></p>
+<?php else: ?>
+    <p>Archiving keeps the record and its history; it is not a deletion.</p>
+    <form class="cluster" method="post" action="<?= $v->url($url('admin:customers:archive', ['id' => $customer->id])) ?>">
+        <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
+        <button class="btn danger" type="submit">Archive customer</button>
+        <a class="btn neutral ghost" href="<?= $v->url($url('admin:customers:show', ['id' => $customer->id])) ?>">Cancel</a>
+    </form>
+<?php endif ?>
+</section>

@@ -49,9 +49,37 @@ final class Database
             SQL);
         $pdo->exec('CREATE INDEX IF NOT EXISTS customers_tenant_status ON customers (tenant, status)');
         $pdo->exec('CREATE INDEX IF NOT EXISTS customers_tenant_name ON customers (tenant, name)');
+
+        $pdo->exec(<<<'SQL'
+            CREATE TABLE IF NOT EXISTS tasks (
+                id TEXT PRIMARY KEY,
+                tenant TEXT NOT NULL,
+                name TEXT NOT NULL,
+                status TEXT NOT NULL,
+                attempts INTEGER NOT NULL,
+                last_error TEXT NULL,
+                updated_at TEXT NOT NULL
+            )
+            SQL);
+        $pdo->exec('CREATE INDEX IF NOT EXISTS tasks_tenant_status ON tasks (tenant, status)');
+
+        $pdo->exec(<<<'SQL'
+            CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            SQL);
     }
 
     private static function seed(PDO $pdo): void
+    {
+        self::seedCustomers($pdo);
+        self::seedTasks($pdo);
+        self::seedSettings($pdo);
+    }
+
+    private static function seedCustomers(PDO $pdo): void
     {
         $statement = $pdo->query('SELECT COUNT(*) FROM customers');
         if ($statement === false) {
@@ -110,6 +138,49 @@ final class Database
         } catch (\Throwable $e) {
             $pdo->rollBack();
             throw $e;
+        }
+    }
+
+    private static function seedTasks(PDO $pdo): void
+    {
+        $statement = $pdo->query('SELECT COUNT(*) FROM tasks');
+        if ($statement === false) {
+            throw new RuntimeException('Could not count the seeded tasks');
+        }
+        if ((int) $statement->fetchColumn() > 0) {
+            return;
+        }
+
+        $rows = [
+            [
+                'task-1001',
+                'a',
+                'Sync customer records',
+                'failed',
+                3,
+                'Connection timed out after 30s',
+                '2026-11-20T07:40:00Z',
+            ],
+            ['task-1002', 'a', 'Rebuild search index', 'queued', 1, null, '2026-11-21T09:10:00Z'],
+            ['task-2001', 'b', 'Import billing export', 'failed', 1, '401 from upstream', '2026-11-19T18:00:00Z'],
+        ];
+
+        $insert = $pdo->prepare('INSERT INTO tasks (id, tenant, name, status, attempts, last_error, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?)');
+        foreach ($rows as $row) {
+            $insert->execute($row);
+        }
+    }
+
+    private static function seedSettings(PDO $pdo): void
+    {
+        $insert = $pdo->prepare('INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, ?)');
+        foreach ([
+            ['siteName',     'Kaly Admin demo'],
+            ['supportEmail', 'support@example.test'],
+            ['itemsPerPage', '10'],
+        ] as [$key, $value]) {
+            $insert->execute([$key, $value, '2026-11-01T00:00:00Z']);
         }
     }
 }

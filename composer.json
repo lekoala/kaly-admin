@@ -14,6 +14,7 @@
         "lekoala/kaly": "^0.17.1",
         "lekoala/kaly-contracts": "^1.2",
         "lekoala/kaly-di": "^0.6.1",
+        "lekoala/kaly-forms": "^0.3",
         "lekoala/kaly-tpl": "^0.6.2"
     },
     "require-dev": {

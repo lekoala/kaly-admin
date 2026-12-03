@@ -6,16 +6,21 @@ declare(strict_types=1);
  * @kaly-template
  * @var Kaly\Tpl\HtmlView $v
  * @var Kaly\Admin\Shell $shell
- * @var Kaly\Router\UrlView $url
+ * @var Kaly\Forms\Form $form
+ * @var list<array{type:string,message:string}> $messages
  */
-$v->layout('@admin/layout', ['shell' => $shell, 'current' => 'admin:settings']);
+$v->layout('@admin/layout', [
+    'shell' => $shell,
+    'current' => 'admin:settings',
+    'messages' => $messages,
+]);
 $v->title('Settings');
 ?>
 <hgroup>
     <h1>Settings</h1>
-    <p class="muted">A second custom page: the shared shell, no resource machinery.</p>
+    <p class="muted">A custom page using the shared shell and the same form tooling as the rest of the application.</p>
 </hgroup>
-<section class="card stack">
-    <p>The settings form is added with kaly-forms in P3.</p>
-    <p><a class="btn neutral outline" href="<?= $v->url($url('admin:dashboard')) ?>">Back to the dashboard</a></p>
+
+<section class="card">
+<?= $form ?>
 </section>
