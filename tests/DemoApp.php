@@ -26,12 +26,36 @@ final readonly class DemoApp
 
     public static function boot(): self
     {
-        /** @var App $app */
-        $app = require dirname(__DIR__) . '/examples/demo/bootstrap.php';
-        $app->configure(static function (Definitions $di): void {
-            $di->rebind(SessionProviderInterface::class, new MemorySessionProvider());
-        });
-        $app->boot();
+        return self::bootWith([]);
+    }
+
+    /**
+     * @param array<string,string> $env Per-test environment overrides (eg: the admin prefix)
+     */
+    public static function bootWith(array $env): self
+    {
+        $previous = [];
+        foreach ($env as $key => $value) {
+            $previous[$key] = $_ENV[$key] ?? null;
+            $_ENV[$key] = $value;
+        }
+
+        try {
+            /** @var App $app */
+            $app = require dirname(__DIR__) . '/examples/demo/bootstrap.php';
+            $app->configure(static function (Definitions $di): void {
+                $di->rebind(SessionProviderInterface::class, new MemorySessionProvider());
+            });
+            $app->boot();
+        } finally {
+            foreach ($previous as $key => $value) {
+                if ($value === null) {
+                    unset($_ENV[$key]);
+                } else {
+                    $_ENV[$key] = $value;
+                }
+            }
+        }
 
         return new self($app, TestClient::for($app));
     }

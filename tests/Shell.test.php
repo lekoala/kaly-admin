@@ -39,6 +39,41 @@ return [
         expect($html)->notToContain('<script');
     }),
 
+    test('P1: a second page shares navigation and marks its own active entry', function (DemoApp $demo): void {
+        $demo->signInAs('alice');
+        $response = $demo->client->get('/admin/settings')->response();
+
+        expectResponse($response, 'settings')->toHaveStatus(200);
+        $html = (string) $response->getBody();
+
+        expect($html)->toContain('<title>Settings · Kaly Admin demo</title>');
+        expect($html)->toContain('href="/admin"');
+        expect($html)->notToContain('href="/admin" aria-current="page"');
+        expect($html)->toContain('href="/admin/settings" aria-current="page"');
+    }),
+
+    test('R02: mounting at a non-default prefix follows in every generated URL', function (): void {
+        $demo = DemoApp::bootWith(['DEMO_ADMIN_PREFIX' => 'staff']);
+
+        try {
+            expectResponse($demo->client->get('/staff')->response(), 'anonymous staff')
+                ->toHaveStatus(303)
+                ->toHaveLocation('/login');
+            expectResponse($demo->client->get('/admin')->response(), 'old prefix is gone')->toHaveStatus(404);
+
+            $demo->signInAs('alice');
+            $response = $demo->client->get('/staff/settings')->response();
+            expectResponse($response, 'staff settings')->toHaveStatus(200);
+
+            $html = (string) $response->getBody();
+            expect($html)->toContain('href="/staff"');
+            expect($html)->toContain('href="/staff/settings" aria-current="page"');
+            expect($html)->notToContain('href="/admin');
+        } finally {
+            $demo->shutdown();
+        }
+    }),
+
     test('F04: signing in without a CSRF token is rejected and grants nothing', function (DemoApp $demo): void {
         $response = $demo->client->post('/login', ['form' => ['user' => 'alice']])->response();
 

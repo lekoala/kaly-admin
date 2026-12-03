@@ -4,9 +4,9 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 
 ## Where things stand (2026-12-03)
 
-- P0 done. P1 partly done: guarded admin module, shared shell, one custom page (dashboard), assets without Node.
-- `composer test` is green (format, lint, analyze, guard, 8 HTTP tests). Keep it green on every commit.
-- Git: local repo on `main`, two commits, **no remote**. Do not push, tag or publish without maintainer approval.
+- P0 done. P1 done except flash messages (deferred until P3 needs feedback): guarded admin module, shared shell, two custom pages (dashboard, settings), assets without Node and deployment docs, R02 non-default prefix proven.
+- `composer test` is green (format, lint, analyze, guard, 10 HTTP tests). Keep it green on every commit.
+- Git: local repo on `main`, **no remote**. Do not push, tag or publish without maintainer approval.
 
 ## Commands
 
@@ -40,20 +40,15 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 
 ## Next steps (smallest first)
 
-1. **Finish P1.**
-   - Add a second admin page so two nav links and the active state are proven. A static "Settings" placeholder is fine; its form arrives in P3.
-   - Add an R02 test: mount the admin at a non-default prefix and check that every generated URL follows. Templates must never hard-code `/admin`.
-   - Decide on flash messages and implement the smallest version on `SessionInterface::set()/pull()`, only if P3 needs it. A redirect target that renders a status is an alternative.
-   - Document deployment of assets (publisher) in README.
-2. **P2 — read-only customers resource.**
+1. **P2 — read-only customers resource.** *(P1 is done; flash messages are deferred to P3.)*
    - Use SQLite via PDO for the customers fixture: `pdo_sqlite` is available locally. Seed two tenants with look-alike rows.
    - Write the smallest query value object you can, parsed from the data-grid query-string shape (`page`, `pageSize`, `search`, `sort[i][field|direction]`, `filters[f][operator|value]`). Allowlist sort and filter keys per resource. Cap `pageSize`. Reject unknown keys with a 400.
    - One handler renders HTML: a table, GET links for sort and pagination, and a search form.
    - The same query serves `/{resource}/data` as JSON `{rows,total}`. Test Q04: the HTML and JSON routes must return the same IDs, the same order and the same total.
    - Enhancement: start **opt-in**. The plain table works alone; the data-grid page loads `@admin/vendor/data-grid/3.11.0/*`. Then decide `initialResult` vs. refetch and record the decision.
    - Add the invoices external-style fake after that, without touching the admin core.
-3. **P3.** Copy kaly-demo-app's `ActualTheme` and `FormErrors` when kaly-forms is first imported, then `composer require lekoala/kaly-forms:^0.3`. Build customer edit, archive action and failed-task retry. Then the settings page form.
-4. **P4.** Audit, docs, decision on create/delete.
+2. **P3.** Copy kaly-demo-app's `ActualTheme` and `FormErrors` when kaly-forms is first imported, then `composer require lekoala/kaly-forms:^0.3`. Build customer edit, archive action and failed-task retry. Then the settings page form. Decide on flash messages here (smallest: `SessionInterface::set()/pull()`; a redirect status query is the alternative).
+3. **P4.** Audit, docs, decision on create/delete.
 
 ## Working stance
 

@@ -16,11 +16,11 @@ Each phase is a reviewable increment, not a requirement to create a PR immediate
 
 ## P1 — Shell and custom page
 
-- [~] Mount under a configurable admin prefix, with explicit registration and a protected group of routes. *(protected module done; non-default prefix not tested yet — R02)*
-- [~] Render navigation, active state, title, content slot, messages and account area using Actual CSS. *(all but messages/flash)*
-- [x] Add a custom page via normal Kaly controller/handler + shared layout.
-- [~] Verify asset installation/serving without Node at runtime and document deployment. *(dev server + publisher work; deployment doc missing)*
-- [~] Verify unauthenticated / unauthorized behavior and that two different page links work. *(anonymous → 303 login and authenticated-without-access → 403 tested; second page missing)*
+- [x] Mount under a configurable admin prefix, with explicit registration and a protected group of routes. *(R02: `/staff` mount, old prefix 404, every URL follows)*
+- [~] Render navigation, active state, title, content slot, messages and account area using Actual CSS. *(all but messages/flash, deferred until P3 actions need feedback)*
+- [x] Add a custom page via normal Kaly controller/handler + shared layout. *(dashboard and settings)*
+- [x] Verify asset installation/serving without Node at runtime and document deployment. *(dev server + publisher; README § Assets)*
+- [x] Verify unauthenticated / unauthorized behavior and that two different page links work. *(anonymous → 303 login, authenticated-without-access → 403, two active nav states)*
 
 **Gate:** usable layout with no JavaScript and no generated app/router layer.
 

@@ -1,12 +1,12 @@
 # Spike report
 
-Status: **P0 done; P1 partly done (shell + one custom page).** P2–P4 not started. Unchecked or "TBD" sections are not evidence.
+Status: **P0 done; P1 done except flash messages (deferred to P3).** P2–P4 not started. Unchecked or "TBD" sections are not evidence.
 Last update: 2026-12-03.
 
 ## Summary / recommendation
 
-- Implemented: package skeleton on released dependencies; `Admin::mount()` that always installs identity → CSRF → `AdminGuard` (deny by default); tooling (Mago fmt/lint/analyze/guard, kaly-tests, CI file); `@admin` layout on Actual CSS `sidebar-shell` with no-JS narrow navigation; explicit `Shell`/`NavItem` menu; package assets served without Node (dev server and publisher); demo app with a public Login module and a guarded Admin module; 8 HTTP tests.
-- Deferred: everything from P2 on (resources, query, data-grid, forms, actions, external source, settings); flash messages; custom error pages; second custom page; non-default prefix test (R02).
+- Implemented: package skeleton on released dependencies; `Admin::mount()` that always installs identity → CSRF → `AdminGuard` (deny by default); tooling (Mago fmt/lint/analyze/guard, kaly-tests, CI file); `@admin` layout on Actual CSS `sidebar-shell` with no-JS narrow navigation; explicit `Shell`/`NavItem` menu; package assets served without Node (dev server and publisher, deployment documented in README); demo app with a public Login module and a guarded Admin module; two custom pages (dashboard, settings); configurable admin mount proven at `/staff` (R02); 10 HTTP tests.
+- Deferred: everything from P2 on (resources, query, data-grid, forms, actions, external source, settings form); flash messages; custom error pages.
 - Blocked: nothing so far. Frictions are listed below.
 - Recommendation: **proceed** with P1 completion and P2. No blocker found in Kaly, kaly-tpl or the asset pipeline.
 
@@ -47,7 +47,7 @@ Last update: 2026-12-03.
 - Tests: `composer test` (format, lint, analyze, guard, kaly-tests). Suite only: `composer test:suite`.
 - Verified locally on 2026-12-03: `composer test` green on PHP 8.5.13; `kaly-tests` green on PHP 8.3.21 and 8.4.7. `--prefer-lowest` and the GitHub workflow **not run** (repo not pushed).
 - Browser checks: **not done**. curl on the built-in server: anonymous 303 → login, login 303 → `/admin`, dashboard 200, CSS 200 `text/css`, `/_assets/admin/../../composer.json` 404.
-- Acceptance results: R01 (nav duplicates only), R03 (custom page), F04 (login/logout), F05 (account label), R07 (GET on POST route → 405). Everything else not covered yet.
+- Acceptance results: R01 (nav duplicates only), R02 (non-default `/staff` mount; old prefix 404), R03 (custom pages), F04 (login/logout), F05 (account label), R07 (GET on POST route → 405). Everything else not covered yet.
 
 ## Complexity audit
 

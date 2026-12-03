@@ -45,6 +45,21 @@ docs/           design notes and the verified integration inventory
 
 An application enables the admin from its own `modules/Admin/config.php` (Kaly never loads modules from `vendor/`); see [examples/demo/modules/Admin/config.php](examples/demo/modules/Admin/config.php) and [examples/demo/bootstrap.php](examples/demo/bootstrap.php).
 
+### Assets: development vs deployment
+
+The package ships prebuilt CSS/JS; there is no Node step at any point.
+
+- **Development** (`APP_DEBUG=true`): Kaly's `AssetServer` serves `/_assets/<namespace>/...` straight from the app and package directories. Nothing to publish.
+- **Production** (`APP_DEBUG=false`): browser URLs are `/assets/<version>/<namespace>/...`, so the files must be copied once by the application's build step. The demo uses Kaly's publisher:
+
+  ```sh
+  composer demo:publish   # copies app + @admin sources to examples/demo/public/assets/<version>/
+  ```
+
+  `AssetPublisher` hashes the sources (or takes `APP_ASSETS_VERSION`), writes `public/assets/.version`, and refuses symlinks/executable files. Call it from your own build/CI script and serve `public/assets` with the web server; do not publish during a request. A published version is immutable: deploy a new version and let the plain `public/assets` cache headers do their job. `AssetPublisher::prune()` optionally removes old versions.
+
+  The package only contributes the files it uses (Actual CSS, data-grid, `admin.css`); an adopter composes `AssetSources` explicitly because Kaly cannot discover vendor namespaces (see [SPIKE-REPORT.md](SPIKE-REPORT.md)).
+
 ## Status
 
 Spike in progress — P0 done, P1 partly done. See [SPIKE-REPORT.md](SPIKE-REPORT.md) for evidence and [HANDOFF.md](HANDOFF.md) for the next steps. API and directory names may still change; the architectural constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.
