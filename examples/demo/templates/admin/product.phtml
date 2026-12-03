@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var Kaly\Admin\Shell $shell
+ * @var Demo\Products\Product $product
+ * @var list<array{type:string,message:string}> $messages
+ * @var Kaly\Router\UrlView $url
+ * @var Kaly\Auth\AuthView $auth
+ */
+$v->layout('@admin/layout', [
+    'shell' => $shell,
+    'current' => 'admin:products',
+    'messages' => $messages,
+]);
+$v->title($product->name);
+$canUpdate = $auth->allows(Demo\Auth\Permission::PRODUCTS_UPDATE);
+?>
+<hgroup>
+    <h1><?= $v->e($product->name) ?></h1>
+    <p class="muted">Product <?= $v->e($product->id) ?> · <?= $v->e($product->sku) ?></p>
+</hgroup>
+
+<section class="card stack">
+    <dl>
+        <dt>SKU</dt>
+        <dd><?= $v->e($product->sku) ?></dd>
+        <dt>Name</dt>
+        <dd><?= $v->e($product->name) ?></dd>
+        <dt>Price</dt>
+        <dd><?= $v->e(number_format($product->priceCents / 100, 2, '.', ' ') . ' EUR') ?></dd>
+        <dt>Status</dt>
+        <dd><span class="badge soft <?= $product->status === 'active' ? 'success' : 'neutral' ?>"><?= $v->e($product->status) ?></span></dd>
+        <dt>Updated</dt>
+        <dd><time datetime="<?= $v->attr($product->updatedAt) ?>"><?= $v->e($product->updatedAt) ?></time></dd>
+<?php if ($product->deactivatedAt !== null): ?>
+        <dt>Deactivated</dt>
+        <dd><time datetime="<?= $v->attr($product->deactivatedAt) ?>"><?= $v->e($product->deactivatedAt) ?></time></dd>
+<?php endif ?>
+    </dl>
+
+    <div class="cluster">
+        <a class="btn neutral outline" href="<?= $v->url($url('admin:products')) ?>">Back to products</a>
+<?php if ($canUpdate): ?>
+        <a class="btn primary" href="<?= $v->url($url('admin:products:edit', ['id' => $product->id])) ?>">Edit</a>
+<?php if ($product->status !== 'inactive'): ?>
+        <a class="btn danger outline" href="<?= $v->url($url('admin:products:deactivate:confirm', ['id' => $product->id])) ?>">Deactivate</a>
+<?php endif ?>
+<?php endif ?>
+    </div>
+</section>

@@ -31,6 +31,7 @@ Use the existing test tooling and actual Kaly HTTP integration. Test semantics r
 | U03 | Narrow viewport / keyboard | Responsive shell, visible focus, usable controls |
 | U04 | Cold install | Demo starts with documented PHP steps and distributed frontend assets; no mandatory Node build |
 | U05 | Custom settings page | Uses common shell and form without Resource-specific machinery |
+| P5 | Second ordinary resource (Products) | List/search/filter/sort, shared create/edit, detail, deactivate with confirmation, nav/permissions; structural duplication measured before any abstraction |
 
 ## Release gate
 

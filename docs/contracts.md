@@ -67,14 +67,18 @@ POST edit: CSRF -> permission -> tenant-scoped lookup
   a lookup scoped by tenant. A foreign id is a 404; a missing permission is a 403.
 - The same IDs are used in detail, edit and action routes; no arbitrary class or
   method name is accepted from the URL.
+- **Create** reuses the same DTO/form/input pipeline with an empty initial state
+  and an application create service. Products demonstrate it (`GET
+  /products/new` + `POST /products`, per-tenant unique SKU → 422 `FormError`).
+  There is no generic create contract.
 
 ## Action contract
 
 An action is an application service call exposed by one confirmation GET (no
 side effect) and one POST (CSRF + permission + scoped lookup). The demo's
-`archive` and `retry` are the examples. Success is a flash + 303; an impossible
-transition is a 409 with no mutation. There is no generic action registry, no
-bulk action and no delete.
+`archive`, `deactivate` and `retry` are the examples. Success is a flash + 303;
+an impossible transition is a 409 with no mutation. There is no generic action
+registry, no bulk action and no delete.
 
 ## Authorization
 

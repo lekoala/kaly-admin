@@ -8,6 +8,8 @@ use Demo\Http\CustomerController;
 use Demo\Http\CustomersController;
 use Demo\Http\DashboardController;
 use Demo\Http\InvoicesController;
+use Demo\Http\ProductController;
+use Demo\Http\ProductsController;
 use Demo\Http\SettingsController;
 use Demo\Http\TasksController;
 use Kaly\Admin\Admin;
@@ -35,6 +37,7 @@ return static function (Module $module, Definitions $di): void {
             nav: [
                 new NavItem('Dashboard', 'admin:dashboard'),
                 new NavItem('Customers', 'admin:customers'),
+                new NavItem('Products', 'admin:products'),
                 new NavItem('Invoices', 'admin:invoices'),
                 new NavItem('Tasks', 'admin:tasks'),
                 new NavItem('Settings', 'admin:settings', permission: Permission::SETTINGS_UPDATE),
@@ -67,6 +70,30 @@ return static function (Module $module, Definitions $di): void {
         $routes
             ->post('/customers/{id}/archive', [CustomerController::class, 'archive'])
             ->name('customers:archive')
+            ->where('id', '[A-Za-z0-9-]+');
+        $routes->get('/products', [ProductsController::class, 'index'])->name('products');
+        $routes->get('/products/data', [ProductsController::class, 'data'])->name('products:data');
+        $routes->get('/products/grid', [ProductsController::class, 'grid'])->name('products:grid');
+        $routes->get('/products/new', [ProductController::class, 'createForm'])->name('products:new');
+        $routes->post('/products', [ProductController::class, 'create'])->name('products:create');
+        $routes->get('/products/{id}', [ProductController::class, 'show'])->name('products:show')->where(
+            'id',
+            '[A-Za-z0-9-]+',
+        );
+        $routes->get('/products/{id}/edit', [ProductController::class, 'edit'])->name('products:edit')->where(
+            'id',
+            '[A-Za-z0-9-]+',
+        );
+        $routes
+            ->post('/products/{id}', [ProductController::class, 'update'])
+            ->name('products:update')
+            ->where('id', '[A-Za-z0-9-]+');
+        $routes->get('/products/{id}/deactivate', [ProductController::class, 'confirmDeactivate'])->name(
+            'products:deactivate:confirm',
+        )->where('id', '[A-Za-z0-9-]+');
+        $routes
+            ->post('/products/{id}/deactivate', [ProductController::class, 'deactivate'])
+            ->name('products:deactivate')
             ->where('id', '[A-Za-z0-9-]+');
         $routes->get('/invoices', [InvoicesController::class, 'index'])->name('invoices');
         $routes->get('/invoices/data', [InvoicesController::class, 'data'])->name('invoices:data');

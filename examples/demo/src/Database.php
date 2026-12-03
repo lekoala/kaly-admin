@@ -70,6 +70,22 @@ final class Database
                 updated_at TEXT NOT NULL
             )
             SQL);
+
+        $pdo->exec(<<<'SQL'
+            CREATE TABLE IF NOT EXISTS products (
+                id TEXT PRIMARY KEY,
+                tenant TEXT NOT NULL,
+                sku TEXT NOT NULL,
+                name TEXT NOT NULL,
+                price_cents INTEGER NOT NULL,
+                status TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                deactivated_at TEXT NULL,
+                UNIQUE (tenant, sku)
+            )
+            SQL);
+        $pdo->exec('CREATE INDEX IF NOT EXISTS products_tenant_status ON products (tenant, status)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS products_tenant_name ON products (tenant, name)');
     }
 
     private static function seed(PDO $pdo): void
@@ -77,6 +93,7 @@ final class Database
         self::seedCustomers($pdo);
         self::seedTasks($pdo);
         self::seedSettings($pdo);
+        self::seedProducts($pdo);
     }
 
     private static function seedCustomers(PDO $pdo): void
@@ -181,6 +198,42 @@ final class Database
             ['itemsPerPage', '10'],
         ] as [$key, $value]) {
             $insert->execute([$key, $value, '2026-11-01T00:00:00Z']);
+        }
+    }
+
+    private static function seedProducts(PDO $pdo): void
+    {
+        $statement = $pdo->query('SELECT COUNT(*) FROM products');
+        if ($statement === false) {
+            throw new RuntimeException('Could not count the seeded products');
+        }
+        if ((int) $statement->fetchColumn() > 0) {
+            return;
+        }
+
+        // KALY-MUG exists in both tenants on purpose: SKU uniqueness is per
+        // tenant, and tenant A must never see tenant B's row.
+        $rows = [
+            ['p-1001', 'a', 'KALY-MUG', 'Kaly Mug', 1500, 'active', '2026-11-01T09:00:00Z', null],
+            [
+                'p-1002',
+                'a',
+                'KALY-TEE',
+                'Kaly T-Shirt',
+                2500,
+                'inactive',
+                '2026-10-20T14:00:00Z',
+                '2026-11-15T08:00:00Z',
+            ],
+            ['p-1003', 'a', 'NOTEBOOK', 'Notebook', 800, 'active', '2026-11-10T10:30:00Z', null],
+            ['p-2001', 'b', 'KALY-MUG', 'Kaly Mug (B)', 1500, 'active', '2026-11-05T09:30:00Z', null],
+            ['p-2002', 'b', 'STICKERS', 'Sticker Pack', 500, 'active', '2026-11-12T11:00:00Z', null],
+        ];
+
+        $insert = $pdo->prepare('INSERT INTO products (id, tenant, sku, name, price_cents, status, updated_at, deactivated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($rows as $row) {
+            $insert->execute($row);
         }
     }
 }

@@ -25,6 +25,7 @@ final readonly class DemoUsers
             new DemoUser('alice', 'Alice <Editor A>', 'a', [
                 Permission::ADMIN_ACCESS,
                 Permission::CUSTOMERS_UPDATE,
+                Permission::PRODUCTS_UPDATE,
                 Permission::TASKS_RETRY,
                 Permission::SETTINGS_UPDATE,
             ]),
@@ -32,6 +33,7 @@ final readonly class DemoUsers
             new DemoUser('bob', 'Bob (editor B)', 'b', [
                 Permission::ADMIN_ACCESS,
                 Permission::CUSTOMERS_UPDATE,
+                Permission::PRODUCTS_UPDATE,
                 Permission::TASKS_RETRY,
                 Permission::SETTINGS_UPDATE,
             ]),

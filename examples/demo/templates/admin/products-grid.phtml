@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var Kaly\Admin\Shell $shell
+ * @var Kaly\Admin\List\ListPage $page
+ * @var Kaly\Admin\List\ListQuery $query
+ * @var Kaly\Router\UrlView $url
+ * @var Kaly\Asset\AssetView $asset
+ */
+$v->layout('@admin/layout', ['shell' => $shell, 'current' => 'admin:products']);
+$v->title('Products (enhanced)');
+
+$v->push('head');
+?>
+    <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/data-grid/3.11.0/data-grid.min.css')) ?>">
+    <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/data-grid/3.11.0/theme-actual.css')) ?>">
+<?php
+$v->end();
+
+$v->push('scripts');
+?>
+    <script type="module" src="<?= $v->url($asset('@admin/vendor/data-grid/3.11.0/data-grid.min.js')) ?>"></script>
+<?php
+$v->end();
+?>
+<hgroup>
+    <h1>Products <span class="muted">(enhanced)</span></h1>
+    <p class="muted">Opt-in data-grid page; the plain list remains the no-JS fallback.</p>
+</hgroup>
+
+<p><a class="btn neutral outline" href="<?= $v->url($url('admin:products', $query->toArray())) ?>">Back to the plain list</a></p>
+
+<data-grid
+    src="<?= $v->url($url('admin:products:data')) ?>"
+    sortable
+    filterable
+    searchable
+    row-key="id"
+    page-size="<?= $v->attr($query->pageSize) ?>"
+    page-sizes="10,25,50,100"
+    no-data="No products match this query."
+>
+<?= $v->inc('admin/_products-table', ['page' => $page, 'query' => $query, 'sortable' => false]) ?>
+</data-grid>

@@ -11,6 +11,7 @@ final class Permission
 {
     public const string ADMIN_ACCESS = 'admin.access';
     public const string CUSTOMERS_UPDATE = 'customers.update';
+    public const string PRODUCTS_UPDATE = 'products.update';
     public const string TASKS_RETRY = 'tasks.retry';
     public const string SETTINGS_UPDATE = 'settings.update';
 }

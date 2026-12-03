@@ -1,4 +1,4 @@
-# Reference application — one demo, four cases
+# Reference application — one demo, four cases + Products (P5)
 
 Use synthetic data only. Keep the demo runnable locally without external credentials or a frontend build. Follow the established Kaly installation/run conventions after P0. SQLite is the preferred customer fixture if PDO SQLite is available; an in-memory implementation is acceptable initially but prove update persistence across requests before claiming an end-to-end edit flow.
 
@@ -14,6 +14,7 @@ Use synthetic data only. Keep the demo runnable locally without external credent
 | Case | Demo route | Status / evidence |
 | --- | --- | --- |
 | Customers | `/admin/customers`, `/admin/customers/{id}`, `/edit`, `/archive`, `/data`, `/grid` | List/detail/edit/archive implemented; Q04/Q06/F01–F05/A01–A03/R05 |
+| Products (P5) | `/admin/products`, `/new`, `/{id}`, `/edit`, `/{id}/deactivate`, `/data`, `/grid` | Second ordinary resource, shared create/edit, deactivate; duplicate analysis in docs/p5-productivity.md |
 | Invoices | `/admin/invoices`, `/admin/invoices/data` | Read-only fake, tenant-scoped, safe 502 on upstream failure; Q06 |
 | Failed tasks | `/admin/tasks`, `/admin/tasks/{id}/retry` | One explicit retry action, confirmation + POST, tenant-scoped; A02/A03 |
 | Settings | `/admin/settings` | kaly-forms on the shared shell, validation + persistence; U05 |

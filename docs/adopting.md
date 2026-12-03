@@ -222,6 +222,12 @@ In the controller:
    keep only the DTO fields from `values()`.
 4. Valid → call the application service, add a `Flash`, redirect with 303.
 
+**Create** is the same flow with a new-record branch: a GET form action, a POST
+that calls the application create service, and the same 422 re-render. Products
+demonstrate it with a per-tenant unique SKU: `ProductForm::build()` is shared by
+create and edit, and a duplicate is added as a `FormError` on `sku`. There is no
+generic create/delete contract; creation stays an application service.
+
 Never persist `InputResult::values()` and never render a form with
 `$v->e($form)` or `$v->raw($form)`; use `<?= $form ?>`.
 
@@ -256,15 +262,18 @@ JSON/row helpers. Cover both JS-off HTML and direct forbidden requests.
 
 ```sh
 composer test          # format, lint, analyze, guard, suite
-composer test:suite    # 37 tests
+composer test:suite    # 44 tests
 ```
 
 ## 8. Current limitations and decisions
 
-- No create/delete in the spike. Archive is the destructive-looking operation;
-  it preserves the record. Revisit only with a real create workflow.
+- No generic create/delete. Create is demonstrated as an app-owned flow
+  (Products); archive/deactivate preserve records. Delete needs retention
+  semantics and is not part of 0.1.
 - No resource/ORM/query-builder abstraction: routes, SQL and tenant scope stay in
-  the app. The package owns `ListQuery`/`ListSpec`/`ListPage` only.
+  the app. The package owns `ListQuery`/`ListSpec`/`ListPage` only. P5 measured
+  68 % controller / 78 % overall duplication between Customers and Products and
+  deliberately added no primitive; see `docs/p5-productivity.md`.
 - data-grid is opt-in and browser JS is not automated; HTML is the supported
   baseline. No initial-result bridge.
 - kaly-forms ships no Actual theme; the demo copies one. No second form renderer.

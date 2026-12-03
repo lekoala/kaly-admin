@@ -4,11 +4,12 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 
 ## Where things stand (2026-12-03)
 
-- P0 done. P1 done except flash messages (deferred until P3 needs feedback): guarded admin module, shared shell, custom pages (dashboard, settings), assets without Node and deployment docs, R02 non-default prefix proven.
+- P0/P1 done: guarded admin module, shared shell, custom pages (dashboard, settings), assets without Node and deployment docs, R02 non-default prefix proven. Flash arrived with P3.
 - P2 done: tenant-scoped customers list over SQLite; one `ListQuery` serves HTML and `/{resource}/data` JSON; allowlisted sort/filter, capped page size, Q04 parity; opt-in data-grid page; invoices external-style fake with a safe 502 path.
 - P3 done: customer detail/edit with kaly-forms + Kaly CSRF/InputMapper, archive with confirmation, failed-task retry, settings form, package `Flash`. Record-level permission and tenant scoping are checked in every handler.
-- P4 done: adopter guide, architecture/contract docs, audit fixes, create/delete decision (neither for 0.1), 37 tests. Candidate 0.1, **not tagged or published**.
-- `composer test` is green (format, lint, analyze, guard, 37 tests / 236 assertions). Keep it green on every commit.
+- P4 done: adopter guide, architecture/contract docs and audit fixes. Candidate 0.1, **not tagged or published**.
+- P5 done: a second ordinary resource (Products) with list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav and permissions. Create is app-owned with per-tenant unique SKU. Duplication measured at **68 % controller orchestration / 78 % overall**; **no new package primitive** (see `docs/p5-productivity.md`). Delete remains absent.
+- `composer test` is green (format, lint, analyze, guard, 44 tests / 313 assertions). Keep it green on every commit.
 - Git: local repo on `main`, **no remote**. Do not push, tag or publish without maintainer approval.
 
 ## Commands
@@ -28,9 +29,9 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 - PHP ^8.3, `declare(strict_types=1)` everywhere (templates too), `final`/`readonly` by default, English only.
 - Package code `Kaly\Admin\` (src/) may only depend on Kaly and PSR (`mago guard` enforces it). Demo code is `Demo\` (examples/demo/src). Never let demo concepts (users, tenants, permissions) leak into src/.
 - Tests are kaly-tests files `tests/*.test.php` returning `[test(...)]`; parameters come from `tests/resources.php` (one booted `DemoApp` per test, in-memory sessions, throw-away SQLite file). Name tests with the acceptance ID they cover (R03, F04, Q04…). Drive real HTTP through `$demo->client`; `$demo->signInAs('alice')` and `$demo->csrfToken($path)` are the helpers. `tests/helpers.php` has `htmlRowIds()`, `jsonBody()`, `jsonRows()`, `jsonMeta()`, `jsonInt()`, `jsonRowId()`.
-- Demo fixtures: `alice` (editor, tenant A), `rita` (reader, tenant A), `bob` (editor, tenant B), `victor` (no admin access). Alice has `CUSTOMERS_UPDATE`, `TASKS_RETRY`, `SETTINGS_UPDATE`; Rita has only `ADMIN_ACCESS`. Alice's name and the customer `c-1004` contain markup on purpose (escaping checks). Customers, tasks and settings live in SQLite; invoices are an in-memory fake that can be switched to a failing upstream with `DEMO_INVOICES_FAIL=1`.
-- List queries use data-grid's shape for both transports: `page`, `pageSize`, `search`, `sort[i][field|direction]`, `filters[f][operator|value]`. Add public fields to `CustomerRepository::listSpec()` and map them in the repository; never accept a field as an SQL identifier.
-- Forms: every form has a `RequestInput` DTO (the only allow-list), `ValidatableInput` rules, and a presentation class (`CustomerForm`, `SettingsForm`) built on `FormFactory`/`Fields`. Use `InputMapperInterface::mapResult()` and re-render with 422 + `FormErrors` (a 400 from `status()` is intentionally shown as 422 for forms). Never persist `InputResult::values()`.
+- Demo fixtures: `alice` (editor, tenant A), `rita` (reader, tenant A), `bob` (editor, tenant B), `victor` (no admin access). Alice/Bob have `CUSTOMERS_UPDATE`, `PRODUCTS_UPDATE`, `TASKS_RETRY`, `SETTINGS_UPDATE`; Rita has only `ADMIN_ACCESS`. Alice's name and the customer `c-1004` contain markup on purpose (escaping checks). Customers, products, tasks and settings live in SQLite; invoices are an in-memory fake that can be switched to a failing upstream with `DEMO_INVOICES_FAIL=1`.
+- List queries use data-grid's shape for both transports: `page`, `pageSize`, `search`, `sort[i][field|direction]`, `filters[f][operator|value]`. Add public fields to `CustomerRepository::listSpec()` / `ProductRepository::listSpec()` and map them in the repository; never accept a field as an SQL identifier.
+- Forms: every form has a `RequestInput` DTO (the only allow-list), `ValidatableInput` rules, and a presentation class (`CustomerForm`, `ProductForm`, `SettingsForm`) built on `FormFactory`/`Fields`. `ProductForm::build()` serves both create and edit. Use `InputMapperInterface::mapResult()` and re-render with 422 + `FormErrors` (a 400 from `status()` is intentionally shown as 422 for forms). Never persist `InputResult::values()`.
 - Record-level authorization is per handler: check the permission, then look the record up with the tenant in the WHERE clause; return 404 for a foreign id, 403 for a missing permission.
 - Redirect after POST with `redirectToRoute()` (303); flash messages use `new Flash($this->ctx()->session())` and are passed to the layout as `messages`.
 - One focused commit per milestone; update SPIKE-REPORT.md and ROADMAP.md in the same commit as the evidence.
@@ -54,6 +55,9 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 - kaly-forms' submit button sends its name/value (`save=1`) in the body; the DTO ignores it. Extra fields are ignored by design; do not use `InputResult::values()` for persistence.
 - Flash messages are one-shot (session `pull`); a second GET must not show them. Tests assert both.
 - PDO returns `mixed`; Mago needs `/** @var ... */` annotations around `fetch()`/`fetchAll()` and around test JSON helpers (`tests/helpers.php`).
+- Product SKU uniqueness is **per tenant** (`UNIQUE (tenant, sku)`). Create/edit check `skuExists()` and re-render 422 with a `FormError` on `sku`; do not leak a PDO exception.
+- `products:new` is the GET form; `products:create` is the POST action. Do not reuse one route name for both.
+- The P5 comparison is reproducible from `docs/p5-productivity.md`; do not "simplify" by adding a `ListController`/Resource abstraction without re-measuring.
 
 ## Next steps (smallest first)
 
@@ -62,7 +66,7 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
    - `composer update --prefer-lowest --dry-run` (or a clean lowest install) and the GitHub workflow once a remote exists.
    - Re-read `docs/adopting.md` against a clean application; the demo is the only adopter today.
    - Only with maintainer approval: freeze `Admin`, `AdminGuard`, `Shell`/`NavItem`, `List*`, `Flash`, then tag/publish 0.1. Do not push/tag/publish otherwise.
-2. **Post-0.1 candidates, only with a real need.** Create with an application create service; delete with retention semantics; related lists; export; background actions. The roadmap's "Later" table lists the triggers.
+2. **Post-0.1 candidates, only with a real need.** Delete with retention semantics; related lists; export; background actions. Create is now demonstrated as app code (Products), not as a package contract. The roadmap's "Later" table lists the triggers.
 
 ## Working stance
 
@@ -77,5 +81,5 @@ Decisions already taken (details in SPIKE-REPORT.md):
 - data-grid enhancement is opt-in; the plain table is the default and needs no JS.
 - kaly-forms owns presentation; the app copies the Actual theme and keeps a `RequestInput` DTO as the input allow-list. No second form renderer, no generic form schema.
 - `Flash` is the only package addition for feedback: a tiny session store, no query-string status and no new Kaly primitive.
-- No create/delete in 0.1: archive preserves history; creation needs an application workflow with ownership/uniqueness rules. Revisit only with a real requirement.
+- P5 measured 68 % controller orchestration / 78 % overall duplication: **no new primitive**. The list controller is 98 % duplicated and is the candidate to revisit with a third list resource. Create stays app-owned; delete stays absent.
 - Upstream frictions are drafted in [docs/upstream-issues.md](docs/upstream-issues.md) and not filed.

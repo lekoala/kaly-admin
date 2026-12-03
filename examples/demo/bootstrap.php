@@ -7,6 +7,7 @@ use Demo\Customers\CustomerRepository;
 use Demo\Database;
 use Demo\Forms\ActualTheme;
 use Demo\Invoices\FakeInvoiceSource;
+use Demo\Products\ProductRepository;
 use Demo\Settings\SettingsRepository;
 use Demo\Tasks\TaskRepository;
 use Kaly\Admin\Admin;
@@ -50,6 +51,7 @@ $app->configure(static function (Definitions $di): void {
     $database = $_ENV['DEMO_DB_PATH'] ?? __DIR__ . '/temp/demo.sqlite';
     $pdo = Database::connect($database);
     $di->set(CustomerRepository::class, new CustomerRepository($pdo));
+    $di->set(ProductRepository::class, new ProductRepository($pdo));
     $di->set(TaskRepository::class, new TaskRepository($pdo));
     $di->set(SettingsRepository::class, new SettingsRepository($pdo));
 

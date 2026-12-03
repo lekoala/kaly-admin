@@ -1,0 +1,256 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Demo\Http;
+
+use Demo\Auth\DemoUser;
+use Demo\Auth\Permission;
+use Demo\Forms\FormErrors;
+use Demo\Products\Product;
+use Demo\Products\ProductForm;
+use Demo\Products\ProductInput;
+use Demo\Products\ProductRepository;
+use Kaly\Admin\Flash;
+use Kaly\Admin\Shell;
+use Kaly\Core\AbstractController;
+use Kaly\Forms\FormError;
+use Kaly\Forms\FormState;
+use Kaly\Http\Csrf\Csrf;
+use Kaly\Http\Exception\ForbiddenException;
+use Kaly\Http\Exception\NotFoundException;
+use Kaly\Http\Input\InputMapperInterface;
+use Kaly\Http\Input\InputResult;
+use Kaly\View\View;
+use Psr\Http\Message\ServerRequestInterface;
+
+/**
+ * Product detail, shared create/edit form, and explicit deactivation.
+ *
+ * This is intentionally a second ordinary resource, written before deciding
+ * whether any orchestration deserves a package primitive.
+ */
+final class ProductController extends AbstractController
+{
+    private const string DUPLICATE_SKU = 'This SKU already exists for this tenant.';
+
+    public function __construct(
+        ServerRequestInterface $request,
+        private readonly Shell $shell,
+        private readonly ProductRepository $products,
+        private readonly ProductForm $form,
+        private readonly InputMapperInterface $inputs,
+        private readonly FormErrors $formErrors,
+        private readonly Csrf $csrf,
+    ) {
+        parent::__construct($request);
+    }
+
+    public function show(string $id): View
+    {
+        return View::of('admin/product', [
+            'shell' => $this->shell,
+            'product' => $this->find($id),
+            'messages' => $this->flash()->take(),
+        ]);
+    }
+
+    public function createForm(): View
+    {
+        $this->requireUpdate();
+
+        return View::of('admin/product-form', [
+            'shell' => $this->shell,
+            'product' => null,
+            'form' => $this->form->build($this->createUrl(), $this->csrfToken(), null),
+        ]);
+    }
+
+    public function create(): View
+    {
+        $this->requireUpdate();
+        $result = $this->inputs->mapResult($this->request, ProductInput::class);
+        $token = $this->csrfToken();
+
+        if (!$result->isValid()) {
+            return $this->formError($result, null, $token, 422);
+        }
+
+        $input = $result->require();
+        if ($this->products->skuExists($this->tenant(), $input->sku)) {
+            return $this->duplicateSku($result, null, $token);
+        }
+
+        $product = $this->products->create($this->tenant(), $input->sku, $input->name, $input->priceCents);
+        $this->flash()->add('success', 'Product created.');
+        $this->redirectToRoute('admin:products:show', ['id' => $product->id]);
+    }
+
+    public function edit(string $id): View
+    {
+        $this->requireUpdate();
+        $product = $this->find($id);
+
+        return View::of('admin/product-form', [
+            'shell' => $this->shell,
+            'product' => $product,
+            'form' => $this->form->build($this->updateUrl($id), $this->csrfToken(), $product),
+        ]);
+    }
+
+    public function update(string $id): View
+    {
+        $this->requireUpdate();
+        $product = $this->find($id);
+        $result = $this->inputs->mapResult($this->request, ProductInput::class);
+        $token = $this->csrfToken();
+
+        if (!$result->isValid()) {
+            return $this->formError($result, $product, $token, 422);
+        }
+
+        $input = $result->require();
+        if ($this->products->skuExists($this->tenant(), $input->sku, $id)) {
+            return $this->duplicateSku($result, $product, $token);
+        }
+        if (!$this->products->update($id, $this->tenant(), $input->sku, $input->name, $input->priceCents)) {
+            throw new NotFoundException();
+        }
+
+        $this->flash()->add('success', 'Product saved.');
+        $this->redirectToRoute('admin:products:show', ['id' => $id]);
+    }
+
+    public function confirmDeactivate(string $id): View
+    {
+        $this->requireUpdate();
+
+        return View::of('admin/product-deactivate', [
+            'shell' => $this->shell,
+            'product' => $this->find($id),
+            'messages' => $this->flash()->take(),
+        ]);
+    }
+
+    public function deactivate(string $id): never
+    {
+        $this->requireUpdate();
+        $product = $this->find($id);
+
+        if ($product->status === 'inactive') {
+            throw new ConflictException('This product is already inactive.');
+        }
+        if (!$this->products->deactivate($id, $this->tenant())) {
+            throw new ConflictException('This product could not be deactivated.');
+        }
+
+        $this->flash()->add('success', 'Product deactivated.');
+        $this->redirectToRoute('admin:products:show', ['id' => $id]);
+    }
+
+    private function formError(
+        InputResult $result,
+        ?Product $product,
+        #[\SensitiveParameter]
+        string $token,
+        int $status,
+    ): View {
+        $state = FormState::from(
+            values: [...$this->submittedValues($result, $product), '_csrf' => $token],
+            errors: $this->formErrors->fromValidation($result->validation(), $this->ctx()->locale()),
+        );
+
+        return $this->renderForm($product, $state, $status);
+    }
+
+    private function duplicateSku(InputResult $result, ?Product $product, #[\SensitiveParameter] string $token): View
+    {
+        $state = FormState::from(values: [...$this->submittedValues($result, $product), '_csrf' => $token], errors: [
+            ...$this->formErrors->fromValidation($result->validation(), $this->ctx()->locale()),
+            new FormError(message: self::DUPLICATE_SKU, field: 'sku', code: 'duplicate_sku'),
+        ]);
+
+        return $this->renderForm($product, $state, 422);
+    }
+
+    private function renderForm(?Product $product, FormState $state, int $status): View
+    {
+        $action = $product === null ? $this->createUrl() : $this->updateUrl($product->id);
+
+        return View::of(
+            'admin/product-form',
+            [
+                'shell' => $this->shell,
+                'product' => $product,
+                'form' => $this->form->build($action, $this->csrfToken(), $product, $state),
+            ],
+            $status,
+        );
+    }
+
+    private function find(string $id): Product
+    {
+        $product = $this->products->find($id, $this->tenant());
+        if ($product === null) {
+            throw new NotFoundException();
+        }
+
+        return $product;
+    }
+
+    private function requireUpdate(): void
+    {
+        if (!$this->ctx()->auth()->allows(Permission::PRODUCTS_UPDATE)) {
+            throw new ForbiddenException();
+        }
+    }
+
+    private function tenant(): string
+    {
+        $principal = $this->ctx()->auth()->principal();
+        if (!$principal instanceof DemoUser) {
+            throw new ForbiddenException();
+        }
+
+        return $principal->tenant;
+    }
+
+    private function createUrl(): string
+    {
+        return $this->ctx()->url('admin:products:create');
+    }
+
+    private function updateUrl(string $id): string
+    {
+        return $this->ctx()->url('admin:products:update', ['id' => $id]);
+    }
+
+    private function csrfToken(): string
+    {
+        return $this->csrf->token($this->ctx()->session());
+    }
+
+    private function flash(): Flash
+    {
+        return new Flash($this->ctx()->session());
+    }
+
+    /**
+     * @return array{sku:string|int,name:string|int,priceCents:string|int}
+     */
+    private function submittedValues(InputResult $result, ?Product $product): array
+    {
+        $values = $result->values();
+        $submitted = static function (string $key, string|int $default) use ($values): string|int {
+            $value = $values[$key] ?? null;
+
+            return is_string($value) || is_int($value) ? $value : $default;
+        };
+
+        return [
+            'sku' => $submitted('sku', $product?->sku ?? ''),
+            'name' => $submitted('name', $product?->name ?? ''),
+            'priceCents' => $submitted('priceCents', $product?->priceCents ?? 0),
+        ];
+    }
+}

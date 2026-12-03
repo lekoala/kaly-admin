@@ -52,7 +52,14 @@ Each phase is a reviewable increment, not a requirement to create a PR immediate
 - [x] Audit dependencies and LOC; remove speculative interfaces, adapters and options. A few thousand lines of PHP/templates at most is a directional target, not a quota. *(src 761 lines / 10 classes; no Resource/ORM/query builder; P4 fixes recorded)*
 - [x] Document minimal setup, resource examples, permissions, customization, assets and limitations. *(README + docs/adopting.md + docs/contracts.md + architecture update)*
 - [x] Decide whether create/delete add real value immediately. Include explicit create if validated with the customer form; deletion is never assumed (archive is enough for the spike). *(neither in 0.1; archive preserves history; recorded in SPIKE-REPORT)*
-- [~] Freeze only the demonstrated public contracts; review before tagging 0.1. *(candidate contracts listed; not tagged/published, maintainer approval required)*
+- [~] Freeze only the demonstrated public contracts; review before tagging 0.1. *(candidate contracts listed; P5 reopens the freeze; not tagged/published, maintainer approval required)*
+
+## P5 — Productivity exercise (before tagging 0.1)
+
+- [x] Implement a second ordinary resource (Products) without changing the package abstractions: list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav and permissions. *(tests/Products.test.php)*
+- [x] Compare its structural duplication with Customers, not just absolute lines. *(docs/p5-productivity.md: 68 % controller orchestration, 78 % overall, 98 % list controller)*
+- [x] Decide whether a new primitive is justified. *(no: below the 80 % controller threshold; list transport is the candidate to revisit with a third resource)*
+- [x] Reintroduce create and prove it before freezing contracts. *(app-owned create + per-tenant unique SKU, 422 on duplicate; delete stays absent)*
 
 **Gate:** another developer can install and configure the demo from the docs; all critical tests pass; no hidden build step or implicit record exposure. Unresolved contract/security issues block release, not necessarily the spike report.
 

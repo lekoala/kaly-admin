@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * One form for both create and edit; only the heading and cancel target differ.
+ *
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var Kaly\Admin\Shell $shell
+ * @var Demo\Products\Product|null $product
+ * @var Kaly\Forms\Form $form
+ * @var Kaly\Router\UrlView $url
+ */
+$v->layout('@admin/layout', ['shell' => $shell, 'current' => 'admin:products']);
+$v->title($product === null ? 'New product' : 'Edit ' . $product->name);
+?>
+<hgroup>
+    <h1><?= $product === null ? 'New product' : 'Edit product' ?></h1>
+    <p class="muted"><?php if ($product === null): ?>Create a product in the current tenant.<?php else: ?>Product <?= $v->e($product->id) ?>.<?php endif ?></p>
+</hgroup>
+
+<section class="card">
+<?= $form ?>
+</section>
+
+<p>
+<?php if ($product === null): ?>
+    <a class="btn neutral ghost" href="<?= $v->url($url('admin:products')) ?>">Cancel</a>
+<?php else: ?>
+    <a class="btn neutral ghost" href="<?= $v->url($url('admin:products:show', ['id' => $product->id])) ?>">Cancel</a>
+<?php endif ?>
+</p>

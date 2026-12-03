@@ -33,7 +33,7 @@ composer serve          # http://127.0.0.1:8080/admin → sign in with a demo fi
 composer test           # Mago format/lint/analyze/guard + kaly-tests
 ```
 
-The demo seeds `examples/demo/temp/demo.sqlite` on first boot (delete that file to reseed). Customers are tenant-scoped and support edit/archive; failed tasks support retry; settings has a form. Invoices use an in-memory external-style fake, so no credentials are needed. Sign in as `alice` (editor), `rita` (reader) or `bob` (editor, tenant B) from the login page.
+The demo seeds `examples/demo/temp/demo.sqlite` on first boot (delete that file to reseed). Customers are tenant-scoped and support edit/archive; products support list/create/edit/deactivate; failed tasks support retry; settings has a form. Invoices use an in-memory external-style fake, so no credentials are needed. Sign in as `alice` (editor), `rita` (reader) or `bob` (editor, tenant B) from the login page.
 
 ## Layout
 
@@ -41,7 +41,7 @@ The demo seeds `examples/demo/temp/demo.sqlite` on first boot (delete that file 
 src/            package code (Kaly\Admin\): Admin::mount(), AdminGuard, Shell, NavItem, Flash, List\* query
 templates/      package templates, registered as @admin (kaly-tpl)
 assets/         prebuilt files served as @admin (no Node): Actual CSS 0.22.0, data-grid 3.11.0, admin.css
-examples/demo/  the single runnable demo app (Demo\): modules/Login, modules/Admin, SQLite + invoice fakes
+examples/demo/  the single runnable demo app (Demo\): modules/Login, modules/Admin, SQLite + invoice fakes, Products
 tests/          kaly-tests suites driving the demo through Kaly's TestClient
 docs/           design notes and the verified integration inventory
 ```
@@ -65,4 +65,4 @@ The package ships prebuilt CSS/JS; there is no Node step at any point.
 
 ## Status
 
-Spike complete — P0–P4 done, candidate 0.1 **not tagged or published**. See [SPIKE-REPORT.md](SPIKE-REPORT.md) for evidence, [docs/adopting.md](docs/adopting.md) for setup, and [HANDOFF.md](HANDOFF.md) for the maintainer review steps. API and directory names may still change; the architectural constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.
+Spike complete — P0–P5 done, candidate 0.1 **not tagged or published**. See [SPIKE-REPORT.md](SPIKE-REPORT.md) for evidence, [docs/adopting.md](docs/adopting.md) for setup, [docs/p5-productivity.md](docs/p5-productivity.md) for the second-resource comparison, and [HANDOFF.md](HANDOFF.md) for the maintainer review steps. API and directory names may still change; the architectural constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.
