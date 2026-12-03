@@ -17,7 +17,8 @@ $v->layout('@admin/layout', [
     'messages' => $messages,
 ]);
 $v->title($product->name);
-$canUpdate = $auth->allows(Demo\Auth\Permission::PRODUCTS_UPDATE);
+$canEdit = $auth->allows(Demo\Auth\Permission::PRODUCTS_UPDATE);
+$canDeactivate = $auth->allows(Demo\Auth\Permission::PRODUCTS_DEACTIVATE);
 ?>
 <hgroup>
     <h1><?= $v->e($product->name) ?></h1>
@@ -44,11 +45,11 @@ $canUpdate = $auth->allows(Demo\Auth\Permission::PRODUCTS_UPDATE);
 
     <div class="cluster">
         <a class="btn neutral outline" href="<?= $v->url($url('admin:products')) ?>">Back to products</a>
-<?php if ($canUpdate): ?>
+<?php if ($canEdit): ?>
         <a class="btn primary" href="<?= $v->url($url('admin:products:edit', ['id' => $product->id])) ?>">Edit</a>
-<?php if ($product->status !== 'inactive'): ?>
-        <a class="btn danger outline" href="<?= $v->url($url('admin:products:deactivate:confirm', ['id' => $product->id])) ?>">Deactivate</a>
 <?php endif ?>
+<?php if ($canDeactivate && $product->status !== 'inactive'): ?>
+        <a class="btn danger outline" href="<?= $v->url($url('admin:products:deactivate:confirm', ['id' => $product->id])) ?>">Deactivate</a>
 <?php endif ?>
     </div>
 </section>

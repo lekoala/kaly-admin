@@ -13,7 +13,7 @@ declare(strict_types=1);
  */
 $v->layout('@admin/layout', ['shell' => $shell, 'current' => 'admin:products']);
 $v->title('Products');
-$canUpdate = $auth->allows(Demo\Auth\Permission::PRODUCTS_UPDATE);
+$canCreate = $auth->allows(Demo\Auth\Permission::PRODUCTS_CREATE);
 $statusFilter = $query->filters['status'] ?? null;
 $statusValue = $statusFilter instanceof \Kaly\Admin\List\ListFilter && is_string($statusFilter->value) ? $statusFilter->value : '';
 $skuFilter = $query->filters['sku'] ?? null;
@@ -47,7 +47,7 @@ $pages = $page->pageCount();
     <input type="hidden" name="pageSize" value="<?= $v->attr($query->pageSize) ?>">
     <button class="btn primary" type="submit">Apply</button>
     <a class="btn neutral ghost" href="<?= $v->url($url('admin:products')) ?>">Reset</a>
-<?php if ($canUpdate): ?>
+<?php if ($canCreate): ?>
     <a class="btn primary" href="<?= $v->url($url('admin:products:new')) ?>">New product</a>
 <?php endif ?>
     <a class="btn neutral outline" href="<?= $v->url($url('admin:products:grid')) ?>">Enhanced view (JavaScript)</a>

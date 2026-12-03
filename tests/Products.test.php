@@ -83,6 +83,7 @@ return [
                 'sku' => 'P5-NEW',
                 'name' => 'P5 Created',
                 'priceCents' => '1234',
+                'tenant' => 'b',
             ]])
             ->response();
         expectResponse($created, 'create')->toHaveStatus(303);
@@ -121,6 +122,38 @@ return [
         expect((string) $invalid->getBody())->toContain('field-error');
 
         expect($demo->body('/admin/products'))->toContain('data-total="4"');
+        $demo->signInAs('bob');
+        expect($demo->body('/admin/products'))->toContain('data-total="2"')->notToContain('P5 Created');
+    }),
+
+    test('P5: create is authorized independently of edit and deactivate', function (DemoApp $demo): void {
+        $demo->signInAs('nina');
+
+        expectResponse($demo->client->get('/admin/products')->response(), 'creator list')->toHaveStatus(200);
+        expect($demo->body('/admin/products'))->toContain('href="/admin/products/new"');
+        expectResponse($demo->client->get('/admin/products/new')->response(), 'creator form')->toHaveStatus(200);
+        expectResponse($demo->client->get('/admin/products/p-1001/edit')->response(), 'creator edit')->toHaveStatus(
+            403,
+        );
+        expectResponse(
+            $demo->client->get('/admin/products/p-1001/deactivate')->response(),
+            'creator deactivate',
+        )->toHaveStatus(403);
+
+        $token = $demo->csrfToken('/admin/products/new');
+        $created = $demo
+            ->client
+            ->post('/admin/products', ['form' => [
+                '_csrf' => $token,
+                'sku' => 'NINA-1',
+                'name' => 'Nina Product',
+                'priceCents' => '500',
+            ]])
+            ->response();
+        expectResponse($created, 'creator create')->toHaveStatus(303);
+        $detail = $demo->body($created->getHeaderLine('Location'));
+        expect($detail)->notToContain('/edit');
+        expect($detail)->notToContain('/deactivate');
     }),
 
     test('P5: product text is escaped in the list, detail and form', function (DemoApp $demo): void {
@@ -225,6 +258,21 @@ return [
                 ]])
                 ->response(),
             'create without CSRF',
+        )->toHaveStatus(403);
+        expectResponse(
+            $demo
+                ->client
+                ->post('/admin/products/p-1001', ['form' => [
+                    'sku' => 'NO-CSRF',
+                    'name' => 'No CSRF',
+                    'priceCents' => '1',
+                ]])
+                ->response(),
+            'update without CSRF',
+        )->toHaveStatus(403);
+        expectResponse(
+            $demo->client->post('/admin/products/p-1001/deactivate')->response(),
+            'deactivate without CSRF',
         )->toHaveStatus(403);
 
         $token = $demo->csrfToken('/admin/products/p-1001/edit');

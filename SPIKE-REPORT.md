@@ -5,7 +5,7 @@ Last update: 2026-12-03.
 
 ## Summary / recommendation
 
-- Implemented: package skeleton on released dependencies; `Admin::mount()` that always installs identity → CSRF → `AdminGuard` (deny by default); tooling (Mago fmt/lint/analyze/guard, kaly-tests, CI file); `@admin` layout on Actual CSS `sidebar-shell` with no-JS narrow navigation; explicit `Shell`/`NavItem` menu; package assets served without Node (dev server and publisher, deployment documented in README); demo app with a public Login module and a guarded Admin module; custom pages (dashboard, settings); configurable admin mount proven at `/staff` (R02); **read-only customers list over SQLite** with one `ListQuery` serving HTML and JSON (`{rows,total}`), allowlisted sorts/filters, capped page size, escaped cells and stable IDs; opt-in data-grid enhancement; **invoices** external-style fake with a safe 502 failure path; **customer detail/edit/archive** with kaly-forms, Kaly CSRF/InputMapper, allow-listed DTO, 422 re-render and 303 redirect; **failed-task retry** as one explicit domain operation; **settings form** on the same shell; package `Flash` on `SessionInterface`; P4 audit and adopter guide; **P5 Products**: list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav and permissions, app-owned create with per-tenant unique SKU; 44 tests / 313 assertions.
+- Implemented: package skeleton on released dependencies; `Admin::mount()` that always installs identity → CSRF → `AdminGuard` (deny by default); tooling (Mago fmt/lint/analyze/guard, kaly-tests, CI file); `@admin` layout on Actual CSS `sidebar-shell` with no-JS narrow navigation; explicit `Shell`/`NavItem` menu; package assets served without Node (dev server and publisher, deployment documented in README); demo app with a public Login module and a guarded Admin module; custom pages (dashboard, settings); configurable admin mount proven at `/staff` (R02); **read-only customers list over SQLite** with one `ListQuery` serving HTML and JSON (`{rows,total}`), allowlisted sorts/filters, capped page size, escaped cells and stable IDs; opt-in data-grid enhancement; **invoices** external-style fake with a safe 502 failure path; **customer detail/edit/archive** with kaly-forms, Kaly CSRF/InputMapper, allow-listed DTO, 422 re-render and 303 redirect; **failed-task retry** as one explicit domain operation; **settings form** on the same shell; package `Flash` on `SessionInterface`; P4 audit and adopter guide; **P5 Products**: list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav, separate create/update/deactivate permissions, app-owned create with DB-enforced per-tenant SKU uniqueness; 45 tests / 325 assertions.
 - Deferred: custom error pages; real-browser automation of data-grid and narrow viewport (U02/U03); delete (decided against for 0.1); `--prefer-lowest` and the GitHub workflow (repo not pushed).
 - Blocked: nothing. Frictions are listed below.
 - Recommendation: **candidate 0.1** after a maintainer review and a real-browser pass. Do not tag or publish from the spike.
@@ -46,7 +46,7 @@ Last update: 2026-12-03.
 
 - Installation: `composer install` (PHP ≥ 8.3 + `pdo_sqlite`, no Node).
 - Demo: `composer serve` → http://127.0.0.1:8080/admin (redirects to `/login`; pick a fixture user). `examples/demo/.env` sets `APP_DEBUG=true` (dev asset URLs). Customers live in `examples/demo/temp/demo.sqlite` (seeded on first boot; delete to reseed). Production-like: `APP_DEBUG=false` in `examples/demo/.env.local` then `composer demo:publish`.
-- Tests: `composer test` (format, lint, analyze, guard, kaly-tests). Suite only: `composer test:suite`. 44 tests / 313 assertions (5 HTTP suites + a package parser suite).
+- Tests: `composer test` (format, lint, analyze, guard, kaly-tests). Suite only: `composer test:suite`. 45 tests / 325 assertions (5 HTTP suites + a package parser suite).
 - Verified locally on 2026-12-03: `composer test` green on PHP 8.5.13; `kaly-tests` green on PHP 8.3.21/8.4.7/8.5.13. `--prefer-lowest` and the GitHub workflow **not run** (repo not pushed).
 - Browser checks: **no real browser**. curl on the built-in server: anonymous 303 → login, login 303 → `/admin`, dashboard/customer list/detail/edit/invoices/tasks/settings/product list/create/edit/detail/deactivate/grid 200, CSS 200 `text/css`, `/_assets/admin/../../composer.json` 404.
 - Acceptance results: R01 (nav duplicates), R02 (`/staff` mount; old prefix 404), R03 (custom pages + list/data), R04 (reader can view, direct edit/archive/retry/settings/product mutations denied), R05 (cross-tenant 404 across detail/edit/update/archive/retry/product update/deactivate), R06/Q06 (rows and totals scoped), R07 (GET on POST → 405), Q01/Q02 (valid query defaults, malformed input), Q03 (injection-like search/filter), Q04 (HTML/JSON parity for customers and products), Q05 (empty/out-of-range), Q06 (failed upstream → generic 502), F01–F05 (valid/invalid update, mass assignment, CSRF, escaping; product create/edit/duplicate), A01–A04 (no GET side effect, archive/deactivate/retry, impossible transition, no open redirect), U01 (plain list without JS), U04 (no Node; publisher run), U05 (settings). Not covered: U02 real browser data-grid JS, U03 narrow viewport/keyboard; delete by decision.
@@ -56,7 +56,7 @@ Last update: 2026-12-03.
 - Production PHP LOC (src/): 761 lines across 10 classes: `Admin`, `AdminGuard`, `Flash`, `Shell`, `NavItem`, `List\{ListQuery,ListSpec,ListPage,ListSort,ListFilter}`. P5 added **zero package classes**; `Flash` is ~55 lines; the list layer is 5 small value/parser classes.
 - Templates and integration CSS: 92 package template lines (`layout`, `_nav`) + 21 (`admin.css`); demo templates (12) and controllers are app code. No JS of our own.
 - Direct runtime dependencies: kaly, kaly-di, kaly-contracts, kaly-tpl, kaly-forms (0.3.0).
-- Demo-only / test-only dependencies: kaly-tests, mago, nyholm/psr7, nyholm/psr7-server. Demo app: 3974 lines including templates/controllers/fixtures/theme copy; tests: 1305 lines (6 suites + helpers). P5 added no package class; the extra app code is the Products resource and its tests.
+- Demo-only / test-only dependencies: kaly-tests, mago, nyholm/psr7, nyholm/psr7-server. Demo app: 4034 lines including templates/controllers/fixtures/theme copy; tests: 1384 lines (6 suites + helpers). P5 added no package class; the extra app code is the Products resource and its tests.
 - Vendored assets: Actual CSS 0.22.0 (css + js), data-grid 3.11.0 (min js/css + Actual theme).
 - New public contracts and why: `Admin::mount()` (Kaly has no vendor module discovery; makes the guard structural), `AdminGuard` (deny by default on Kaly auth), `Shell`/`NavItem` (explicit menu with duplicate check), `ListQuery`/`ListSpec`/`ListPage` (one validated, allowlisted query shared by HTML and JSON), `Flash` (Kaly has no flash and P3 needs post-redirect feedback).
 - Abstractions removed or avoided: `Navigation` class merged into `Shell`; per-app `RequireAdmin` replaced by package `AdminGuard`; no auth/user contract; no admin user interface; no template override layer; no asset abstraction (Kaly's own); **no Resource class, no query builder, no ORM, no generic column metadata, no generic form schema**; the repository owns SQL/tenant scope, the DTO owns the input allow-list and kaly-forms owns presentation.
@@ -69,7 +69,7 @@ Last update: 2026-12-03.
 ## P4 audit
 
 - **Four demo cases verified.** Customers (list/detail/edit/archive), invoices (read-only fake + failure), failed tasks (retry) and settings (form) are covered by HTTP tests. A curl run against `composer serve` (PHP 8.5.13) returned 200 for `/admin`, the customer list/detail/edit, invoices, tasks, settings and the grid page; CSS 200 `text/css`; the `/_assets/admin/../../composer.json` traversal returned 404. No real browser was available for U02/U03.
-- **Compatibility:** the full suite is green on PHP 8.3.21, 8.4.7 and 8.5.13 (44 tests / 313 assertions on each, after P5). `--prefer-lowest` and the GitHub workflow were not run because the repo has no remote.
+- **Compatibility:** the full suite is green on PHP 8.3.21, 8.4.7 and 8.5.13 (45 tests / 325 assertions on each, after P5). `--prefer-lowest` and the GitHub workflow were not run because the repo has no remote.
 - **Audit fixes:** moved `InvoiceSourceException` to its own file (PSR-4 correctness); fixed `archived_at` when the status field archives a customer (SQLite compared a bound string to an integer, so the `CASE` never fired) and added a regression assertion; added parser tests for defaults, cap, multi-sort, `in`/`empty` and malformed input; added a `%` filter case to Q03; added missing settings CSRF coverage.
 - **No speculative abstraction added.** The rejected Resource/Repository/DataSource/Action hierarchy is documented in `docs/contracts.md` and `docs/architecture.md`; routes, SQL, forms and actions remain app code. The package adds only `Flash` beyond the list query and shell.
 - **Security review:** every POST goes through Kaly `CsrfMiddleware` (F04 includes customer, archive, retry and settings); `AdminGuard` is always installed; each handler re-checks permission and tenant-scopes the lookup (R04/R05); no mass assignment (F03); output is escaped (F05); redirects are named routes only (A04); no arbitrary class/method or SQL identifier comes from a URL (Q02/Q03).
@@ -79,30 +79,45 @@ Last update: 2026-12-03.
 
 - **Second resource:** Products (`/admin/products`) with list/search/filter/sort,
   HTML and JSON, opt-in grid, one shared create/edit form, detail, deactivate
-  confirmation + POST, nav and `products.update`. Create is app-owned and
-  enforces per-tenant SKU uniqueness (422 on duplicate). No package abstraction
-  was added for it.
-- **Measured duplication** (normalized non-blank lines; details and method in
+  confirmation + POST, nav and **separate** `products.create`, `products.update`,
+  `products.deactivate`. Create is app-owned and enforces per-tenant SKU
+  uniqueness. No package abstraction was added.
+- **Absolute budget** (`wc -l`, tests excluded, detailed in
   [docs/p5-productivity.md](docs/p5-productivity.md)):
 
-  | Layer | Similarity |
-  | --- | ---: |
-  | List controller | 98 % |
-  | Record controller (create/edit/action) | 68 % |
-  | Repository | 74 % |
-  | Presentation (list/table/detail/action) | 90 % |
-  | **Controller orchestration** | **68 %** |
-  | **All compared code** | **78 %** |
+  | Concern | Customers | Products |
+  | --- | ---: | ---: |
+  | Domain/input (entity + DTO + repository) | 341 | 392 |
+  | Form definition | 56 | 50 |
+  | **List (controller + page/table)** | **236** | **242** |
+  | Record (controller + detail/action templates) | 303 | 387 |
+  | Grid enhancement | 53 | 48 |
+  | Routes/nav | 23 | 25 |
+  | **Total** | **1012** | **1144** |
 
-- **Decision:** keep the current contracts. Controller orchestration is below
-  the 80 % threshold; the extra Products lines are real create/duplicate-SKU
-  behavior, not copy. The list controller is the clear duplicate (98 %), but a
-  `ListController`/`ListEndpoint` would hide tenant/permission/template/JSON-meta
-  decisions and save little. Revisit when a third list resource repeats it.
-  `ListQuery`/`ListSpec`/`ListPage` remain the reused primitive.
+  Products costs 132 lines more; that is create, duplicate-SKU handling, separate
+  permissions and a SKU filter, not copy. The list layer is 21–23 % of a
+  resource and the list controllers are 98 % similar.
+- **Similarity** (secondary): list controller 98 %, record controller 62 %,
+  repository 73 %, input 76 %, form 67 %, presentation 86 %, controller
+  orchestration 65 %, all compared code 75 %. The 80 % threshold is **not** the
+  decision rule; absolute cost and ownership are.
+- **Decision:** no `Resource` class and no new package primitive in P5.
+  `src/` is unchanged. A `ListResponder` + standard `list/table/pagination/
+  confirmation` templates is the strongest candidate (could remove most of the
+  ~236–242 list lines while keeping tenant, permission, load callable and
+  template explicit), but it is **deferred until the upstream kaly-tpl fallback
+  and data-grid SSR work land**. No third resource; Invoices and failed tasks are
+  the next real list cases.
+- **Products contract checks:** DB `UNIQUE (tenant, sku)` plus a real
+  unique-violation catch (duplicate create/edit tests exercise it); separate
+  create/update/deactivate permissions (`nina` creates but cannot edit or
+  deactivate); integer `price_cents`; tenant from the principal, never the DTO
+  (submitted `tenant=b` ignored); atomic conditional deactivation (second POST
+  409); CSRF on create/update/deactivate.
 - **Create:** the P4 assumption ("no create") was wrong for a general toolkit;
-  P5 now demonstrates an app-owned create flow. It does not justify a generic
-  create/delete contract yet. Delete still needs retention semantics.
+  P5 demonstrates an app-owned create flow. No generic create contract; delete
+  still needs retention semantics and remains absent.
 
 ## Remaining questions before 0.1
 

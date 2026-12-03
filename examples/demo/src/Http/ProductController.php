@@ -7,6 +7,7 @@ namespace Demo\Http;
 use Demo\Auth\DemoUser;
 use Demo\Auth\Permission;
 use Demo\Forms\FormErrors;
+use Demo\Products\DuplicateSkuException;
 use Demo\Products\Product;
 use Demo\Products\ProductForm;
 use Demo\Products\ProductInput;
@@ -57,7 +58,7 @@ final class ProductController extends AbstractController
 
     public function createForm(): View
     {
-        $this->requireUpdate();
+        $this->requirePermission(Permission::PRODUCTS_CREATE);
 
         return View::of('admin/product-form', [
             'shell' => $this->shell,
@@ -68,7 +69,7 @@ final class ProductController extends AbstractController
 
     public function create(): View
     {
-        $this->requireUpdate();
+        $this->requirePermission(Permission::PRODUCTS_CREATE);
         $result = $this->inputs->mapResult($this->request, ProductInput::class);
         $token = $this->csrfToken();
 
@@ -77,18 +78,19 @@ final class ProductController extends AbstractController
         }
 
         $input = $result->require();
-        if ($this->products->skuExists($this->tenant(), $input->sku)) {
+        try {
+            $product = $this->products->create($this->tenant(), $input->sku, $input->name, $input->priceCents);
+        } catch (DuplicateSkuException) {
             return $this->duplicateSku($result, null, $token);
         }
 
-        $product = $this->products->create($this->tenant(), $input->sku, $input->name, $input->priceCents);
         $this->flash()->add('success', 'Product created.');
         $this->redirectToRoute('admin:products:show', ['id' => $product->id]);
     }
 
     public function edit(string $id): View
     {
-        $this->requireUpdate();
+        $this->requirePermission(Permission::PRODUCTS_UPDATE);
         $product = $this->find($id);
 
         return View::of('admin/product-form', [
@@ -100,7 +102,7 @@ final class ProductController extends AbstractController
 
     public function update(string $id): View
     {
-        $this->requireUpdate();
+        $this->requirePermission(Permission::PRODUCTS_UPDATE);
         $product = $this->find($id);
         $result = $this->inputs->mapResult($this->request, ProductInput::class);
         $token = $this->csrfToken();
@@ -110,10 +112,12 @@ final class ProductController extends AbstractController
         }
 
         $input = $result->require();
-        if ($this->products->skuExists($this->tenant(), $input->sku, $id)) {
+        try {
+            $updated = $this->products->update($id, $this->tenant(), $input->sku, $input->name, $input->priceCents);
+        } catch (DuplicateSkuException) {
             return $this->duplicateSku($result, $product, $token);
         }
-        if (!$this->products->update($id, $this->tenant(), $input->sku, $input->name, $input->priceCents)) {
+        if (!$updated) {
             throw new NotFoundException();
         }
 
@@ -123,7 +127,7 @@ final class ProductController extends AbstractController
 
     public function confirmDeactivate(string $id): View
     {
-        $this->requireUpdate();
+        $this->requirePermission(Permission::PRODUCTS_DEACTIVATE);
 
         return View::of('admin/product-deactivate', [
             'shell' => $this->shell,
@@ -134,7 +138,7 @@ final class ProductController extends AbstractController
 
     public function deactivate(string $id): never
     {
-        $this->requireUpdate();
+        $this->requirePermission(Permission::PRODUCTS_DEACTIVATE);
         $product = $this->find($id);
 
         if ($product->status === 'inactive') {
@@ -198,9 +202,9 @@ final class ProductController extends AbstractController
         return $product;
     }
 
-    private function requireUpdate(): void
+    private function requirePermission(string $permission): void
     {
-        if (!$this->ctx()->auth()->allows(Permission::PRODUCTS_UPDATE)) {
+        if (!$this->ctx()->auth()->allows($permission)) {
             throw new ForbiddenException();
         }
     }

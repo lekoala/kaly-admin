@@ -9,6 +9,7 @@ use Kaly\Admin\List\ListQuery;
 use Kaly\Admin\List\ListSpec;
 use LogicException;
 use PDO;
+use PDOException;
 use RuntimeException;
 
 /**
@@ -106,20 +107,6 @@ final readonly class ProductRepository
         return is_array($row) ? $this->hydrate($row) : null;
     }
 
-    public function skuExists(string $tenant, string $sku, ?string $exceptId = null): bool
-    {
-        $sql = 'SELECT 1 FROM products WHERE tenant = :tenant AND sku = :sku';
-        $params = [':tenant' => $tenant, ':sku' => $sku];
-        if ($exceptId !== null) {
-            $sql .= ' AND id != :id';
-            $params[':id'] = $exceptId;
-        }
-        $statement = $this->pdo->prepare($sql . ' LIMIT 1');
-        $statement->execute($params);
-
-        return $statement->fetchColumn() !== false;
-    }
-
     public function create(string $tenant, string $sku, string $name, int $priceCents): Product
     {
         $id = 'p-' . bin2hex(random_bytes(4));
@@ -127,14 +114,21 @@ final readonly class ProductRepository
             'INSERT INTO products (id, tenant, sku, name, price_cents, status, updated_at, deactivated_at)'
             . " VALUES (:id, :tenant, :sku, :name, :price, 'active', :updated_at, NULL)",
         );
-        $statement->execute([
-            ':id' => $id,
-            ':tenant' => $tenant,
-            ':sku' => $sku,
-            ':name' => $name,
-            ':price' => $priceCents,
-            ':updated_at' => gmdate('Y-m-d\TH:i:s\Z'),
-        ]);
+        try {
+            $statement->execute([
+                ':id' => $id,
+                ':tenant' => $tenant,
+                ':sku' => $sku,
+                ':name' => $name,
+                ':price' => $priceCents,
+                ':updated_at' => gmdate('Y-m-d\TH:i:s\Z'),
+            ]);
+        } catch (PDOException $e) {
+            if (self::isUniqueViolation($e)) {
+                throw new DuplicateSkuException(previous: $e);
+            }
+            throw $e;
+        }
 
         $product = $this->find($id, $tenant);
         if ($product === null) {
@@ -150,14 +144,21 @@ final readonly class ProductRepository
             'UPDATE products SET sku = :sku, name = :name, price_cents = :price, updated_at = :updated_at'
             . ' WHERE id = :id AND tenant = :tenant',
         );
-        $statement->execute([
-            ':sku' => $sku,
-            ':name' => $name,
-            ':price' => $priceCents,
-            ':updated_at' => gmdate('Y-m-d\TH:i:s\Z'),
-            ':id' => $id,
-            ':tenant' => $tenant,
-        ]);
+        try {
+            $statement->execute([
+                ':sku' => $sku,
+                ':name' => $name,
+                ':price' => $priceCents,
+                ':updated_at' => gmdate('Y-m-d\TH:i:s\Z'),
+                ':id' => $id,
+                ':tenant' => $tenant,
+            ]);
+        } catch (PDOException $e) {
+            if (self::isUniqueViolation($e)) {
+                throw new DuplicateSkuException(previous: $e);
+            }
+            throw $e;
+        }
 
         return $statement->rowCount() > 0;
     }
@@ -280,5 +281,16 @@ final readonly class ProductRepository
     private static function escapeLike(string $value): string
     {
         return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+    }
+
+    /**
+     * SQLite reports a UNIQUE violation as SQLSTATE 23000 / driver code 19.
+     * The message check is a fallback for drivers that do not fill errorInfo.
+     */
+    private static function isUniqueViolation(PDOException $e): bool
+    {
+        $driverCode = $e->errorInfo[1] ?? null;
+
+        return $driverCode === 19 || str_contains($e->getMessage(), 'UNIQUE constraint failed');
     }
 }

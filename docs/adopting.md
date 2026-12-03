@@ -249,9 +249,12 @@ if ($customer === null) {
 }
 ```
 
-Navigation hides links the principal cannot use, but direct requests are always
-checked. The list/repository adds the tenant to every `WHERE` (including the
-total), so rows, counts and record lookups cannot cross tenants.
+Keep capabilities independent where the workflow differs: Products uses
+`products.create`, `products.update` and `products.deactivate` separately, so a
+creator is not automatically an editor or operator. Navigation hides links the
+principal cannot use, but direct requests are always checked. The
+list/repository adds the tenant to every `WHERE` (including the total), so rows,
+counts and record lookups cannot cross tenants.
 
 ## 7. Tests
 

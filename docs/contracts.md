@@ -70,7 +70,8 @@ POST edit: CSRF -> permission -> tenant-scoped lookup
 - **Create** reuses the same DTO/form/input pipeline with an empty initial state
   and an application create service. Products demonstrate it (`GET
   /products/new` + `POST /products`, per-tenant unique SKU → 422 `FormError`).
-  There is no generic create contract.
+  Create, update and deactivate are separate permissions in the demo. There is
+  no generic create contract.
 
 ## Action contract
 
