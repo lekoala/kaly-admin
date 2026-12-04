@@ -42,7 +42,7 @@ return [
         $detail = $demo->body('/admin/customers/show/c-1001');
         expect($detail)->toContain('Ada Lovelace Jr')->toContain('ada.jr@example.test');
         expect($detail)->toContain('href="/admin/customers" aria-current="page"');
-        expect($detail)->toContain('Customer saved.');
+        expect($detail)->toContain('<template data-admin-toast="success">Customer saved.</template>');
 
         // A flash is pulled once: the next render has no message.
         expect($demo->body('/admin/customers/show/c-1001'))->notToContain('Customer saved.');

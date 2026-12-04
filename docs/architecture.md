@@ -9,7 +9,7 @@
 | Visual vocabulary: layout, controls, menus, dialogs, status bar | Actual CSS |
 | List interaction: search, sort, filters, pagination | data-grid |
 | Field definitions, binding, form rendering | kaly-forms |
-| Guard, shell, navigation, list query contract, standard list, flash | **kaly-admin** |
+| Guard, shell, navigation, list query contract, standard list, feedback presentation | **kaly-admin** |
 | Identity, permissions, tenant scope, controllers, SQL, transactions, business operations | Application |
 
 ```mermaid
@@ -47,7 +47,6 @@ src/
   AdminGuard.php        deny-by-default permission on Kaly authentication
   Shell.php             brand, explicit nav, optional logout destination
   NavItem.php           key, label, destination, params, icon, permission, group
-  Flash.php             one-shot messages on SessionInterface
   List/
     ListSpec.php        allowed sorts/filters/operators, page bounds
     ListQuery.php       validated data-grid query for HTML and JSON
@@ -127,7 +126,7 @@ GET  edit: permission → tenant-scoped lookup → kaly-forms → render
 POST edit: CSRF → permission → tenant-scoped lookup
            → InputMapper → RequestInput DTO (allow-list) → validate
            → invalid: 422 + field errors + safe submitted values
-           → valid:   application service → Flash → 303
+           → valid:   application service → Kaly Flash → 303
 ```
 
 - The `RequestInput` DTO is both the allow-list and the business validation;

@@ -101,7 +101,6 @@ Nothing is pushed, tagged or published without the maintainer's approval.
 
 | Candidate | Trigger |
 | --- | --- |
-| Replace `Flash` with Kaly's feedback primitive | The upstream primitive exists and is accepted |
 | Record search in the palette | A real need; it requires an application endpoint per resource |
 | Bulk actions | A real workflow on several records, with an explicit bounded selection |
 | Related lists / export | Two real use cases, reusing the list/query boundary |

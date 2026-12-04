@@ -15,8 +15,6 @@ First release candidate. Not tagged or published; see the release checklist in
 - `Shell` and `NavItem`: explicit navigation with stable section keys,
   destinations that are named routes or controller/action pairs, optional sprite
   icon, permission and sidebar group.
-- `Flash`: one-shot messages on Kaly's session. Temporary until Kaly ships a
-  generic feedback primitive.
 - List layer: `ListSpec`, `ListQuery`, `ListPage`, `ListSort`, `ListFilter`
   validate data-grid's query shape and carry a scoped result.
   `ListDefinition`, `ListColumn`, `ListAction` and `ListResponder` serve one
@@ -27,8 +25,8 @@ First release candidate. Not tagged or published; see the release checklist in
   `_list-status`. Any one of them can be overridden with
   `ViewEngine::prependPath()`.
 - Shell UX: grouped sidebar, drawer below 64rem, account menu with
-  light/dark/system theme, Ctrl/⌘ K command palette, success messages in the
-  status bar, dates in the reader's locale and time zone, conventional status
+  light/dark/system theme, Ctrl/⌘ K command palette, Kaly feedback messages
+  (success in the status bar, others as alerts), dates in the reader's locale and time zone, conventional status
   colours.
 - Assets, with no Node step: Actual CSS and runtime 0.22.0, data-grid 3.12.0,
   a Tabler Icons 3.55.0 outline subset, `admin.css` and `admin.js`.

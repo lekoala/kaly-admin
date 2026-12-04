@@ -44,6 +44,10 @@ and run the browser harness.
   permission strings, reached through `Kaly\Core\HttpContext::from($request)->auth()`.
 - CSRF: `CsrfMiddleware`, field `_csrf`, header `X-CSRF-Token`, 403 on failure.
   Login and logout rotate the secret.
+- Feedback (experimental): `Kaly\Core\Feedback\Message::success|info|warning|error()`,
+  and `Flash::add($session, …)` / `consume($session)`, which is destructive and
+  explicit. A plain string is literal text, never a translation id. Templates
+  resolve a message with `$i18n->resolve($message)`.
 - `RedirectException` defaults to 307. Use `OTHER_REDIRECT` (303), or
   `redirectToRoute()`, which defaults to 303.
 - Template variables `url`, `asset`, `auth`, `csrf`, `csp`, `i18n` are reserved.

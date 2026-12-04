@@ -7,8 +7,8 @@ setup.
 
 The package does not own identity, tenants, repositories, SQL, forms or
 business rules. It owns the guarded admin scope, the shell, a validated list
-query that HTML and JSON share, the standard list page and one-shot flash
-messages.
+query that HTML and JSON share, the standard list page and how feedback
+messages are presented. Messages themselves are Kaly's `Kaly\Core\Feedback`.
 
 ## 1. Install
 
@@ -317,8 +317,10 @@ The handler then:
 2. maps the request: `InputMapperInterface::mapResult($request, CustomerInput::class)`;
 3. if the input is invalid, re-renders with 422 and the field errors, keeping
    only the DTO's fields from the submitted values;
-4. if it is valid, calls the application service, adds a `Flash` success
-   message and redirects with 303. The message appears in the status bar.
+4. if it is valid, calls the application service, adds a success message
+   with Kaly's `Flash` and redirects with 303. The destination page consumes
+   the messages and passes them to the layout as `messages`; a success appears
+   in the status bar.
 
 Create is the same flow without an existing record. Render a form with
 `<?= $form ?>`; never escape it or pass it to `raw()`. Never persist

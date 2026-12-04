@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaly\Admin\List;
 
 use Kaly\Admin\Shell;
+use Kaly\Core\Feedback\Message;
 use Kaly\Core\HttpContext;
 use Kaly\Http\JsonResult;
 use Kaly\View\View;
@@ -22,7 +23,7 @@ final readonly class ListResponder
 
     /**
      * @param array<string,mixed> $meta
-     * @param list<array{type:string,message:string}> $messages
+     * @param list<Message> $messages
      */
     public function view(
         HttpContext $ctx,
@@ -70,7 +71,7 @@ final readonly class ListResponder
      *
      * @param list<array<string,mixed>> $rows
      * @param array<string,mixed> $meta
-     * @param list<array{type:string,message:string}> $messages
+     * @param list<Message> $messages
      */
     public function local(
         HttpContext $ctx,

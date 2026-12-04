@@ -9,9 +9,10 @@ use Demo\Forms\FormErrors;
 use Demo\Settings\SettingsForm;
 use Demo\Settings\SettingsInput;
 use Demo\Settings\SettingsRepository;
-use Kaly\Admin\Flash;
 use Kaly\Admin\Shell;
 use Kaly\Core\AbstractController;
+use Kaly\Core\Feedback\Flash;
+use Kaly\Core\Feedback\Message;
 use Kaly\Forms\FormState;
 use Kaly\Http\Csrf\Csrf;
 use Kaly\Http\Exception\ForbiddenException;
@@ -35,6 +36,7 @@ final class SettingsController extends AbstractController
         private readonly InputMapperInterface $inputs,
         private readonly FormErrors $formErrors,
         private readonly Csrf $csrf,
+        private readonly Flash $flash,
     ) {
         parent::__construct($request);
     }
@@ -68,7 +70,7 @@ final class SettingsController extends AbstractController
         $this->settings->set('supportEmail', $input->supportEmail);
         $this->settings->set('itemsPerPage', (string) $input->itemsPerPage);
 
-        $this->flash()->add('success', 'Settings saved.');
+        $this->flash->add($this->ctx()->session(), Message::success('Settings saved.'));
         throw new RedirectException($this->ctx()->urlFor([self::class, 'index']), RedirectException::OTHER_REDIRECT);
     }
 
@@ -89,7 +91,7 @@ final class SettingsController extends AbstractController
                     $values,
                     $state,
                 ),
-                'messages' => $this->flash()->take(),
+                'messages' => $this->flash->consume($this->ctx()->session()),
             ],
             $status,
         );
@@ -123,10 +125,5 @@ final class SettingsController extends AbstractController
     private function csrfToken(): string
     {
         return $this->csrf->token($this->ctx()->session());
-    }
-
-    private function flash(): Flash
-    {
-        return new Flash($this->ctx()->session());
     }
 }

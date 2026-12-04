@@ -13,9 +13,10 @@ use Demo\Products\Product;
 use Demo\Products\ProductForm;
 use Demo\Products\ProductInput;
 use Demo\Products\ProductRepository;
-use Kaly\Admin\Flash;
 use Kaly\Admin\Shell;
 use Kaly\Core\AbstractController;
+use Kaly\Core\Feedback\Flash;
+use Kaly\Core\Feedback\Message;
 use Kaly\Forms\FormError;
 use Kaly\Forms\FormState;
 use Kaly\Http\Csrf\Csrf;
@@ -44,6 +45,7 @@ final class ProductController extends AbstractController
         private readonly InputMapperInterface $inputs,
         private readonly FormErrors $formErrors,
         private readonly Csrf $csrf,
+        private readonly Flash $flash,
     ) {
         parent::__construct($request);
     }
@@ -53,7 +55,7 @@ final class ProductController extends AbstractController
         return View::of('admin/product', [
             'shell' => $this->shell,
             'product' => $this->find($id),
-            'messages' => $this->flash()->take(),
+            'messages' => $this->flash->consume($this->ctx()->session()),
         ]);
     }
 
@@ -85,7 +87,7 @@ final class ProductController extends AbstractController
             return $this->duplicateSku($result, null, $token);
         }
 
-        $this->flash()->add('success', 'Product created.');
+        $this->flash->add($this->ctx()->session(), Message::success('Product created.'));
         throw new RedirectException(
             $this->ctx()->urlFor([self::class, 'show'], [$product->id]),
             RedirectException::OTHER_REDIRECT,
@@ -125,7 +127,7 @@ final class ProductController extends AbstractController
             throw new NotFoundException();
         }
 
-        $this->flash()->add('success', 'Product saved.');
+        $this->flash->add($this->ctx()->session(), Message::success('Product saved.'));
         throw new RedirectException(
             $this->ctx()->urlFor([self::class, 'show'], [$id]),
             RedirectException::OTHER_REDIRECT,
@@ -139,7 +141,7 @@ final class ProductController extends AbstractController
         return View::of('admin/product-deactivate', [
             'shell' => $this->shell,
             'product' => $this->find($id),
-            'messages' => $this->flash()->take(),
+            'messages' => $this->flash->consume($this->ctx()->session()),
         ]);
     }
 
@@ -155,7 +157,7 @@ final class ProductController extends AbstractController
             throw new ConflictException('This product could not be deactivated.');
         }
 
-        $this->flash()->add('success', 'Product deactivated.');
+        $this->flash->add($this->ctx()->session(), Message::success('Product deactivated.'));
         throw new RedirectException(
             $this->ctx()->urlFor([self::class, 'show'], [$id]),
             RedirectException::OTHER_REDIRECT,
@@ -245,11 +247,6 @@ final class ProductController extends AbstractController
     private function csrfToken(): string
     {
         return $this->csrf->token($this->ctx()->session());
-    }
-
-    private function flash(): Flash
-    {
-        return new Flash($this->ctx()->session());
     }
 
     /**

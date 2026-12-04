@@ -9,13 +9,14 @@ use Demo\Auth\Permission;
 use Demo\Http\ConflictException;
 use Demo\Tasks\Task;
 use Demo\Tasks\TaskRepository;
-use Kaly\Admin\Flash;
 use Kaly\Admin\List\ListAction;
 use Kaly\Admin\List\ListColumn;
 use Kaly\Admin\List\ListDefinition;
 use Kaly\Admin\List\ListResponder;
 use Kaly\Admin\Shell;
 use Kaly\Core\AbstractController;
+use Kaly\Core\Feedback\Flash;
+use Kaly\Core\Feedback\Message;
 use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\Exception\NotFoundException;
 use Kaly\Http\Exception\RedirectException;
@@ -34,6 +35,7 @@ final class TasksController extends AbstractController
         private readonly Shell $shell,
         private readonly TaskRepository $tasks,
         private readonly ListResponder $lists,
+        private readonly Flash $flash,
     ) {
         parent::__construct($request);
     }
@@ -48,7 +50,12 @@ final class TasksController extends AbstractController
             'updatedAt' => $task->updatedAt,
         ], $this->tasks->failedFor($this->tenant()));
 
-        return $this->lists->local($this->ctx(), $this->definition(), $rows, messages: $this->flash()->take());
+        return $this->lists->local(
+            $this->ctx(),
+            $this->definition(),
+            $rows,
+            messages: $this->flash->consume($this->ctx()->session()),
+        );
     }
 
     public function retry(string $id): View
@@ -58,7 +65,7 @@ final class TasksController extends AbstractController
         return View::of('admin/task-retry', [
             'shell' => $this->shell,
             'task' => $this->find($id),
-            'messages' => $this->flash()->take(),
+            'messages' => $this->flash->consume($this->ctx()->session()),
         ]);
     }
 
@@ -74,7 +81,7 @@ final class TasksController extends AbstractController
             throw new ConflictException('This task could not be retried.');
         }
 
-        $this->flash()->add('success', 'Task queued for retry.');
+        $this->flash->add($this->ctx()->session(), Message::success('Task queued for retry.'));
         throw new RedirectException($this->ctx()->urlFor([self::class, 'index']), RedirectException::OTHER_REDIRECT);
     }
 
@@ -136,10 +143,5 @@ final class TasksController extends AbstractController
         }
 
         return $principal->tenant;
-    }
-
-    private function flash(): Flash
-    {
-        return new Flash($this->ctx()->session());
     }
 }

@@ -13,7 +13,6 @@ escape hatch.
 | `Kaly\Admin\Admin::mount()` | Install the `@admin` template namespace, shell, guard and identity middleware. It leaves the routing strategy to the application. |
 | `Kaly\Admin\AdminGuard` | Deny-by-default permission check on Kaly authentication; login is a named route or controller/action destination. |
 | `Kaly\Admin\Shell`, `NavItem` | Explicit navigation with stable section keys, named/controller-action destinations, optional sprite icon, optional sidebar group and optional logout destination. |
-| `Kaly\Admin\Flash` | One-shot messages on `SessionInterface`. Temporary until Kaly ships a generic feedback primitive. |
 | `Kaly\Admin\List\ListSpec` | Allowed sort/filter fields, operators, defaults and page bounds. Data semantics only. |
 | `Kaly\Admin\List\ListQuery` | Validated data-grid query shared by HTML and JSON. |
 | `Kaly\Admin\List\ListPage` | Projected rows, scoped total, JSON shape and optional data-grid initial state. |
@@ -26,8 +25,9 @@ escape hatch.
 Templates exposed as `@admin`:
 
 - `@admin/layout` — shell: grouped sidebar, drawer below 64rem, account menu
-  with theme choice and sign-out, command palette (Ctrl/⌘ K), messages
-  (success → status bar, others → alerts), `noscript` notice and asset stacks.
+  with theme choice and sign-out, command palette (Ctrl/⌘ K), `messages`, a
+  `list<Kaly\Core\Feedback\Message>` (success → status bar, error → `danger`
+  alert, warning → `warning` alert, info → plain alert), `noscript` notice and asset stacks.
 - `@admin/list` — standard list: page header, data-grid columns, optional
   declarative state and local rows.
 - `@admin/_page-header` — title, lede, optional back link and trailing actions
@@ -71,9 +71,9 @@ Not public: `examples/`, `tools/`, `tests/` and the package's Composer
 
 ## Deprecation / replacement notes
 
-- `Flash` is admin-specific while Kaly investigates a generic feedback/flash
-  primitive. Once that upstream primitive is available and accepted, adopt it
-  and remove `Flash` rather than maintaining two stores.
+- Page feedback uses Kaly's `Kaly\Core\Feedback` (`Message`, `Flash`), which
+  Kaly marks experimental. The package only renders `Message` values; it keeps
+  no store of its own.
 - `ListDefinition::$template` exists for an application-level override; it is
   not a second data-grid configuration API. Only the curated fields above are
   exposed.
