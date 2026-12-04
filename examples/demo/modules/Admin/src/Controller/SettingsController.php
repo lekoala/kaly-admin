@@ -117,7 +117,7 @@ final class SettingsController extends AbstractController
 
     private function requireUpdate(): void
     {
-        if (!$this->ctx()->auth()->allows(Permission::SETTINGS_UPDATE)) {
+        if (!$this->ctx()->auth()->allows(Permission::SettingsUpdate)) {
             throw new ForbiddenException();
         }
     }

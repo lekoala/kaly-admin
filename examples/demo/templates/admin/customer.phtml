@@ -19,7 +19,7 @@ $v->layout('@admin/layout', [
     'messages' => $messages,
 ]);
 $v->title($customer->name);
-$canUpdate = $auth->allows(Demo\Auth\Permission::CUSTOMERS_UPDATE);
+$canUpdate = $auth->allows(Demo\Auth\Permission::CustomersUpdate);
 ?>
 <?php $v->start('actions') ?>
 <?php if ($canUpdate): ?>

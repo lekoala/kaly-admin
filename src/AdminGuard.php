@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kaly\Admin;
 
+use BackedEnum;
 use Kaly\Core\HttpContext;
 use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\Exception\RedirectException;
@@ -27,7 +28,7 @@ final readonly class AdminGuard implements MiddlewareInterface
      * @param string|array<mixed>|null $loginRoute Named route or controller/action destination
      */
     public function __construct(
-        private string $permission,
+        private string|BackedEnum $permission,
         private string|array|null $loginRoute = null,
     ) {}
 

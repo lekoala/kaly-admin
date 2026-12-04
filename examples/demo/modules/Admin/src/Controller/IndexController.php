@@ -44,7 +44,7 @@ final class IndexController extends AbstractController
             'tasks' => $this->overview->statusCounts('tasks', $tenant),
             'invoices' => $this->overview->invoiceSummary($tenant),
             'activity' => $this->overview->recentActivity($tenant),
-            'canCreateProduct' => $this->ctx()->auth()->allows(Permission::PRODUCTS_CREATE),
+            'canCreateProduct' => $this->ctx()->auth()->allows(Permission::ProductsCreate),
         ]);
     }
 }

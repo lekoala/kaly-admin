@@ -66,7 +66,7 @@ final class ProductsController extends AbstractController
             ),
         ];
 
-        if ($this->ctx()->auth()->allows(Permission::PRODUCTS_UPDATE)) {
+        if ($this->ctx()->auth()->allows(Permission::ProductsUpdate)) {
             $actions[] = new ListAction(
                 name: 'edit',
                 label: 'Edit',
@@ -76,7 +76,7 @@ final class ProductsController extends AbstractController
             );
         }
 
-        if ($this->ctx()->auth()->allows(Permission::PRODUCTS_DEACTIVATE)) {
+        if ($this->ctx()->auth()->allows(Permission::ProductsDeactivate)) {
             $actions[] = new ListAction(
                 name: 'deactivate',
                 label: 'Deactivate',
@@ -89,7 +89,7 @@ final class ProductsController extends AbstractController
         }
 
         $headerActions = [];
-        if ($this->ctx()->auth()->allows(Permission::PRODUCTS_CREATE)) {
+        if ($this->ctx()->auth()->allows(Permission::ProductsCreate)) {
             $headerActions[] = [
                 'label' => 'New product',
                 'href' => $this->ctx()->urlFor([ProductController::class, 'create']),

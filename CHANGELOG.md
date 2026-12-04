@@ -12,6 +12,7 @@ First release candidate. Not tagged or published; see the release checklist in
   routing enabled, so ordinary admin pages are plain controllers.
 - `AdminGuard`: deny-by-default permission check on Kaly authentication,
   redirecting anonymous users to a named route or controller/action.
+  Permissions, here and on `NavItem`, are strings or backed enums, as in Kaly.
 - `Shell` and `NavItem`: explicit navigation with stable section keys,
   destinations that are named routes or controller/action pairs, optional sprite
   icon, permission and sidebar group.

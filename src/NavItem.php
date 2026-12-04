@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Kaly\Admin;
 
+use BackedEnum;
+
 /**
  * One explicit navigation entry: a stable section key and a Kaly destination.
  *
@@ -30,7 +32,7 @@ final readonly class NavItem
         public string|array $route,
         public array $params = [],
         public ?string $icon = null,
-        public ?string $permission = null,
+        public string|BackedEnum|null $permission = null,
         public ?string $group = null,
     ) {}
 }

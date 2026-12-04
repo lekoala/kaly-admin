@@ -88,7 +88,7 @@ final class TasksController extends AbstractController
     private function definition(): ListDefinition
     {
         $actions = [];
-        if ($this->ctx()->auth()->allows(Permission::TASKS_RETRY)) {
+        if ($this->ctx()->auth()->allows(Permission::TasksRetry)) {
             $actions[] = new ListAction(
                 name: 'retry',
                 label: 'Retry',
@@ -130,7 +130,7 @@ final class TasksController extends AbstractController
 
     private function requireRetry(): void
     {
-        if (!$this->ctx()->auth()->allows(Permission::TASKS_RETRY)) {
+        if (!$this->ctx()->auth()->allows(Permission::TasksRetry)) {
             throw new ForbiddenException();
         }
     }

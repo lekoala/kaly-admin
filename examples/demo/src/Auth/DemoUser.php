@@ -12,7 +12,7 @@ use Stringable;
 final readonly class DemoUser implements Stringable
 {
     /**
-     * @param list<string> $permissions
+     * @param list<Permission> $permissions
      */
     public function __construct(
         public string $id,

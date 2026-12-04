@@ -11,7 +11,7 @@ escape hatch.
 | Symbol | Responsibility |
 | --- | --- |
 | `Kaly\Admin\Admin::mount()` | Install the `@admin` template namespace, shell, guard and identity middleware. It leaves the routing strategy to the application. |
-| `Kaly\Admin\AdminGuard` | Deny-by-default permission check on Kaly authentication; login is a named route or controller/action destination. |
+| `Kaly\Admin\AdminGuard` | Deny-by-default permission check on Kaly authentication (a string or backed enum, as Kaly accepts); login is a named route or controller/action destination. |
 | `Kaly\Admin\Shell`, `NavItem` | Explicit navigation with stable section keys, named/controller-action destinations, optional sprite icon, optional sidebar group and optional logout destination. |
 | `Kaly\Admin\List\ListSpec` | Allowed sort/filter fields, operators, defaults and page bounds. Data semantics only. |
 | `Kaly\Admin\List\ListQuery` | Validated data-grid query shared by HTML and JSON. |

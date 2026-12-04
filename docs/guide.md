@@ -76,13 +76,13 @@ return static function (Module $module, Definitions $di): void {
                     'Settings',
                     [SettingsController::class, 'index'],
                     icon: 'settings',
-                    permission: Permission::SETTINGS_UPDATE,
+                    permission: Permission::SettingsUpdate,
                     group: 'Operations',
                 ),
             ],
             logoutRoute: 'login:logout',
         ),
-        guard: new AdminGuard(Permission::ADMIN_ACCESS, loginRoute: 'login:form'),
+        guard: new AdminGuard(Permission::AdminAccess, loginRoute: 'login:form'),
         identity: [ResolveUser::class],
         path: 'admin',
     );
@@ -98,8 +98,9 @@ return static function (Module $module, Definitions $di): void {
 - `path` changes the URL segment. Every generated URL follows it.
 - A nav item's key (`customers`) is a stable section identity, not a route
   name. Its destination is a named route (`string`) or a controller/action pair
-  (`array`). Items whose `permission` the user lacks are hidden; consecutive
-  items that share a `group` are rendered under one heading. `icon` names a
+  (`array`). Items whose `permission` (a string or backed enum) the user
+  lacks are hidden; consecutive items that share a `group` are rendered under
+  one heading. `icon` names a
   symbol of the bundled sprite (see `tools/icons/icons.txt`).
 - **Do not create `modules/Admin/templates/`.** Kaly would register it with
   `addPath()`, replacing the `@admin` namespace. Put pages in app templates.
@@ -340,7 +341,7 @@ returns 409 and changes nothing. Name the POST action with the `Post` suffix
 The guard is structural. Every handler still decides:
 
 ```php
-if (!$this->ctx()->auth()->allows(Permission::CUSTOMERS_UPDATE)) {
+if (!$this->ctx()->auth()->allows(Permission::CustomersUpdate)) {
     throw new ForbiddenException();
 }
 $customer = $this->customers->find($id, $this->tenant());

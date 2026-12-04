@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace Demo\Auth;
 
 /**
- * Application-owned permission names. kaly-admin never defines its own.
+ * Application-owned permissions. kaly-admin never defines its own; Kaly's
+ * authentication accepts a backed enum wherever it accepts a permission name.
  */
-final class Permission
+enum Permission: string
 {
-    public const string ADMIN_ACCESS = 'admin.access';
-    public const string CUSTOMERS_UPDATE = 'customers.update';
-    public const string PRODUCTS_CREATE = 'products.create';
-    public const string PRODUCTS_UPDATE = 'products.update';
-    public const string PRODUCTS_DEACTIVATE = 'products.deactivate';
-    public const string TASKS_RETRY = 'tasks.retry';
-    public const string SETTINGS_UPDATE = 'settings.update';
+    case AdminAccess = 'admin.access';
+    case CustomersUpdate = 'customers.update';
+    case ProductsCreate = 'products.create';
+    case ProductsUpdate = 'products.update';
+    case ProductsDeactivate = 'products.deactivate';
+    case TasksRetry = 'tasks.retry';
+    case SettingsUpdate = 'settings.update';
 }

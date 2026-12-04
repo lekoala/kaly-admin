@@ -61,7 +61,7 @@ final class ProductController extends AbstractController
 
     public function create(): View
     {
-        $this->requirePermission(Permission::PRODUCTS_CREATE);
+        $this->requirePermission(Permission::ProductsCreate);
 
         return View::of('admin/product-form', [
             'shell' => $this->shell,
@@ -72,7 +72,7 @@ final class ProductController extends AbstractController
 
     public function createPost(): View
     {
-        $this->requirePermission(Permission::PRODUCTS_CREATE);
+        $this->requirePermission(Permission::ProductsCreate);
         $result = $this->inputs->mapResult($this->request, ProductInput::class);
         $token = $this->csrfToken();
 
@@ -96,7 +96,7 @@ final class ProductController extends AbstractController
 
     public function edit(string $id): View
     {
-        $this->requirePermission(Permission::PRODUCTS_UPDATE);
+        $this->requirePermission(Permission::ProductsUpdate);
         $product = $this->find($id);
 
         return View::of('admin/product-form', [
@@ -108,7 +108,7 @@ final class ProductController extends AbstractController
 
     public function editPost(string $id): View
     {
-        $this->requirePermission(Permission::PRODUCTS_UPDATE);
+        $this->requirePermission(Permission::ProductsUpdate);
         $product = $this->find($id);
         $result = $this->inputs->mapResult($this->request, ProductInput::class);
         $token = $this->csrfToken();
@@ -136,7 +136,7 @@ final class ProductController extends AbstractController
 
     public function deactivate(string $id): View
     {
-        $this->requirePermission(Permission::PRODUCTS_DEACTIVATE);
+        $this->requirePermission(Permission::ProductsDeactivate);
 
         return View::of('admin/product-deactivate', [
             'shell' => $this->shell,
@@ -147,7 +147,7 @@ final class ProductController extends AbstractController
 
     public function deactivatePost(string $id): never
     {
-        $this->requirePermission(Permission::PRODUCTS_DEACTIVATE);
+        $this->requirePermission(Permission::ProductsDeactivate);
         $product = $this->find($id);
 
         if ($product->status === 'inactive') {
@@ -217,7 +217,7 @@ final class ProductController extends AbstractController
         return $product;
     }
 
-    private function requirePermission(string $permission): void
+    private function requirePermission(Permission $permission): void
     {
         if (!$this->ctx()->auth()->allows($permission)) {
             throw new ForbiddenException();

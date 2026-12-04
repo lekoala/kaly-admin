@@ -229,7 +229,7 @@ final class CustomersController extends AbstractController
 
     private function requireUpdate(): void
     {
-        if (!$this->ctx()->auth()->allows(Permission::CUSTOMERS_UPDATE)) {
+        if (!$this->ctx()->auth()->allows(Permission::CustomersUpdate)) {
             throw new ForbiddenException();
         }
     }

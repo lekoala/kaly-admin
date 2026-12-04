@@ -20,8 +20,8 @@ $v->layout('@admin/layout', [
     'messages' => $messages,
 ]);
 $v->title($product->name);
-$canEdit = $auth->allows(Demo\Auth\Permission::PRODUCTS_UPDATE);
-$canDeactivate = $auth->allows(Demo\Auth\Permission::PRODUCTS_DEACTIVATE);
+$canEdit = $auth->allows(Demo\Auth\Permission::ProductsUpdate);
+$canDeactivate = $auth->allows(Demo\Auth\Permission::ProductsDeactivate);
 ?>
 <?php $v->start('actions') ?>
 <?php if ($canDeactivate && $product->status !== 'inactive'): ?>
