@@ -17,7 +17,7 @@ implemented and are kept here only as rejected design directions.
 | `ListPage(rows, total, query)` | Projected rows + scoped total + `{rows,total,hasMore,meta}`. | Q04, R06 |
 | `ListSort`, `ListFilter` | One requested sort/filter value. | Q01 |
 | `ListColumn(field, label, ?filter, ?cellTemplate)` | One explicit list column and optional cell presentation. | P02, P05.list |
-| `ListAction(name, label, href, intent, confirm, visible)` | One row action with an application-resolved URL and visibility predicate. | P02, P05.list, A02.retry |
+| `ListAction(name, label, href, intent, confirm, visible, default)` | One row action with an application-resolved URL, visibility predicate and optional default action for row clicks. | P02, P05.list, A02.retry |
 | `ListDefinition(nav, title, description, columns, endpoint, filters, actions, template, ...)` | Application-owned description of one standard list. `nav` is a stable section key; `endpoint` is a named route or controller/action destination. `template` can point at an app override. | P02, P05.list, Q06 |
 | `ListResponder::view/data/local/meta` | Shared HTML/JSON/data-grid boundary, optional state, action decoration and filter metadata. | P02, P05.list, Q06, U01.* |
 | `Flash::add()` / `Flash::take()` | One-shot messages on Kaly's `SessionInterface`. | F01, P03.settings |
@@ -75,8 +75,10 @@ HTML GET params OR data-grid request
   sort or pagination control path.
 - Row actions are links with real URLs. The same `ListAction` declarations feed
   local row markup, `row.$actions` in the JSON response and data-grid's actions
-  column. The application still authorizes the target handler; the responder
-  never executes a domain operation.
+  column. The first action marked `default: true` is also what a row click
+  activates (`rowClick: "action"`); data-grid falls back to no row click when
+  no default is declared. The application still authorizes the target handler;
+  the responder never executes a domain operation.
 - A list with no server pagination (for example failed tasks) uses
   `ListResponder::local()`: data-grid reads the server-rendered rows as its local
   dataset, with no fake JSON endpoint.

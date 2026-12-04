@@ -25,7 +25,7 @@ Read [AGENTS.md](AGENTS.md), then this file, [SPIKE-REPORT.md](SPIKE-REPORT.md),
   route or a controller/action pair.
 - Identity, tenant scope, permissions, SQL, forms and business actions stay in
   the application. There is no Resource/ORM/reflection/action executor.
-- `composer test` is green: **47 tests / 352 assertions**.
+- `composer test` is green: **47 tests / 354 assertions**.
 - `composer catalog`: **50 documented, 47 implemented, 3 missing**
   (`U02`, `U03`, `U04`), 0 unknown/duplicate/uncatalogued.
 - Dependencies: Kaly 0.18.0 plus the staged upstream `UrlView::for()` addition,
@@ -65,7 +65,9 @@ Read [AGENTS.md](AGENTS.md), then this file, [SPIKE-REPORT.md](SPIKE-REPORT.md),
   private/protected. Use `Post` suffixes for mutations and bare names for
   GET/HEAD. Prefer a controller/action destination over a new named route.
 - Standard lists: define columns, filter options and row actions in the
-  controller; use `ListDefinition`/`ListResponder`. `nav` is a stable section
+  controller; use `ListDefinition`/`ListResponder`. Mark the record-opening
+  action `default: true`; data-grid then uses it for a row click (`rowClick:
+  "action"`). `nav` is a stable section
   key shared with `NavItem::$key`; `endpoint` may be a route name or a
   controller/action pair. Do not add a per-resource list page/table/grid
   template for an ordinary list, and do not add PHP search/sort/pagination

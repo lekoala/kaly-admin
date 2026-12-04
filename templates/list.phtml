@@ -117,11 +117,11 @@ $isActive = $activeSort?->field === $column->field;
 <?php if ($hasActions): ?>
                 <td data-actions>
 <?php
-/** @var list<array{name:string,label:string,href:string,intent:string,confirm?:string}> $rowActions */
+/** @var list<array{name:string,label:string,href:string,intent:string,confirm?:string,default?:bool}> $rowActions */
 $rowActions = $row['$actions'] ?? [];
 ?>
 <?php foreach ($rowActions as $action): ?>
-                    <a class="btn neutral ghost sm" data-action="<?= $v->attr($action['name']) ?>" href="<?= $v->attr($action['href']) ?>"><?= $v->e($action['label']) ?></a>
+                    <a class="btn neutral ghost sm" data-action="<?= $v->attr($action['name']) ?>" href="<?= $v->attr($action['href']) ?>"<?php if ($action['default'] ?? false): ?> data-default="true"<?php endif ?>><?= $v->e($action['label']) ?></a>
 <?php endforeach ?>
                 </td>
 <?php endif ?>

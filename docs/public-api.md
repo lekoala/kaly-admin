@@ -19,7 +19,7 @@ escape hatch.
 | `Kaly\Admin\List\ListPage` | Projected rows, scoped total, JSON shape and optional data-grid initial state. |
 | `Kaly\Admin\List\ListSort`, `ListFilter` | One requested sort/filter value. |
 | `Kaly\Admin\List\ListColumn` | One presentation column: field, label, filter mode, optional cell template. |
-| `Kaly\Admin\List\ListAction` | One row action: name, label, application-resolved URL, intent, confirm, visibility predicate. |
+| `Kaly\Admin\List\ListAction` | One row action: name, label, application-resolved URL, intent, confirm, visibility predicate and optional `default` row-click action. |
 | `Kaly\Admin\List\ListDefinition` | One list page's stable nav key, endpoint destination, columns, filter options, actions and local/remote mode. |
 | `Kaly\Admin\List\ListResponder` | HTML/JSON/data-grid boundary and row-action decoration. |
 

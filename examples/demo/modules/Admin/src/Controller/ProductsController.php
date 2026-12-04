@@ -53,12 +53,17 @@ final class ProductsController extends AbstractController
     private function definition(): ListDefinition
     {
         $actions = [
-            new ListAction(name: 'view', label: 'View', href: fn(array $row): string => $this->ctx()->urlFor([
-                ProductController::class,
-                'show',
-            ], [
-                (string) ($row['id'] ?? ''),
-            ])),
+            new ListAction(
+                name: 'view',
+                label: 'View',
+                href: fn(array $row): string => $this->ctx()->urlFor([
+                    ProductController::class,
+                    'show',
+                ], [
+                    (string) ($row['id'] ?? ''),
+                ]),
+                default: true,
+            ),
         ];
 
         if ($this->ctx()->auth()->allows(Permission::PRODUCTS_UPDATE)) {

@@ -23,6 +23,7 @@ final readonly class ListAction
         public string $intent = 'default',
         public ?string $confirm = null,
         public ?Closure $visible = null,
+        public bool $default = false,
     ) {}
 
     /**
@@ -45,7 +46,7 @@ final readonly class ListAction
      * The serializable shape accepted by data-grid server-driven actions.
      *
      * @param array<string,mixed> $row
-     * @return array{name:string,label:string,href:string,intent:string,confirm?:string}
+     * @return array{name:string,label:string,href:string,intent:string,confirm?:string,default?:bool}
      */
     public function toGridAction(array $row): array
     {
@@ -57,6 +58,9 @@ final readonly class ListAction
         ];
         if ($this->confirm !== null) {
             $action['confirm'] = $this->confirm;
+        }
+        if ($this->default) {
+            $action['default'] = true;
         }
 
         return $action;

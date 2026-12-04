@@ -53,7 +53,7 @@ src/
     ListSort.php
     ListFilter.php
     ListColumn.php      # explicit column/display declaration
-    ListAction.php      # row action with application-resolved URL
+    ListAction.php      # row action with application-resolved URL and default row click
     ListDefinition.php  # one standard list: nav key, endpoint, columns/filters/actions
     ListResponder.php   # HTML/JSON/data-grid boundary
 templates/

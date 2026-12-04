@@ -33,6 +33,10 @@ return [
         expect($html)->toContain('\u003Cscript\u003Ealert');
         expect($html)->notToContain('<script>alert');
         expect($html)->toContain('data-grid.min.js');
+
+        $first = jsonRows(jsonBody($demo->body('/admin/customers/data?pageSize=100')))[0] ?? [];
+        $viewAction = is_array($first['$actions'][0] ?? null) ? $first['$actions'][0] : [];
+        expect($viewAction['default'] ?? null)->toBeTrue();
     }),
 
     test('Q04', static function (DemoApp $demo): void {

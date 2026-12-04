@@ -62,6 +62,8 @@ return [
             is_array($active['$actions'] ?? null) ? $active['$actions'] : [],
         );
         expect($actionNames)->toBe(['view', 'edit', 'deactivate']);
+        $viewAction = is_array($active['$actions'][0] ?? null) ? $active['$actions'][0] : [];
+        expect($viewAction['default'] ?? null)->toBeTrue();
         $inactive = findProductRow($demo, 'p-1002');
         $inactiveActionNames = array_map(
             static fn(array $action): string => (string) ($action['name'] ?? ''),

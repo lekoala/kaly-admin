@@ -12,7 +12,7 @@ query/page contract, a standard list responder, one-shot flash messages and
 optional assets. The application keeps identity, tenant scope, SQL, forms,
 permissions and business operations.
 
-- **Tests:** `composer test` green (47 tests / 352 assertions).
+- **Tests:** `composer test` green (47 tests / 354 assertions).
 - **Catalog:** 50 documented, 47 implemented, 3 missing (`U02`, `U03`, `U04`),
   0 unknown/duplicate/uncatalogued.
 - **Dependencies:** Kaly 0.18.0 plus the staged upstream `UrlView::for()`
@@ -79,7 +79,8 @@ notice.
   list. Its HTML action does not load the source; `/admin/items/data` does.
 - **Browser harness:** `tools/browser` is dev-only (Playwright, not installed by
   Composer). It covers initial state without a refetch, sort, filter, row
-  actions, local tasks, narrow viewport, keyboard focus and console errors. Run
+  actions, default row-click navigation, local tasks, narrow viewport, keyboard
+focus and console errors. Run
   `tools/browser/run.sh`; set `CONSUMER_URL` to include the external consumer.
 - **Template override:** U05 proves `prependPath('admin', $dir)` overrides
   `@admin/list` after boot without copying other templates.

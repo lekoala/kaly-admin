@@ -54,6 +54,13 @@ assert(
     'Status filter returns rows',
 );
 
+const firstRow = page.locator('data-grid tbody tr.dg-data-row').first();
+const viewHref = await firstRow.locator('a[data-action="view"]').getAttribute('href');
+assert(viewHref !== null, 'A row exposes its default view action');
+await firstRow.locator('td').first().click();
+await page.waitForURL(`**${viewHref}`);
+assert(new URL(page.url()).pathname === viewHref, 'Row click follows the default view action');
+
 await page.goto(`${baseUrl}/admin/tasks`);
 await page.waitForSelector('data-grid.dg-initialized');
 await page.waitForTimeout(250);

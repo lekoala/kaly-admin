@@ -183,6 +183,7 @@ $definition = new ListDefinition(
                 [CustomersController::class, 'show'],
                 [$row['id']],
             ),
+            default: true,
         ),
     ],
 );

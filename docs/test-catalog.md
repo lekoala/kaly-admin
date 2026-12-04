@@ -325,6 +325,7 @@ refetch page one or lose the current sort and filters.
 
 With JavaScript enabled, the grid loads, sorts, filters and pages without
 duplicate controls, unintended data requests or lost selection and query state.
+Clicking a row activates its default view action.
 
 ### U03 — Narrow viewport and keyboard
 

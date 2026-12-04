@@ -177,12 +177,17 @@ final class CustomersController extends AbstractController
                 ],
             ],
             rowActions: [
-                new ListAction(name: 'view', label: 'View', href: fn(array $row): string => $this->ctx()->urlFor([
-                    self::class,
-                    'show',
-                ], [
-                    (string) ($row['id'] ?? ''),
-                ])),
+                new ListAction(
+                    name: 'view',
+                    label: 'View',
+                    href: fn(array $row): string => $this->ctx()->urlFor([
+                        self::class,
+                        'show',
+                    ], [
+                        (string) ($row['id'] ?? ''),
+                    ]),
+                    default: true,
+                ),
             ],
             emptyText: 'No customers match this query.',
         );
