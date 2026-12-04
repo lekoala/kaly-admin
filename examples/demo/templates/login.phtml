@@ -14,8 +14,12 @@ declare(strict_types=1);
  * @var Kaly\Asset\AssetView $asset
  * @var Kaly\Http\Csrf\CsrfView $csrf
  * @var Kaly\Http\Csp\Csp $csp
+ * @var Kaly\I18n\LocalizedTranslator $i18n
  */
 $error ??= null;
+/** @param array<string,mixed> $parameters */
+$t = static fn(string $id, array $parameters = []): string => $i18n->translate($id, $parameters);
+$languages = ['en' => 'English', 'fr' => 'Français'];
 $initials = static function (string $label): string {
     $letters = [];
     $words = preg_split('/\s+/u', trim($label));
@@ -32,11 +36,11 @@ $initials = static function (string $label): string {
 };
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="<?= $v->attr($i18n->locale()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sign in · Kaly Admin demo</title>
+    <title><?= $v->e($t('login.title')) ?> · Kaly Admin demo</title>
     <script nonce="<?= $v->attr($csp->nonce()) ?>">try{const t=localStorage.getItem("kaly-admin-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
     <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/actual-css/0.22.0/actual.full.min.css')) ?>">
     <link rel="stylesheet" href="<?= $v->url($asset('@admin/admin.css')) ?>">
@@ -50,8 +54,8 @@ $initials = static function (string $label): string {
     </div>
     <section class="card stack">
         <hgroup class="stack" style="--gap: var(--space-10)">
-            <h1>Sign in</h1>
-            <p class="muted">Pick a fixture profile to explore permissions and tenant scoping.</p>
+            <h1><?= $v->e($t('login.title')) ?></h1>
+            <p class="muted"><?= $v->e($t('login.lede')) ?></p>
         </hgroup>
 <?php if ($error !== null): ?>
         <div class="alert danger" role="alert"><?= $v->e($error) ?></div>
@@ -59,7 +63,7 @@ $initials = static function (string $label): string {
         <form class="stack" method="post" action="<?= $v->url($url('login:submit')) ?>">
             <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
             <fieldset class="stack demo-profiles">
-                <legend class="sr-only">Profile</legend>
+                <legend class="sr-only"><?= $v->e($t('login.profile')) ?></legend>
 <?php foreach ($users as $index => $user): ?>
 <?php $count = count($user->permissions); ?>
                 <label class="demo-profile">
@@ -67,16 +71,22 @@ $initials = static function (string $label): string {
                     <span class="avatar"><abbr><?= $v->e($initials($user->name)) ?></abbr></span>
                     <span class="stack demo-profile-text">
                         <strong><?= $v->e($user->name) ?></strong>
-                        <span class="muted"><?= $count === 0 ? 'No permission' : $v->e($count . ' permission' . ($count > 1 ? 's' : '')) ?></span>
+                        <span class="muted"><?= $v->e($count === 0 ? $t('login.no_permission') : $t($count === 1 ? 'login.permissions_one' : 'login.permissions_other', ['%count%' => $count])) ?></span>
                     </span>
-                    <span class="badge">Tenant <?= $v->e(strtoupper($user->tenant)) ?></span>
+                    <span class="badge"><?= $v->e($t('login.tenant', ['%tenant%' => strtoupper($user->tenant)])) ?></span>
                 </label>
 <?php endforeach ?>
             </fieldset>
-            <button class="btn primary" type="submit">Sign in</button>
+            <button class="btn primary" type="submit"><?= $v->e($t('login.submit')) ?></button>
         </form>
     </section>
-    <p class="muted demo-login-note">Demo only: no passwords, synthetic data.</p>
+    <form class="cluster demo-login-note" method="post" action="<?= $v->url($url('login:language')) ?>" aria-label="<?= $v->attr($t('login.language')) ?>">
+        <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
+<?php foreach ($languages as $code => $language): ?>
+        <button class="btn neutral ghost sm" type="submit" name="locale" value="<?= $v->attr($code) ?>" lang="<?= $v->attr($code) ?>"<?= $i18n->locale() === $code ? ' aria-current="true"' : '' ?>><?= $v->e($language) ?></button>
+<?php endforeach ?>
+    </form>
+    <p class="muted demo-login-note"><?= $v->e($t('login.note')) ?></p>
 </main>
 </body>
 </html>

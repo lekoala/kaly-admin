@@ -12,31 +12,34 @@ use Admin\Controller\CustomersController;
  * @var list<array{type:string,message:string}> $messages
  * @var Kaly\Router\UrlView $url
  * @var Kaly\Http\Csrf\CsrfView $csrf
+ * @var Kaly\I18n\LocalizedTranslator $i18n
  */
 $v->layout('@admin/layout', [
     'shell' => $shell,
     'current' => 'customers',
     'messages' => $messages,
 ]);
-$v->title('Archive ' . $customer->name);
+/** @param array<string,mixed> $parameters */
+$t = static fn(string $id, array $parameters = []): string => $i18n->translate($id, $parameters);
+$v->title($t('customers.archive_page', ['%name%' => $customer->name]));
 $archived = $customer->status === 'archived';
 ?>
 <?= $v->inc('@admin/_page-header', [
-    'title' => $archived ? 'Already archived' : 'Archive customer',
+    'title' => $t($archived ? 'customers.already_archived_title' : 'customers.archive_title'),
     'description' => $customer->name . ' · ' . $customer->id,
     'back' => ['label' => $customer->name, 'href' => $url->for([CustomersController::class, 'show'], [$customer->id])],
 ]) ?>
 
 <section class="card stack admin-narrow">
 <?php if ($archived): ?>
-    <p class="alert warning">This customer is already archived. Nothing was changed.</p>
-    <p><a class="btn neutral outline" href="<?= $v->url($url->for([CustomersController::class, 'show'], [$customer->id])) ?>">Back to the customer</a></p>
+    <p class="alert warning"><?= $v->e($t('customers.already_archived_notice')) ?></p>
+    <p><a class="btn neutral outline" href="<?= $v->url($url->for([CustomersController::class, 'show'], [$customer->id])) ?>"><?= $v->e($t('customers.back')) ?></a></p>
 <?php else: ?>
-    <p>Archiving keeps the record and its history; it is not a deletion.</p>
+    <p><?= $v->e($t('customers.archive_explain')) ?></p>
     <form class="cluster" method="post" action="<?= $v->url($url->for([CustomersController::class, 'archivePost'], [$customer->id])) ?>">
         <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
-        <button class="btn danger" type="submit">Archive customer</button>
-        <a class="btn neutral ghost" href="<?= $v->url($url->for([CustomersController::class, 'show'], [$customer->id])) ?>">Cancel</a>
+        <button class="btn danger" type="submit"><?= $v->e($t('customers.archive_title')) ?></button>
+        <a class="btn neutral ghost" href="<?= $v->url($url->for([CustomersController::class, 'show'], [$customer->id])) ?>"><?= $v->e($t('common.cancel')) ?></a>
     </form>
 <?php endif ?>
 </section>

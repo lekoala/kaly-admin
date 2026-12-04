@@ -6,6 +6,7 @@ use Demo\Auth\DemoUsers;
 use Demo\Customers\CustomerRepository;
 use Demo\Dashboard\Overview;
 use Demo\Database;
+use Demo\I18n\PreferredLocale;
 use Demo\Invoices\FakeInvoiceSource;
 use Demo\Products\ProductRepository;
 use Demo\Settings\SettingsRepository;
@@ -18,6 +19,9 @@ use Kaly\Forms\Fields;
 use Kaly\Forms\FormFactory;
 use Kaly\Forms\Theme\ActualProfile;
 use Kaly\Http\Middleware\FileServer;
+use Kaly\I18n\Translator;
+use Kaly\I18n\TranslatorInterface;
+use Kaly\Tpl\DefaultValueFormatter;
 use Kaly\Tpl\ViewEngine;
 use Kaly\View\Adapter\KalyTplRenderer;
 use Kaly\View\RendererInterface;
@@ -29,6 +33,10 @@ use Kaly\View\RendererInterface;
  */
 $app = App::default(__DIR__);
 
+// English first (the default), then French. Without a choice stored at
+// sign-in (PreferredLocale), the browser's Accept-Language picks one.
+$app->locales(PreferredLocale::LOCALES);
+
 // Contribute the package assets without replacing the app/module namespaces
 // (Kaly additive asset sources).
 $app->addAssetSource(Admin::NAMESPACE, Admin::assetsDir());
@@ -36,6 +44,21 @@ $app->addAssetSource(Admin::NAMESPACE, Admin::assetsDir());
 $app->configure(static function (Definitions $di): void {
     $di->set(ViewEngine::class, new ViewEngine(__DIR__ . '/templates'));
     $di->bind(RendererInterface::class, KalyTplRenderer::class);
+    // Numbers, money and dates rendered on the server follow the request locale.
+    // A closure parameter is a DI factory, hence the closure returning one.
+    $di->parameter(
+        KalyTplRenderer::class,
+        'formatterFor',
+        static fn(): Closure => static fn(string $locale): DefaultValueFormatter => new DefaultValueFormatter($locale),
+    );
+
+    // Application catalogs (lang/messages.*.php, plus French text for Kaly's
+    // validation and input violations). The package adds its own `admin` domain.
+    $di->callback(TranslatorInterface::class, static function (TranslatorInterface $translator): void {
+        if ($translator instanceof Translator) {
+            $translator->addPath(__DIR__ . '/lang');
+        }
+    });
 
     // Demo-only identity store: fixed principals, no passwords.
     $di->set(DemoUsers::class, DemoUsers::fixtures());

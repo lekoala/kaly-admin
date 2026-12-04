@@ -18,6 +18,7 @@ declare(strict_types=1);
  * @var string|null $error
  * @var list<Kaly\Core\Feedback\Message> $messages
  * @var Kaly\Asset\AssetView $asset
+ * @var Kaly\I18n\LocalizedTranslator $i18n
  */
 $v->layout('@admin/layout', [
     'shell' => $shell,
@@ -26,6 +27,12 @@ $v->layout('@admin/layout', [
 ]);
 $v->title($definition->title);
 
+$t = static fn(string $id): string => $i18n->translate($id, domain: 'admin');
+// data-grid's own interface text, from the same catalog (keys `grid.*`).
+$gridLabels = [];
+foreach (['itemsPerPage', 'gotoPage', 'gotoFirstPage', 'gotoPrevPage', 'gotoNextPage', 'gotoLastPage', 'pageRange', 'pageStatus', 'resultCount', 'loadMore', 'loadedCount', 'toggleActions', 'showDetails', 'hideDetails', 'closeDialog', 'showHiddenColumns', 'hideHiddenColumns', 'resizeColumn', 'search', 'noData', 'loading', 'areYouSure', 'networkError', 'booleanTrue', 'booleanFalse'] as $key) {
+    $gridLabels[$key] = $t('grid.' . $key);
+}
 $activeSort = $query->sort[0] ?? null;
 $hasActions = $definition->rowActions !== [];
 $state = $definition->remote && $definition->initialState && $page !== null
@@ -75,11 +82,12 @@ $v->end();
     row-key="id"
     page-size="<?= $v->attr($query->pageSize) ?>"
     page-sizes="10,25,50,100"
-    no-data="<?= $v->attr($definition->emptyText) ?>"
+    no-data="<?= $v->attr($definition->emptyText ?? $t('list.empty')) ?>"
 <?php if ($hasActions): ?>
     row-actions
 <?php endif ?>
 >
+    <script type="application/json" data-labels><?= json_encode($gridLabels, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) ?></script>
 <?php if ($state !== null): ?>
     <script type="application/json" data-state><?= $state ?></script>
 <?php endif ?>
@@ -93,7 +101,7 @@ $isActive = $activeSort?->field === $column->field;
                 <th data-field="<?= $v->attr($column->field) ?>"<?php if ($column->filter === 'select'): ?> data-filter="select"<?php endif ?><?php if ($column->format !== null): ?> data-format="<?= $v->attr($column->format) ?>"<?php endif ?><?php if ($column->align !== null): ?> data-align="<?= $v->attr($column->align) ?>"<?php endif ?><?php if ($isActive): ?> data-sort="<?= $v->attr($activeSort->direction) ?>"<?php endif ?>><?= $v->e($column->label) ?></th>
 <?php endforeach ?>
 <?php if ($hasActions): ?>
-                <th data-actions>Actions</th>
+                <th data-actions><?= $v->e($t('list.actions')) ?></th>
 <?php endif ?>
             </tr>
         </thead>

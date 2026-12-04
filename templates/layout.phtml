@@ -24,6 +24,8 @@ declare(strict_types=1);
  * @var Kaly\Http\Csp\Csp $csp
  * @var Kaly\I18n\LocalizedTranslator $i18n
  */
+// Package text comes from the `admin` catalog domain (lang/admin.*.php).
+$t = static fn(string $id): string => $i18n->translate($id, domain: 'admin');
 $principal = $auth->principal();
 $principalName = $principal instanceof Stringable ? (string) $principal : null;
 // Avatar monogram: the first letter of the first two words.
@@ -70,7 +72,7 @@ foreach ($messages ?? [] as $message) {
 $brandMark = $initials($shell->brand);
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="<?= $v->attr($i18n->locale()) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -82,25 +84,25 @@ $brandMark = $initials($shell->brand);
 </head>
 <body>
 <div class="sidebar-shell admin-shell">
-    <aside class="stack admin-sidebar" aria-label="Admin">
+    <aside class="stack admin-sidebar" aria-label="<?= $v->attr($t('shell.sidebar')) ?>">
         <a class="admin-brand" href="<?= $v->url($home ?? '#main') ?>">
             <span class="avatar primary admin-brand-mark"><abbr><?= $v->e($brandMark) ?></abbr></span>
             <span><?= $v->e($shell->brand) ?></span>
         </a>
-        <nav class="stack admin-nav" aria-label="Admin"><?= $nav ?></nav>
+        <nav class="stack admin-nav" aria-label="<?= $v->attr($t('shell.sidebar')) ?>"><?= $nav ?></nav>
     </aside>
     <div class="admin-column">
         <header class="topbar admin-topbar">
-            <button class="btn neutral ghost sm admin-drawer-trigger" type="button" command="show-modal" commandfor="admin-drawer" aria-haspopup="dialog" aria-controls="admin-drawer" aria-label="Open navigation"><?= $v->inc('@admin/_icon', ['name' => 'menu-2']) ?></button>
+            <button class="btn neutral ghost sm admin-drawer-trigger" type="button" command="show-modal" commandfor="admin-drawer" aria-haspopup="dialog" aria-controls="admin-drawer" aria-label="<?= $v->attr($t('shell.open_navigation')) ?>"><?= $v->inc('@admin/_icon', ['name' => 'menu-2']) ?></button>
             <button class="btn neutral outline sm admin-palette-trigger" type="button" command="show-modal" commandfor="admin-palette" aria-haspopup="dialog" aria-controls="admin-palette" aria-keyshortcuts="Control+K Meta+K">
                 <?= $v->inc('@admin/_icon', ['name' => 'search']) ?>
-                <span class="admin-palette-label">Jump to…</span>
+                <span class="admin-palette-label"><?= $v->e($t('palette.open')) ?></span>
                 <span class="cluster admin-shortcut" aria-hidden="true"><kbd class="key" data-admin-mod>Ctrl</kbd><kbd class="key">K</kbd></span>
             </button>
             <div class="grow"></div>
 <?php if ($principal !== null): ?>
             <div class="flyout-trigger">
-                <button class="btn neutral ghost sm admin-account" type="button" id="admin-account-trigger" data-enhance="flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="admin-account-menu"<?php if ($principalName === null): ?> aria-label="Account"<?php endif ?>>
+                <button class="btn neutral ghost sm admin-account" type="button" id="admin-account-trigger" data-enhance="flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="admin-account-menu"<?php if ($principalName === null): ?> aria-label="<?= $v->attr($t('shell.account')) ?>"<?php endif ?>>
                     <span class="avatar sm"><abbr><?= $v->e($principalName !== null ? $initials($principalName) : '') ?></abbr></span>
 <?php if ($principalName !== null): ?>
                     <span class="admin-account-name"><?= $v->e($principalName) ?></span>
@@ -108,16 +110,16 @@ $brandMark = $initials($shell->brand);
                     <?= $v->inc('@admin/_icon', ['name' => 'chevron-down']) ?>
                 </button>
                 <menu class="flyout sm menu admin-account-menu" role="menu" id="admin-account-menu" aria-labelledby="admin-account-trigger" hidden>
-                    <li role="none"><span class="menu-label">Theme</span></li>
-                    <li role="none"><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-admin-theme="light"><span class="menu-item-text">Light</span></button></li>
-                    <li role="none"><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-admin-theme="dark"><span class="menu-item-text">Dark</span></button></li>
-                    <li role="none"><button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-admin-theme="system"><span class="menu-item-text">System</span></button></li>
+                    <li role="none"><span class="menu-label"><?= $v->e($t('shell.theme')) ?></span></li>
+                    <li role="none"><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-admin-theme="light"><span class="menu-item-text"><?= $v->e($t('shell.theme_light')) ?></span></button></li>
+                    <li role="none"><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-admin-theme="dark"><span class="menu-item-text"><?= $v->e($t('shell.theme_dark')) ?></span></button></li>
+                    <li role="none"><button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-admin-theme="system"><span class="menu-item-text"><?= $v->e($t('shell.theme_system')) ?></span></button></li>
 <?php if ($logoutHref !== null): ?>
                     <li class="menu-separator" role="separator"></li>
                     <li role="none">
                         <form method="post" action="<?= $v->url($logoutHref) ?>">
                             <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
-                            <button class="menu-item danger" type="submit" role="menuitem"><span class="menu-item-icon"><?= $v->inc('@admin/_icon', ['name' => 'logout']) ?></span><span class="menu-item-text">Sign out</span></button>
+                            <button class="menu-item danger" type="submit" role="menuitem"><span class="menu-item-icon"><?= $v->inc('@admin/_icon', ['name' => 'logout']) ?></span><span class="menu-item-text"><?= $v->e($t('shell.sign_out')) ?></span></button>
                         </form>
                     </li>
 <?php endif ?>
@@ -127,7 +129,7 @@ $brandMark = $initials($shell->brand);
         </header>
         <main class="stack admin-main" id="main">
             <noscript>
-                <div class="alert warning" role="alert">This administration interface requires JavaScript.</div>
+                <div class="alert warning" role="alert"><?= $v->e($t('shell.noscript')) ?></div>
             </noscript>
 <?php foreach ($alerts as $message): ?>
             <div class="alert <?= $v->attr($message['intent']) ?>" role="alert"><?= $v->e($message['text']) ?></div>
@@ -137,29 +139,29 @@ $brandMark = $initials($shell->brand);
     </div>
 </div>
 
-<dialog class="drawer admin-drawer" id="admin-drawer" aria-label="Navigation" closedby="any" data-dialog-dismissible>
+<dialog class="drawer admin-drawer" id="admin-drawer" aria-label="<?= $v->attr($t('shell.drawer')) ?>" closedby="any" data-dialog-dismissible>
     <header>
         <a class="admin-brand" href="<?= $v->url($home ?? '#main') ?>">
             <span class="avatar primary admin-brand-mark"><abbr><?= $v->e($brandMark) ?></abbr></span>
             <span><?= $v->e($shell->brand) ?></span>
         </a>
-        <form method="dialog"><button class="close" type="submit" aria-label="Close navigation"></button></form>
+        <form method="dialog"><button class="close" type="submit" aria-label="<?= $v->attr($t('shell.close_navigation')) ?>"></button></form>
     </header>
-    <nav class="stack admin-nav" aria-label="Admin (drawer)"><?= $nav ?></nav>
+    <nav class="stack admin-nav" aria-label="<?= $v->attr($t('shell.drawer')) ?>"><?= $nav ?></nav>
 </dialog>
 
-<dialog class="modal admin-palette" id="admin-palette" aria-label="Command palette" closedby="any" data-dialog-dismissible>
+<dialog class="modal admin-palette" id="admin-palette" aria-label="<?= $v->attr($t('palette.title')) ?>" data-label-this-page="<?= $v->attr($t('palette.this_page')) ?>" data-label-go-to="<?= $v->attr($t('palette.go_to')) ?>" closedby="any" data-dialog-dismissible>
     <div class="admin-palette-search">
         <?= $v->inc('@admin/_icon', ['name' => 'search']) ?>
-        <input class="input" type="text" role="combobox" aria-expanded="true" aria-controls="admin-palette-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Jump to a page or action…" aria-label="Jump to a page or action">
+        <input class="input" type="text" role="combobox" aria-expanded="true" aria-controls="admin-palette-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="<?= $v->attr($t('palette.placeholder')) ?>" aria-label="<?= $v->attr($t('palette.input')) ?>">
         <kbd class="key">Esc</kbd>
     </div>
-    <ul class="admin-palette-list" id="admin-palette-list" role="listbox" aria-label="Results"></ul>
-    <p class="muted admin-palette-empty" hidden>Nothing matches.</p>
+    <ul class="admin-palette-list" id="admin-palette-list" role="listbox" aria-label="<?= $v->attr($t('palette.results')) ?>"></ul>
+    <p class="muted admin-palette-empty" hidden><?= $v->e($t('palette.empty')) ?></p>
     <footer class="cluster muted admin-palette-hint" aria-hidden="true">
-        <span><kbd class="key">↑</kbd> <kbd class="key">↓</kbd> move</span>
-        <span><kbd class="key">↵</kbd> open</span>
-        <span><kbd class="key">Esc</kbd> close</span>
+        <span><kbd class="key">↑</kbd> <kbd class="key">↓</kbd> <?= $v->e($t('palette.move')) ?></span>
+        <span><kbd class="key">↵</kbd> <?= $v->e($t('palette.choose')) ?></span>
+        <span><kbd class="key">Esc</kbd> <?= $v->e($t('palette.close')) ?></span>
     </footer>
 </dialog>
 

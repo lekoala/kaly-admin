@@ -11,13 +11,16 @@ use Admin\Controller\CustomersController;
  * @var Demo\Customers\Customer $customer
  * @var Kaly\Forms\Form $form
  * @var Kaly\Router\UrlView $url
+ * @var Kaly\I18n\LocalizedTranslator $i18n
  */
 $v->layout('@admin/layout', ['shell' => $shell, 'current' => 'customers']);
-$v->title('Edit ' . $customer->name);
+/** @param array<string,mixed> $parameters */
+$t = static fn(string $id, array $parameters = []): string => $i18n->translate($id, $parameters);
+$v->title($t('customers.edit_page', ['%name%' => $customer->name]));
 ?>
 <?= $v->inc('@admin/_page-header', [
-    'title' => 'Edit customer',
-    'description' => 'Customer ' . $customer->id . '. Only the fields in the form are accepted.',
+    'title' => $t('customers.edit_title'),
+    'description' => $t('customers.edit_lede', ['%id%' => $customer->id]),
     'back' => ['label' => $customer->name, 'href' => $url->for([CustomersController::class, 'show'], [$customer->id])],
 ]) ?>
 
@@ -25,4 +28,4 @@ $v->title('Edit ' . $customer->name);
 <?= $form ?>
 </section>
 
-<p class="admin-narrow"><a class="btn neutral ghost" href="<?= $v->url($url->for([CustomersController::class, 'show'], [$customer->id])) ?>">Cancel</a></p>
+<p class="admin-narrow"><a class="btn neutral ghost" href="<?= $v->url($url->for([CustomersController::class, 'show'], [$customer->id])) ?>"><?= $v->e($t('common.cancel')) ?></a></p>

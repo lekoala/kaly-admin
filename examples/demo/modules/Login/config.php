@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Demo\Auth\ResolveUser;
 use Demo\Http\LoginController;
+use Demo\I18n\PreferredLocale;
 use Kaly\Core\Middleware\CsrfMiddleware;
 use Kaly\Core\Module;
 use Kaly\Di\Definitions;
@@ -16,10 +17,11 @@ return static function (Module $module, Definitions $di): void {
     $module
         ->mount('/')
         ->withoutConventionRouting()
-        ->middleware(ResolveUser::class, CsrfMiddleware::class)
+        ->middleware(ResolveUser::class, PreferredLocale::class, CsrfMiddleware::class)
         ->routes(static function (Routes $routes): void {
             $routes->get('/', [LoginController::class, 'form'])->name('form');
             $routes->post('/', [LoginController::class, 'submit'])->name('submit');
             $routes->post('/logout', [LoginController::class, 'logout'])->name('logout');
+            $routes->post('/language', [LoginController::class, 'language'])->name('language');
         });
 };

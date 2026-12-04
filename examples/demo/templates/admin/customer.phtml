@@ -12,42 +12,45 @@ use Admin\Controller\CustomersController;
  * @var list<array{type:string,message:string}> $messages
  * @var Kaly\Router\UrlView $url
  * @var Kaly\Auth\AuthView $auth
+ * @var Kaly\I18n\LocalizedTranslator $i18n
  */
 $v->layout('@admin/layout', [
     'shell' => $shell,
     'current' => 'customers',
     'messages' => $messages,
 ]);
+/** @param array<string,mixed> $parameters */
+$t = static fn(string $id, array $parameters = []): string => $i18n->translate($id, $parameters);
 $v->title($customer->name);
 $canUpdate = $auth->allows(Demo\Auth\Permission::CustomersUpdate);
 ?>
 <?php $v->start('actions') ?>
 <?php if ($canUpdate): ?>
 <?php if ($customer->status !== 'archived'): ?>
-    <a class="btn danger outline" href="<?= $v->url($url->for([CustomersController::class, 'archive'], [$customer->id])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'archive']) ?>Archive</a>
+    <a class="btn danger outline" href="<?= $v->url($url->for([CustomersController::class, 'archive'], [$customer->id])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'archive']) ?><?= $v->e($t('customers.archive')) ?></a>
 <?php endif ?>
-    <a class="btn primary" href="<?= $v->url($url->for([CustomersController::class, 'edit'], [$customer->id])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'pencil']) ?>Edit</a>
+    <a class="btn primary" href="<?= $v->url($url->for([CustomersController::class, 'edit'], [$customer->id])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'pencil']) ?><?= $v->e($t('common.edit')) ?></a>
 <?php endif ?>
 <?php $v->end() ?>
 <?= $v->inc('@admin/_page-header', [
     'title' => $customer->name,
-    'description' => 'Customer ' . $customer->id,
-    'back' => ['label' => 'Customers', 'href' => $url->for([CustomersController::class, 'index'])],
+    'description' => $t('customers.subtitle', ['%id%' => $customer->id]),
+    'back' => ['label' => $t('customers.title'), 'href' => $url->for([CustomersController::class, 'index'])],
     'actions' => $v->block('actions'),
 ]) ?>
 
 <section class="card stack admin-narrow">
     <dl class="data-list">
-        <dt>Name</dt>
+        <dt><?= $v->e($t('common.name')) ?></dt>
         <dd><?= $v->e($customer->name) ?></dd>
-        <dt>Email</dt>
+        <dt><?= $v->e($t('common.email')) ?></dt>
         <dd><?= $v->e($customer->email) ?></dd>
-        <dt>Status</dt>
-        <dd><span class="badge" data-value="<?= $v->attr($customer->status) ?>"><?= $v->e($customer->status) ?></span></dd>
-        <dt>Updated</dt>
+        <dt><?= $v->e($t('common.status')) ?></dt>
+        <dd><span class="badge" data-value="<?= $v->attr($customer->status) ?>"><?= $v->e($t('status.' . $customer->status)) ?></span></dd>
+        <dt><?= $v->e($t('common.updated')) ?></dt>
         <dd><?= $v->inc('@admin/_time', ['value' => $customer->updatedAt]) ?></dd>
 <?php if ($customer->archivedAt !== null): ?>
-        <dt>Archived</dt>
+        <dt><?= $v->e($t('customers.archived_at')) ?></dt>
         <dd><?= $v->inc('@admin/_time', ['value' => $customer->archivedAt]) ?></dd>
 <?php endif ?>
     </dl>

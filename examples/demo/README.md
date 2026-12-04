@@ -23,6 +23,15 @@ The first boot seeds `temp/demo.sqlite`. Delete that file to start over.
 
 Alice's display name contains markup on purpose: it must always appear escaped.
 
+## Languages
+
+The demo runs in English and French. The browser's language decides by default;
+the buttons under the sign-in form store a choice for the session. Catalogs are
+in `lang/` (`messages`, plus French text for Kaly's `validation` and `input`
+violations), and typed keys for navigation and flash messages in `src/I18n/`.
+Status badges in the lists keep their raw values: data-grid cannot label them
+yet.
+
 ## What each section shows
 
 | Section | Pattern |
@@ -45,6 +54,8 @@ src/                                application code: auth, repositories, inputs
 templates/admin/                    admin pages (records, forms, confirmations, dashboard)
 assets/demo.css                     sign-in page styles
 bin/publish-assets.php              production asset publication recipe
+lang/                               en/fr catalogs of the demo
+src/I18n/                           typed translation keys, stored language choice
 ```
 
 ## Walkthrough
@@ -57,6 +68,7 @@ bin/publish-assets.php              production asset publication recipe
 4. Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd>, type `new` on the products
    page and create a product. Try a duplicate SKU.
 5. Open Invoices and Tasks, then retry a failed task.
-6. Switch the theme from the account menu.
+6. Switch the theme from the account menu. Sign out, choose Français and sign
+   in again: navigation, lists, forms, errors and messages follow.
 7. Sign in as `rita` and `bob`. Actions disappear, another tenant's ids return
    404, and direct POSTs are refused.

@@ -23,15 +23,23 @@ use Admin\Controller\TasksController;
  * @var list<array{kind:string,id:string,name:string,status:string,updatedAt:string}> $activity
  * @var bool $canCreateProduct
  * @var Kaly\Router\UrlView $url
+ * @var Kaly\I18n\LocalizedTranslator $i18n
  */
 $v->layout('@admin/layout', ['shell' => $shell, 'current' => 'dashboard']);
-$v->title('Dashboard');
+/** @param array<string,mixed> $parameters */
+$t = static fn(string $id, array $parameters = []): string => $i18n->translate($id, $parameters);
+// Counts are formatted in the reader's locale before they enter a sentence.
+$n = static fn(int|float $value): string => (string) $v->number($value);
+// Kaly's native translator has no plural rules: pick `_one`/`_other` here
+// (Symfony Translation with ICU would carry the rule in the catalog).
+$plural = static fn(string $id, int $count): string => $t($id . ($count === 1 ? '_one' : '_other'), ['%count%' => $n($count)]);
+$v->title($t('dashboard.title'));
 
 $hour = (int) date('G');
 $greeting = match (true) {
-    $hour < 12 => 'Good morning',
-    $hour < 18 => 'Good afternoon',
-    default => 'Good evening',
+    $hour < 12 => 'dashboard.morning',
+    $hour < 18 => 'dashboard.afternoon',
+    default => 'dashboard.evening',
 };
 $firstName = preg_split('/\s+/', trim($user->name))[0] ?? '';
 $activeCustomers = $customers['active'] ?? 0;
@@ -41,81 +49,81 @@ $inactiveProducts = $products['inactive'] ?? 0;
 $failedTasks = $tasks['failed'] ?? 0;
 $queuedTasks = $tasks['queued'] ?? 0;
 $kinds = [
-    'customer' => ['label' => 'Customer', 'icon' => 'users'],
-    'product' => ['label' => 'Product', 'icon' => 'package'],
-    'task' => ['label' => 'Task', 'icon' => 'list-check'],
+    'customer' => ['label' => $t('dashboard.kind_customer'), 'icon' => 'users'],
+    'product' => ['label' => $t('dashboard.kind_product'), 'icon' => 'package'],
+    'task' => ['label' => $t('dashboard.kind_task'), 'icon' => 'list-check'],
 ];
 $attention = ($invoices['overdue'] ?? 0) + $failedTasks;
 
 $v->start('actions');
 ?>
-    <a class="btn neutral outline" href="<?= $v->url($url->for([CustomersController::class, 'index'])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'users']) ?>Customers</a>
+    <a class="btn neutral outline" href="<?= $v->url($url->for([CustomersController::class, 'index'])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'users']) ?><?= $v->e($t('customers.title')) ?></a>
 <?php if ($canCreateProduct): ?>
-    <a class="btn primary" href="<?= $v->url($url->for([ProductController::class, 'create'])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'plus']) ?>New product</a>
+    <a class="btn primary" href="<?= $v->url($url->for([ProductController::class, 'create'])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'plus']) ?><?= $v->e($t('dashboard.new_product')) ?></a>
 <?php endif ?>
 <?php $v->end() ?>
 <?= $v->inc('@admin/_page-header', [
-    'title' => $greeting . ', ' . $firstName . '.',
-    'description' => 'Tenant ' . strtoupper($user->tenant) . ' at a glance. Every figure is scoped to your workspace and links to its list.',
+    'title' => $t($greeting, ['%name%' => $firstName]),
+    'description' => $t('dashboard.lede', ['%tenant%' => strtoupper($user->tenant)]),
     'actions' => $v->block('actions'),
 ]) ?>
 
-<section class="grid admin-stats" aria-label="Key figures">
+<section class="grid admin-stats" aria-label="<?= $v->attr($t('dashboard.key_figures')) ?>">
     <a class="card admin-stat" href="<?= $v->url($url->for([CustomersController::class, 'index'])) ?>">
-        <span class="admin-stat-label"><?= $v->inc('@admin/_icon', ['name' => 'users']) ?>Active customers</span>
+        <span class="admin-stat-label"><?= $v->inc('@admin/_icon', ['name' => 'users']) ?><?= $v->e($t('dashboard.active_customers')) ?></span>
         <data class="admin-stat-value" value="<?= $v->attr($activeCustomers) ?>"><?= $v->number($activeCustomers) ?></data>
-        <span class="badge neutral"><?= $v->number($allCustomers) ?> in total</span>
+        <span class="badge neutral"><?= $v->e($t('dashboard.in_total', ['%count%' => $n($allCustomers)])) ?></span>
     </a>
     <a class="card admin-stat" href="<?= $v->url($url->for([ProductsController::class, 'index'])) ?>">
-        <span class="admin-stat-label"><?= $v->inc('@admin/_icon', ['name' => 'package']) ?>Products on sale</span>
+        <span class="admin-stat-label"><?= $v->inc('@admin/_icon', ['name' => 'package']) ?><?= $v->e($t('dashboard.products_on_sale')) ?></span>
         <data class="admin-stat-value" value="<?= $v->attr($activeProducts) ?>"><?= $v->number($activeProducts) ?></data>
-        <span class="badge <?= $inactiveProducts > 0 ? 'warning' : 'neutral' ?>"><?= $v->number($inactiveProducts) ?> inactive</span>
+        <span class="badge <?= $inactiveProducts > 0 ? 'warning' : 'neutral' ?>"><?= $v->e($plural('dashboard.inactive', $inactiveProducts)) ?></span>
     </a>
     <a class="card admin-stat" href="<?= $v->url($url->for([InvoicesController::class, 'index'])) ?>">
-        <span class="admin-stat-label"><?= $v->inc('@admin/_icon', ['name' => 'file-invoice']) ?>Outstanding</span>
+        <span class="admin-stat-label"><?= $v->inc('@admin/_icon', ['name' => 'file-invoice']) ?><?= $v->e($t('dashboard.outstanding')) ?></span>
 <?php if ($invoices === null): ?>
         <span class="admin-stat-value">—</span>
-        <span class="badge warning">Source unavailable</span>
+        <span class="badge warning"><?= $v->e($t('dashboard.source_unavailable')) ?></span>
 <?php else: ?>
         <data class="admin-stat-value" value="<?= $v->attr($invoices['outstandingCents'] / 100) ?>"><?= $v->money($invoices['outstandingCents'] / 100, 'EUR') ?></data>
-        <span class="badge <?= $invoices['overdue'] > 0 ? 'danger' : 'success' ?>"><?= $v->number($invoices['overdue']) ?> overdue · <?= $v->number($invoices['open']) ?> open</span>
+        <span class="badge <?= $invoices['overdue'] > 0 ? 'danger' : 'success' ?>"><?= $v->e($t('dashboard.overdue_open', ['%overdue%' => $n($invoices['overdue']), '%open%' => $n($invoices['open'])])) ?></span>
 <?php endif ?>
     </a>
     <a class="card admin-stat" href="<?= $v->url($url->for([TasksController::class, 'index'])) ?>">
-        <span class="admin-stat-label"><?= $v->inc('@admin/_icon', ['name' => 'activity']) ?>Failed tasks</span>
+        <span class="admin-stat-label"><?= $v->inc('@admin/_icon', ['name' => 'activity']) ?><?= $v->e($t('dashboard.failed_tasks')) ?></span>
         <data class="admin-stat-value" value="<?= $v->attr($failedTasks) ?>"><?= $v->number($failedTasks) ?></data>
-        <span class="badge <?= $failedTasks > 0 ? 'danger' : 'success' ?>"><?= $failedTasks > 0 ? 'Needs a retry' : 'All clear' ?> · <?= $v->number($queuedTasks) ?> queued</span>
+        <span class="badge <?= $failedTasks > 0 ? 'danger' : 'success' ?>"><?= $v->e($t($failedTasks > 0 ? 'dashboard.needs_retry' : 'dashboard.all_clear')) ?> · <?= $v->e($t('dashboard.queued', ['%count%' => $n($queuedTasks)])) ?></span>
     </a>
 </section>
 
 <div class="grid" style="--grid-min: 22rem">
     <section class="card stack" aria-labelledby="attention-title">
         <header class="cluster" style="--cluster-justify: space-between">
-            <h2 id="attention-title">Needs attention</h2>
+            <h2 id="attention-title"><?= $v->e($t('dashboard.attention')) ?></h2>
             <span class="badge <?= $attention > 0 ? 'danger' : 'success' ?>"><?= $v->number($attention) ?></span>
         </header>
 <?php if ($attention === 0): ?>
-        <p class="muted"><?= $v->inc('@admin/_icon', ['name' => 'circle-check']) ?> Nothing is waiting on you.</p>
+        <p class="muted"><?= $v->inc('@admin/_icon', ['name' => 'circle-check']) ?> <?= $v->e($t('dashboard.nothing_waiting')) ?></p>
 <?php else: ?>
         <ul class="list">
 <?php if (($invoices['overdue'] ?? 0) > 0): ?>
             <li class="list-item">
                 <span class="badge danger" aria-hidden="true"><?= $v->inc('@admin/_icon', ['name' => 'file-invoice']) ?></span>
                 <span class="list-item-content">
-                    <strong class="list-item-title"><?= $v->number($invoices['overdue'] ?? 0) ?> overdue invoice<?= ($invoices['overdue'] ?? 0) > 1 ? 's' : '' ?></strong>
-                    <span class="list-item-text">Follow up before the next billing run.</span>
+                    <strong class="list-item-title"><?= $v->e($plural('dashboard.overdue_invoices', $invoices['overdue'] ?? 0)) ?></strong>
+                    <span class="list-item-text"><?= $v->e($t('dashboard.overdue_hint')) ?></span>
                 </span>
-                <a class="btn neutral outline sm" href="<?= $v->url($url->for([InvoicesController::class, 'index'])) ?>">Review</a>
+                <a class="btn neutral outline sm" href="<?= $v->url($url->for([InvoicesController::class, 'index'])) ?>"><?= $v->e($t('dashboard.review')) ?></a>
             </li>
 <?php endif ?>
 <?php if ($failedTasks > 0): ?>
             <li class="list-item">
                 <span class="badge danger" aria-hidden="true"><?= $v->inc('@admin/_icon', ['name' => 'alert-triangle']) ?></span>
                 <span class="list-item-content">
-                    <strong class="list-item-title"><?= $v->number($failedTasks) ?> failed task<?= $failedTasks > 1 ? 's' : '' ?></strong>
-                    <span class="list-item-text">Background jobs stopped after their last attempt.</span>
+                    <strong class="list-item-title"><?= $v->e($plural('dashboard.failed_tasks', $failedTasks)) ?></strong>
+                    <span class="list-item-text"><?= $v->e($t('dashboard.failed_hint')) ?></span>
                 </span>
-                <a class="btn neutral outline sm" href="<?= $v->url($url->for([TasksController::class, 'index'])) ?>">Retry</a>
+                <a class="btn neutral outline sm" href="<?= $v->url($url->for([TasksController::class, 'index'])) ?>"><?= $v->e($t('dashboard.retry')) ?></a>
             </li>
 <?php endif ?>
         </ul>
@@ -123,9 +131,9 @@ $v->start('actions');
     </section>
 
     <section class="card stack" aria-labelledby="activity-title">
-        <h2 id="activity-title">Recent changes</h2>
+        <h2 id="activity-title"><?= $v->e($t('dashboard.recent')) ?></h2>
 <?php if ($activity === []): ?>
-        <p class="muted">No changes yet.</p>
+        <p class="muted"><?= $v->e($t('dashboard.no_changes')) ?></p>
 <?php else: ?>
         <ol class="timeline">
 <?php foreach ($activity as $event): ?>
@@ -142,7 +150,7 @@ $href = match ($event['kind']) {
                 <span class="cluster" style="--gap: var(--space-20)">
                     <span class="muted"><?= $v->e($kind['label']) ?></span>
                     <a href="<?= $v->url($href) ?>"><?= $v->e($event['name']) ?></a>
-                    <span class="badge" data-value="<?= $v->attr($event['status']) ?>"><?= $v->e($event['status']) ?></span>
+                    <span class="badge" data-value="<?= $v->attr($event['status']) ?>"><?= $v->e($t('status.' . $event['status'])) ?></span>
                 </span>
             </li>
 <?php endforeach ?>

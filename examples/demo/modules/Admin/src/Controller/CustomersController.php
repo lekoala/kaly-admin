@@ -12,6 +12,7 @@ use Demo\Customers\CustomerInput;
 use Demo\Customers\CustomerRepository;
 use Demo\Forms\FormErrors;
 use Demo\Http\ConflictException;
+use Demo\I18n\Feedback;
 use Kaly\Admin\List\ListAction;
 use Kaly\Admin\List\ListColumn;
 use Kaly\Admin\List\ListDefinition;
@@ -30,6 +31,8 @@ use Kaly\Http\Exception\RedirectException;
 use Kaly\Http\Input\InputMapperInterface;
 use Kaly\Http\Input\InputResult;
 use Kaly\Http\JsonResult;
+use Kaly\I18n\LocalizedTranslator;
+use Kaly\I18n\TranslatorInterface;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -50,6 +53,7 @@ final class CustomersController extends AbstractController
         private readonly FormErrors $formErrors,
         private readonly Csrf $csrf,
         private readonly Flash $flash,
+        private readonly TranslatorInterface $translator,
     ) {
         parent::__construct($request);
     }
@@ -87,7 +91,7 @@ final class CustomersController extends AbstractController
         return View::of('admin/customer-edit', [
             'shell' => $this->shell,
             'customer' => $customer,
-            'form' => $this->form->create($this->editUrl($id), $this->csrfToken(), $customer),
+            'form' => $this->form->create($this->i18n(), $this->editUrl($id), $this->csrfToken(), $customer),
         ]);
     }
 
@@ -109,7 +113,7 @@ final class CustomersController extends AbstractController
                 [
                     'shell' => $this->shell,
                     'customer' => $customer,
-                    'form' => $this->form->create($this->editUrl($id), $token, $customer, $state),
+                    'form' => $this->form->create($this->i18n(), $this->editUrl($id), $token, $customer, $state),
                 ],
                 422,
             );
@@ -121,7 +125,7 @@ final class CustomersController extends AbstractController
             throw new NotFoundException();
         }
 
-        $this->flash->add($this->ctx()->session(), Message::success('Customer saved.'));
+        $this->flash->add($this->ctx()->session(), Message::success(Feedback::CustomerSaved));
         throw new RedirectException(
             $this->ctx()->urlFor([self::class, 'show'], [$id]),
             RedirectException::OTHER_REDIRECT,
@@ -145,13 +149,13 @@ final class CustomersController extends AbstractController
         $customer = $this->find($id);
 
         if ($customer->status === 'archived') {
-            throw new ConflictException('This customer is already archived.');
+            throw new ConflictException($this->i18n()->translate('customers.already_archived'));
         }
         if (!$this->customers->archive($id, $this->tenant())) {
-            throw new ConflictException('This customer could not be archived.');
+            throw new ConflictException($this->i18n()->translate('customers.archive_failed'));
         }
 
-        $this->flash->add($this->ctx()->session(), Message::success('Customer archived.'));
+        $this->flash->add($this->ctx()->session(), Message::success(Feedback::CustomerArchived));
         throw new RedirectException(
             $this->ctx()->urlFor([self::class, 'show'], [$id]),
             RedirectException::OTHER_REDIRECT,
@@ -160,28 +164,35 @@ final class CustomersController extends AbstractController
 
     private function definition(): ListDefinition
     {
+        $t = $this->i18n();
+
         return new ListDefinition(
             nav: 'customers',
-            title: 'Customers',
-            description: 'Tenant-scoped customer list. The same query feeds the HTML state and the JSON endpoint.',
+            title: $t->translate('customers.title'),
+            description: $t->translate('customers.lede'),
             endpoint: [self::class, 'data'],
             columns: [
-                new ListColumn('id', 'ID'),
-                new ListColumn('name', 'Name'),
-                new ListColumn('email', 'Email'),
-                new ListColumn('status', 'Status', filter: 'select', cellTemplate: '@admin/_list-status'),
-                new ListColumn('updatedAt', 'Updated', format: 'datetime'),
+                new ListColumn('id', $t->translate('common.id')),
+                new ListColumn('name', $t->translate('common.name')),
+                new ListColumn('email', $t->translate('common.email')),
+                new ListColumn(
+                    'status',
+                    $t->translate('common.status'),
+                    filter: 'select',
+                    cellTemplate: '@admin/_list-status',
+                ),
+                new ListColumn('updatedAt', $t->translate('common.updated'), format: 'datetime'),
             ],
             filterOptions: [
                 'status' => [
-                    ['value' => 'active', 'text' => 'Active'],
-                    ['value' => 'archived', 'text' => 'Archived'],
+                    ['value' => 'active', 'text' => $t->translate('status.active')],
+                    ['value' => 'archived', 'text' => $t->translate('status.archived')],
                 ],
             ],
             rowActions: [
                 new ListAction(
                     name: 'view',
-                    label: 'View',
+                    label: $t->translate('common.view'),
                     href: fn(array $row): string => $this->ctx()->urlFor([
                         self::class,
                         'show',
@@ -191,7 +202,7 @@ final class CustomersController extends AbstractController
                     default: true,
                 ),
             ],
-            emptyText: 'No customers match this query.',
+            emptyText: $t->translate('customers.empty'),
         );
     }
 
@@ -274,5 +285,10 @@ final class CustomersController extends AbstractController
             'email' => $submitted('email', $customer->email),
             'status' => $submitted('status', $customer->status),
         ];
+    }
+
+    private function i18n(): LocalizedTranslator
+    {
+        return new LocalizedTranslator($this->translator, $this->ctx()->locale());
     }
 }

@@ -355,7 +355,50 @@ security: direct requests are always checked. Keep capabilities separate where
 workflows differ. In the demo, creating, editing and deactivating products are
 three permissions.
 
-## 8. Override a package template
+## 8. Languages
+
+The package's own text (shell, palette, list, data-grid labels) is in an
+`admin` catalog domain, in English and French. `Admin::mount()` adds it to
+Kaly's native `Translator`; with another engine, load `Admin::langDir()`
+yourself. Everything else follows the request locale that Kaly resolves:
+
+1. declare the languages, default first: `$app->locales(['en', 'fr'])`
+   (or `APP_LOCALES`). Kaly negotiates `Accept-Language` among them; a
+   middleware may impose a stored choice with `$ctx->useLocale()`;
+2. register your catalogs on the translator, after the package path:
+
+   ```php
+   $di->callback(TranslatorInterface::class, static function (TranslatorInterface $t): void {
+       if ($t instanceof Translator) {
+           $t->addPath(__DIR__ . '/lang'); // messages.fr.php, validation.fr.php, input.fr.php…
+       }
+   });
+   ```
+
+3. let server-side numbers, money and dates follow the locale:
+
+   ```php
+   $di->parameter(KalyTplRenderer::class, 'formatterFor', static fn(): Closure =>
+       static fn(string $locale): DefaultValueFormatter => new DefaultValueFormatter($locale));
+   ```
+
+Where each kind of text is translated:
+
+| Text | How |
+| --- | --- |
+| Navigation (configured at boot) | A `TranslationKey` enum as `NavItem` label or group |
+| Lists, row actions, filter options, forms | Translate in the controller with `new LocalizedTranslator($translator, $this->ctx()->locale())`; the package receives display text |
+| Flash messages | `Message::success(YourKey::Saved)`: the key travels through the session and is translated on the page that shows it |
+| Validation errors | Kaly's violations carry ids in the `validation` and `input` domains; provide `validation.fr.php` / `input.fr.php` |
+| Templates | `$i18n->translate('…')` |
+
+Kaly's native translator has no plural rules: choose a `_one`/`_other` key in
+the template, or use Symfony Translation with ICU. data-grid shows a status
+cell's raw value, so localized enumeration labels in remote lists are not
+possible yet. To add a language to the package, add `admin.<locale>.php` with
+every key of `admin.en.php` to one of your catalog paths.
+
+## 9. Override a package template
 
 To change one package template, prepend a directory that contains only that
 file:
@@ -367,7 +410,7 @@ $app->container()->get(ViewEngine::class)->prependPath('admin', __DIR__ . '/temp
 Every other template is still served by the package. To use an override for one
 list only, set `ListDefinition::$template`.
 
-## 9. Test
+## 10. Test
 
 Drive real HTTP: the list page, its JSON endpoint, direct forbidden requests,
 requests for another tenant's ids, and mutations without a CSRF token. The demo

@@ -57,6 +57,7 @@ src/
     ListDefinition.php  one standard list: nav key, endpoint, columns, filters, actions
     ListResponder.php   HTML / JSON / local boundary
 templates/              layout, list, _page-header, _icon, _time, _nav, _list-status
+lang/                   admin.en.php, admin.fr.php: the package's own interface text
 assets/                 admin.css, admin.js, vendored Actual CSS, data-grid, icon sprite
 ```
 

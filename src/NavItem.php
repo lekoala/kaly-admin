@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaly\Admin;
 
 use BackedEnum;
+use Kaly\I18n\TranslationKey;
 
 /**
  * One explicit navigation entry: a stable section key and a Kaly destination.
@@ -28,11 +29,11 @@ final readonly class NavItem
      */
     public function __construct(
         public string $key,
-        public string $label,
+        public string|TranslationKey $label,
         public string|array $route,
         public array $params = [],
         public ?string $icon = null,
         public string|BackedEnum|null $permission = null,
-        public ?string $group = null,
+        public string|TranslationKey|null $group = null,
     ) {}
 }

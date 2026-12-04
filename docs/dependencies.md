@@ -50,6 +50,14 @@ and run the browser harness.
   resolve a message with `$i18n->resolve($message)`.
 - `RedirectException` defaults to 307. Use `OTHER_REDIRECT` (303), or
   `redirectToRoute()`, which defaults to 303.
+- i18n: `App::locales()` feeds the router and `LocaleResolver` (route locale,
+  then `$ctx->useLocale()`, then `Accept-Language`, then the default).
+  `TranslatorInterface` is bound to the native `Translator` (PHP catalogs
+  `{domain}.{locale}.php`, later paths win key by key, no plurals, no file
+  cache). Each render gets `$i18n`, a `LocalizedTranslator`;
+  `resolve()` translates only a `TranslationKey`/`Translatable`, never a plain
+  string. `KalyTplRenderer`'s `formatterFor` gives each render a
+  locale-specific value formatter.
 - Template variables `url`, `asset`, `auth`, `csrf`, `csp`, `i18n` are reserved.
   `$csp->nonce()` signs the shell's inline theme script.
 
@@ -98,6 +106,11 @@ and run the browser harness.
   `<script type="application/json" data-state>` with `initialQuery` and
   `initialResult` is used once, for the first load. Encode it with
   `JSON_HEX_TAG`.
+- **Labels.** A direct child `<script type="application/json" data-labels>`
+  overrides the interface text for one grid (unknown keys are ignored).
+  Dates and numbers use the nearest `lang` attribute. A cell template binds
+  only the raw value (`data-dg-text="value"`), so enumeration values cannot be
+  given localized labels.
 - **Safety.** Cells are rendered as text unless HTML is opted into, and
   `javascript:`/`data:` action URLs are neutralized.
 

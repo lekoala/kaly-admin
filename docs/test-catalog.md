@@ -369,3 +369,19 @@ No mandatory Node build, unpublished credential or hidden service is required.
 An application can prepend one `@admin` template path after Kaly boots and
 override a package template without replacing the namespace or copying
 unrelated templates.
+
+### U06.locale — The interface follows the request language
+
+With a French request, the shell (`lang`, package text, data-grid labels),
+navigation, list labels, row actions in JSON, validation errors and flash
+messages render in French. English stays the default without a preference.
+
+### U06.choice — A chosen language persists for the session
+
+The demo's language choice is a CSRF-protected POST. It survives sign-in and
+wins over the browser preference; an unsupported value changes nothing.
+
+### U06.catalogs — Catalogs are complete in every locale
+
+Every locale of the package and demo catalogs has the same keys as English, and
+every typed key the demo uses exists in each of them.

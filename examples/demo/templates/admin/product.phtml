@@ -13,45 +13,48 @@ use Admin\Controller\ProductsController;
  * @var list<array{type:string,message:string}> $messages
  * @var Kaly\Router\UrlView $url
  * @var Kaly\Auth\AuthView $auth
+ * @var Kaly\I18n\LocalizedTranslator $i18n
  */
 $v->layout('@admin/layout', [
     'shell' => $shell,
     'current' => 'products',
     'messages' => $messages,
 ]);
+/** @param array<string,mixed> $parameters */
+$t = static fn(string $id, array $parameters = []): string => $i18n->translate($id, $parameters);
 $v->title($product->name);
 $canEdit = $auth->allows(Demo\Auth\Permission::ProductsUpdate);
 $canDeactivate = $auth->allows(Demo\Auth\Permission::ProductsDeactivate);
 ?>
 <?php $v->start('actions') ?>
 <?php if ($canDeactivate && $product->status !== 'inactive'): ?>
-    <a class="btn danger outline" href="<?= $v->url($url->for([ProductController::class, 'deactivate'], [$product->id])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'archive']) ?>Deactivate</a>
+    <a class="btn danger outline" href="<?= $v->url($url->for([ProductController::class, 'deactivate'], [$product->id])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'archive']) ?><?= $v->e($t('products.deactivate')) ?></a>
 <?php endif ?>
 <?php if ($canEdit): ?>
-    <a class="btn primary" href="<?= $v->url($url->for([ProductController::class, 'edit'], [$product->id])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'pencil']) ?>Edit</a>
+    <a class="btn primary" href="<?= $v->url($url->for([ProductController::class, 'edit'], [$product->id])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'pencil']) ?><?= $v->e($t('common.edit')) ?></a>
 <?php endif ?>
 <?php $v->end() ?>
 <?= $v->inc('@admin/_page-header', [
     'title' => $product->name,
-    'description' => 'Product ' . $product->id . ' · ' . $product->sku,
-    'back' => ['label' => 'Products', 'href' => $url->for([ProductsController::class, 'index'])],
+    'description' => $t('products.subtitle', ['%id%' => $product->id, '%sku%' => $product->sku]),
+    'back' => ['label' => $t('products.title'), 'href' => $url->for([ProductsController::class, 'index'])],
     'actions' => $v->block('actions'),
 ]) ?>
 
 <section class="card stack admin-narrow">
     <dl class="data-list">
-        <dt>SKU</dt>
+        <dt><?= $v->e($t('products.sku')) ?></dt>
         <dd><?= $v->e($product->sku) ?></dd>
-        <dt>Name</dt>
+        <dt><?= $v->e($t('common.name')) ?></dt>
         <dd><?= $v->e($product->name) ?></dd>
-        <dt>Price</dt>
+        <dt><?= $v->e($t('products.price')) ?></dt>
         <dd><?= $v->money($product->priceCents / 100, 'EUR') ?></dd>
-        <dt>Status</dt>
-        <dd><span class="badge" data-value="<?= $v->attr($product->status) ?>"><?= $v->e($product->status) ?></span></dd>
-        <dt>Updated</dt>
+        <dt><?= $v->e($t('common.status')) ?></dt>
+        <dd><span class="badge" data-value="<?= $v->attr($product->status) ?>"><?= $v->e($t('status.' . $product->status)) ?></span></dd>
+        <dt><?= $v->e($t('common.updated')) ?></dt>
         <dd><?= $v->inc('@admin/_time', ['value' => $product->updatedAt]) ?></dd>
 <?php if ($product->deactivatedAt !== null): ?>
-        <dt>Deactivated</dt>
+        <dt><?= $v->e($t('products.deactivated_at')) ?></dt>
         <dd><?= $v->inc('@admin/_time', ['value' => $product->deactivatedAt]) ?></dd>
 <?php endif ?>
     </dl>

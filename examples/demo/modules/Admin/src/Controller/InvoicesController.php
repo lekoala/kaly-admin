@@ -14,6 +14,8 @@ use Kaly\Admin\List\ListResponder;
 use Kaly\Core\AbstractController;
 use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\JsonResult;
+use Kaly\I18n\LocalizedTranslator;
+use Kaly\I18n\TranslatorInterface;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -23,12 +25,11 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 final class InvoicesController extends AbstractController
 {
-    private const string UNAVAILABLE = 'The invoice source is temporarily unavailable.';
-
     public function __construct(
         ServerRequestInterface $request,
         private readonly FakeInvoiceSource $invoices,
         private readonly ListResponder $lists,
+        private readonly TranslatorInterface $translator,
     ) {
         parent::__construct($request);
     }
@@ -43,7 +44,15 @@ final class InvoicesController extends AbstractController
         try {
             $page = $this->invoices->list($this->tenant(), $query);
         } catch (InvoiceSourceException) {
-            return $this->lists->view($this->ctx(), $definition, $query, null, $meta, self::UNAVAILABLE, status: 502);
+            return $this->lists->view(
+                $this->ctx(),
+                $definition,
+                $query,
+                null,
+                $meta,
+                $this->i18n()->translate('invoices.unavailable'),
+                status: 502,
+            );
         }
 
         return $this->lists->view($this->ctx(), $definition, $query, $page, $meta);
@@ -57,7 +66,7 @@ final class InvoicesController extends AbstractController
         try {
             $page = $this->invoices->list($this->tenant(), $query);
         } catch (InvoiceSourceException) {
-            return JsonResult::of(['error' => self::UNAVAILABLE], 502);
+            return JsonResult::of(['error' => $this->i18n()->translate('invoices.unavailable')], 502);
         }
 
         return $this->lists->data($definition, $page, $this->lists->meta(null, $definition->filterOptions));
@@ -65,26 +74,33 @@ final class InvoicesController extends AbstractController
 
     private function definition(): ListDefinition
     {
+        $t = $this->i18n();
+
         return new ListDefinition(
             nav: 'invoices',
-            title: 'Invoices',
-            description: 'Read-only external-style source. No edit or delete capability is exposed.',
+            title: $t->translate('invoices.title'),
+            description: $t->translate('invoices.lede'),
             endpoint: [InvoicesController::class, 'data'],
             columns: [
-                new ListColumn('reference', 'Reference'),
-                new ListColumn('customer', 'Customer'),
-                new ListColumn('status', 'Status', filter: 'select', cellTemplate: '@admin/_list-status'),
-                new ListColumn('amount', 'Amount', align: 'end'),
-                new ListColumn('issuedAt', 'Issued', format: 'date'),
+                new ListColumn('reference', $t->translate('invoices.reference')),
+                new ListColumn('customer', $t->translate('invoices.customer')),
+                new ListColumn(
+                    'status',
+                    $t->translate('common.status'),
+                    filter: 'select',
+                    cellTemplate: '@admin/_list-status',
+                ),
+                new ListColumn('amount', $t->translate('invoices.amount'), align: 'end'),
+                new ListColumn('issuedAt', $t->translate('invoices.issued'), format: 'date'),
             ],
             filterOptions: [
                 'status' => [
-                    ['value' => 'paid', 'text' => 'Paid'],
-                    ['value' => 'open', 'text' => 'Open'],
-                    ['value' => 'overdue', 'text' => 'Overdue'],
+                    ['value' => 'paid', 'text' => $t->translate('status.paid')],
+                    ['value' => 'open', 'text' => $t->translate('status.open')],
+                    ['value' => 'overdue', 'text' => $t->translate('status.overdue')],
                 ],
             ],
-            emptyText: 'No invoices match this query.',
+            emptyText: $t->translate('invoices.empty'),
         );
     }
 
@@ -101,5 +117,10 @@ final class InvoicesController extends AbstractController
         }
 
         return $principal->tenant;
+    }
+
+    private function i18n(): LocalizedTranslator
+    {
+        return new LocalizedTranslator($this->translator, $this->ctx()->locale());
     }
 }

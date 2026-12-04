@@ -124,13 +124,13 @@
             items.push({ label, href, group, icon, haystack: `${label} ${group}`.toLowerCase() });
         };
         for (const link of document.querySelectorAll(".admin-page-actions a[href]")) {
-            add(link.textContent.trim(), link.href, "This page", link.querySelector("use")?.getAttribute("href"));
+            add(link.textContent.trim(), link.href, palette.dataset.labelThisPage || "This page", link.querySelector("use")?.getAttribute("href"));
         }
         for (const link of document.querySelectorAll(".admin-sidebar .nav-link[href]")) {
             add(
                 link.textContent.trim(),
                 link.href,
-                link.dataset.navGroup || "Go to",
+                link.dataset.navGroup || palette.dataset.labelGoTo || "Go to",
                 link.querySelector("use")?.getAttribute("href"),
             );
         }

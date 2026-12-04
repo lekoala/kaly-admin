@@ -8,6 +8,7 @@ use Demo\Auth\DemoUser;
 use Demo\Auth\Permission;
 use Demo\Forms\FormErrors;
 use Demo\Http\ConflictException;
+use Demo\I18n\Feedback;
 use Demo\Products\DuplicateSkuException;
 use Demo\Products\Product;
 use Demo\Products\ProductForm;
@@ -25,6 +26,8 @@ use Kaly\Http\Exception\NotFoundException;
 use Kaly\Http\Exception\RedirectException;
 use Kaly\Http\Input\InputMapperInterface;
 use Kaly\Http\Input\InputResult;
+use Kaly\I18n\LocalizedTranslator;
+use Kaly\I18n\TranslatorInterface;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -35,8 +38,6 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 final class ProductController extends AbstractController
 {
-    private const string DUPLICATE_SKU = 'This SKU already exists for this tenant.';
-
     public function __construct(
         ServerRequestInterface $request,
         private readonly Shell $shell,
@@ -46,6 +47,7 @@ final class ProductController extends AbstractController
         private readonly FormErrors $formErrors,
         private readonly Csrf $csrf,
         private readonly Flash $flash,
+        private readonly TranslatorInterface $translator,
     ) {
         parent::__construct($request);
     }
@@ -66,7 +68,7 @@ final class ProductController extends AbstractController
         return View::of('admin/product-form', [
             'shell' => $this->shell,
             'product' => null,
-            'form' => $this->form->build($this->createUrl(), $this->csrfToken(), null),
+            'form' => $this->form->build($this->i18n(), $this->createUrl(), $this->csrfToken(), null),
         ]);
     }
 
@@ -87,7 +89,7 @@ final class ProductController extends AbstractController
             return $this->duplicateSku($result, null, $token);
         }
 
-        $this->flash->add($this->ctx()->session(), Message::success('Product created.'));
+        $this->flash->add($this->ctx()->session(), Message::success(Feedback::ProductCreated));
         throw new RedirectException(
             $this->ctx()->urlFor([self::class, 'show'], [$product->id]),
             RedirectException::OTHER_REDIRECT,
@@ -102,7 +104,7 @@ final class ProductController extends AbstractController
         return View::of('admin/product-form', [
             'shell' => $this->shell,
             'product' => $product,
-            'form' => $this->form->build($this->editUrl($id), $this->csrfToken(), $product),
+            'form' => $this->form->build($this->i18n(), $this->editUrl($id), $this->csrfToken(), $product),
         ]);
     }
 
@@ -127,7 +129,7 @@ final class ProductController extends AbstractController
             throw new NotFoundException();
         }
 
-        $this->flash->add($this->ctx()->session(), Message::success('Product saved.'));
+        $this->flash->add($this->ctx()->session(), Message::success(Feedback::ProductSaved));
         throw new RedirectException(
             $this->ctx()->urlFor([self::class, 'show'], [$id]),
             RedirectException::OTHER_REDIRECT,
@@ -151,13 +153,13 @@ final class ProductController extends AbstractController
         $product = $this->find($id);
 
         if ($product->status === 'inactive') {
-            throw new ConflictException('This product is already inactive.');
+            throw new ConflictException($this->i18n()->translate('products.already_inactive'));
         }
         if (!$this->products->deactivate($id, $this->tenant())) {
-            throw new ConflictException('This product could not be deactivated.');
+            throw new ConflictException($this->i18n()->translate('products.deactivate_failed'));
         }
 
-        $this->flash->add($this->ctx()->session(), Message::success('Product deactivated.'));
+        $this->flash->add($this->ctx()->session(), Message::success(Feedback::ProductDeactivated));
         throw new RedirectException(
             $this->ctx()->urlFor([self::class, 'show'], [$id]),
             RedirectException::OTHER_REDIRECT,
@@ -183,7 +185,11 @@ final class ProductController extends AbstractController
     {
         $state = FormState::from(values: [...$this->submittedValues($result, $product), '_csrf' => $token], errors: [
             ...$this->formErrors->fromValidation($result->validation(), $this->ctx()->locale()),
-            new FormError(message: self::DUPLICATE_SKU, field: 'sku', code: 'duplicate_sku'),
+            new FormError(
+                message: $this->i18n()->translate('products.duplicate_sku'),
+                field: 'sku',
+                code: 'duplicate_sku',
+            ),
         ]);
 
         return $this->renderForm($product, $state, 422);
@@ -198,7 +204,7 @@ final class ProductController extends AbstractController
             [
                 'shell' => $this->shell,
                 'product' => $product,
-                'form' => $this->form->build($action, $this->csrfToken(), $product, $state),
+                'form' => $this->form->build($this->i18n(), $action, $this->csrfToken(), $product, $state),
             ],
             $status,
         );
@@ -266,5 +272,10 @@ final class ProductController extends AbstractController
             'name' => $submitted('name', $product?->name ?? ''),
             'priceCents' => $submitted('priceCents', $product?->priceCents ?? 0),
         ];
+    }
+
+    private function i18n(): LocalizedTranslator
+    {
+        return new LocalizedTranslator($this->translator, $this->ctx()->locale());
     }
 }

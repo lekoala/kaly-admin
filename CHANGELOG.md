@@ -27,8 +27,14 @@ First release candidate. Not tagged or published; see the release checklist in
   `ViewEngine::prependPath()`.
 - Shell UX: grouped sidebar, drawer below 64rem, account menu with
   light/dark/system theme, Ctrl/⌘ K command palette, Kaly feedback messages
-  (success in the status bar, others as alerts), dates in the reader's locale and time zone, conventional status
-  colours.
+  (success in the status bar, others as alerts), dates in the reader's locale
+  and time zone, conventional status colours.
+- Languages: the package's own text (shell, palette, list, data-grid labels)
+  comes from an `admin` catalog domain shipped in English and French, which
+  `Admin::mount()` registers with Kaly's translator. `<html lang>` follows the
+  request locale, so data-grid and dates format accordingly. `NavItem` labels
+  and groups accept a `TranslationKey`, resolved per render;
+  `ListDefinition::$emptyText` defaults to the catalog.
 - Assets, with no Node step: Actual CSS and runtime 0.22.0, data-grid 3.12.0,
   a Tabler Icons 3.55.0 outline subset, `admin.css` and `admin.js`.
 

@@ -12,31 +12,34 @@ use Admin\Controller\ProductController;
  * @var list<array{type:string,message:string}> $messages
  * @var Kaly\Router\UrlView $url
  * @var Kaly\Http\Csrf\CsrfView $csrf
+ * @var Kaly\I18n\LocalizedTranslator $i18n
  */
 $v->layout('@admin/layout', [
     'shell' => $shell,
     'current' => 'products',
     'messages' => $messages,
 ]);
-$v->title('Deactivate ' . $product->name);
+/** @param array<string,mixed> $parameters */
+$t = static fn(string $id, array $parameters = []): string => $i18n->translate($id, $parameters);
+$v->title($t('products.deactivate_page', ['%name%' => $product->name]));
 $inactive = $product->status === 'inactive';
 ?>
 <?= $v->inc('@admin/_page-header', [
-    'title' => $inactive ? 'Already inactive' : 'Deactivate product',
+    'title' => $t($inactive ? 'products.already_inactive_title' : 'products.deactivate_title'),
     'description' => $product->name . ' · ' . $product->sku,
     'back' => ['label' => $product->name, 'href' => $url->for([ProductController::class, 'show'], [$product->id])],
 ]) ?>
 
 <section class="card stack admin-narrow">
 <?php if ($inactive): ?>
-    <p class="alert warning">This product is already inactive. Nothing was changed.</p>
-    <p><a class="btn neutral outline" href="<?= $v->url($url->for([ProductController::class, 'show'], [$product->id])) ?>">Back to the product</a></p>
+    <p class="alert warning"><?= $v->e($t('products.already_inactive_notice')) ?></p>
+    <p><a class="btn neutral outline" href="<?= $v->url($url->for([ProductController::class, 'show'], [$product->id])) ?>"><?= $v->e($t('products.back')) ?></a></p>
 <?php else: ?>
-    <p>Deactivating keeps the product and its history; it is not a deletion.</p>
+    <p><?= $v->e($t('products.deactivate_explain')) ?></p>
     <form class="cluster" method="post" action="<?= $v->url($url->for([ProductController::class, 'deactivatePost'], [$product->id])) ?>">
         <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
-        <button class="btn danger" type="submit">Deactivate product</button>
-        <a class="btn neutral ghost" href="<?= $v->url($url->for([ProductController::class, 'show'], [$product->id])) ?>">Cancel</a>
+        <button class="btn danger" type="submit"><?= $v->e($t('products.deactivate_title')) ?></button>
+        <a class="btn neutral ghost" href="<?= $v->url($url->for([ProductController::class, 'show'], [$product->id])) ?>"><?= $v->e($t('common.cancel')) ?></a>
     </form>
 <?php endif ?>
 </section>

@@ -9,6 +9,7 @@ use Kaly\Forms\Fields;
 use Kaly\Forms\Form;
 use Kaly\Forms\FormFactory;
 use Kaly\Forms\FormState;
+use Kaly\I18n\LocalizedTranslator;
 
 /**
  * The settings page uses the same form tooling as any other app page.
@@ -24,6 +25,7 @@ final readonly class SettingsForm
      * @param array<string,string> $values
      */
     public function create(
+        LocalizedTranslator $i18n,
         string $action,
         #[\SensitiveParameter]
         string $csrfToken,
@@ -41,14 +43,25 @@ final readonly class SettingsForm
             name: 'settings',
             action: $action,
             children: [
-                $this->fields->text('siteName', 'Site name', required: true, maxLength: 80),
-                $this->fields->email('supportEmail', 'Support email', required: true, attributes: [
-                    'maxlength' => '190',
-                ]),
-                $this->fields->numeric('itemsPerPage', 'Items per page', required: true, min: 1, max: 100),
+                $this->fields->text('siteName', $i18n->translate('settings.site_name'), required: true, maxLength: 80),
+                $this->fields->email(
+                    'supportEmail',
+                    $i18n->translate('settings.support_email'),
+                    required: true,
+                    attributes: [
+                        'maxlength' => '190',
+                    ],
+                ),
+                $this->fields->numeric(
+                    'itemsPerPage',
+                    $i18n->translate('settings.items_per_page'),
+                    required: true,
+                    min: 1,
+                    max: 100,
+                ),
                 $this->fields->hidden('_csrf'),
             ],
-            actions: [new SubmitAction('save', 'Save settings')],
+            actions: [new SubmitAction('save', $i18n->translate('settings.save'))],
         )->withState($state);
     }
 }

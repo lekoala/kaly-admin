@@ -79,6 +79,10 @@ U04) are covered by the browser harness and the cold-install script.
 - Icons come from the sprite only. Add the Tabler name to
   `tools/icons/icons.txt`, run `tools/icons/build-sprite.php` on an extracted
   `@tabler/icons` package and commit the regenerated `icons.svg`.
+- Package text goes through the `admin` catalog (`$i18n->translate($id, domain:
+  'admin')`), never a literal in a template. Add each key to every
+  `lang/admin.*.php`; U06.catalogs fails otherwise. data-grid's own labels are
+  the `grid.*` keys, passed in a `<script data-labels>` block, not an attribute.
 - Render instants through `@admin/_time` (data-grid `datetime` columns follow
   the same rule). Never print raw ISO strings.
 - Status colours come from the vocabulary in `admin.css`, never from per-page
@@ -106,3 +110,5 @@ Nothing is pushed, tagged or published without the maintainer's approval.
 | Related lists / export | Two real use cases, reusing the list/query boundary |
 | Background actions | A real slow operation, authorized at execution |
 | Public admin API / MCP | Real consumers and a separate threat model |
+| Localized enumeration labels in remote lists | data-grid lets a cell template show a label other than the raw value |
+| A language switch in the account menu | A real application needs it in the shell rather than on its own pages |

@@ -12,37 +12,40 @@ use Admin\Controller\TasksController;
  * @var list<array{type:string,message:string}> $messages
  * @var Kaly\Router\UrlView $url
  * @var Kaly\Http\Csrf\CsrfView $csrf
+ * @var Kaly\I18n\LocalizedTranslator $i18n
  */
 $v->layout('@admin/layout', [
     'shell' => $shell,
     'current' => 'tasks',
     'messages' => $messages,
 ]);
-$v->title('Retry ' . $task->name);
+/** @param array<string,mixed> $parameters */
+$t = static fn(string $id, array $parameters = []): string => $i18n->translate($id, $parameters);
+$v->title($t('tasks.retry_page', ['%name%' => $task->name]));
 ?>
 <?= $v->inc('@admin/_page-header', [
-    'title' => 'Retry task',
+    'title' => $t('tasks.retry_title'),
     'description' => $task->name . ' · ' . $task->id,
-    'back' => ['label' => 'Failed tasks', 'href' => $url->for([TasksController::class, 'index'])],
+    'back' => ['label' => $t('tasks.title'), 'href' => $url->for([TasksController::class, 'index'])],
 ]) ?>
 
 <section class="card stack admin-narrow">
     <dl class="data-list">
-        <dt>Status</dt>
-        <dd><span class="badge" data-value="<?= $v->attr($task->status) ?>"><?= $v->e($task->status) ?></span></dd>
-        <dt>Attempts</dt>
+        <dt><?= $v->e($t('common.status')) ?></dt>
+        <dd><span class="badge" data-value="<?= $v->attr($task->status) ?>"><?= $v->e($t('status.' . $task->status)) ?></span></dd>
+        <dt><?= $v->e($t('tasks.attempts')) ?></dt>
         <dd><?= $v->e($task->attempts) ?></dd>
-        <dt>Last error</dt>
+        <dt><?= $v->e($t('tasks.last_error')) ?></dt>
         <dd><?= $v->e($task->lastError ?? '') ?></dd>
     </dl>
 <?php if ($task->status === 'failed'): ?>
-    <p>This queues the task for another attempt and increments its attempt count.</p>
+    <p><?= $v->e($t('tasks.retry_explain')) ?></p>
     <form class="cluster" method="post" action="<?= $v->url($url->for([TasksController::class, 'retryPost'], [$task->id])) ?>">
         <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
-        <button class="btn primary" type="submit">Retry task</button>
-        <a class="btn neutral ghost" href="<?= $v->url($url->for([TasksController::class, 'index'])) ?>">Cancel</a>
+        <button class="btn primary" type="submit"><?= $v->e($t('tasks.retry_title')) ?></button>
+        <a class="btn neutral ghost" href="<?= $v->url($url->for([TasksController::class, 'index'])) ?>"><?= $v->e($t('common.cancel')) ?></a>
     </form>
 <?php else: ?>
-    <p class="alert warning">Only a failed task can be retried. Nothing was changed.</p>
+    <p class="alert warning"><?= $v->e($t('tasks.only_failed_notice')) ?></p>
 <?php endif ?>
 </section>

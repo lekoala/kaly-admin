@@ -6,6 +6,7 @@ namespace Admin\Controller;
 
 use Demo\Auth\Permission;
 use Demo\Forms\FormErrors;
+use Demo\I18n\Feedback;
 use Demo\Settings\SettingsForm;
 use Demo\Settings\SettingsInput;
 use Demo\Settings\SettingsRepository;
@@ -19,6 +20,8 @@ use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\Exception\RedirectException;
 use Kaly\Http\Input\InputMapperInterface;
 use Kaly\Http\Input\InputResult;
+use Kaly\I18n\LocalizedTranslator;
+use Kaly\I18n\TranslatorInterface;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -37,6 +40,7 @@ final class SettingsController extends AbstractController
         private readonly FormErrors $formErrors,
         private readonly Csrf $csrf,
         private readonly Flash $flash,
+        private readonly TranslatorInterface $translator,
     ) {
         parent::__construct($request);
     }
@@ -70,7 +74,7 @@ final class SettingsController extends AbstractController
         $this->settings->set('supportEmail', $input->supportEmail);
         $this->settings->set('itemsPerPage', (string) $input->itemsPerPage);
 
-        $this->flash->add($this->ctx()->session(), Message::success('Settings saved.'));
+        $this->flash->add($this->ctx()->session(), Message::success(Feedback::SettingsSaved));
         throw new RedirectException($this->ctx()->urlFor([self::class, 'index']), RedirectException::OTHER_REDIRECT);
     }
 
@@ -86,6 +90,7 @@ final class SettingsController extends AbstractController
             [
                 'shell' => $this->shell,
                 'form' => $this->form->create(
+                    $this->i18n(),
                     $this->ctx()->urlFor([self::class, 'indexPost']),
                     $token,
                     $values,
@@ -125,5 +130,10 @@ final class SettingsController extends AbstractController
     private function csrfToken(): string
     {
         return $this->csrf->token($this->ctx()->session());
+    }
+
+    private function i18n(): LocalizedTranslator
+    {
+        return new LocalizedTranslator($this->translator, $this->ctx()->locale());
     }
 }

@@ -10,17 +10,23 @@ escape hatch.
 
 | Symbol | Responsibility |
 | --- | --- |
-| `Kaly\Admin\Admin::mount()` | Install the `@admin` template namespace, shell, guard and identity middleware. It leaves the routing strategy to the application. |
+| `Kaly\Admin\Admin::mount()` | Install the `@admin` template namespace, the `admin` catalogs, shell, guard and identity middleware. It leaves the routing strategy to the application. |
+| `Kaly\Admin\Admin::langDir()` | Directory of the package catalogs (`admin.en.php`, `admin.fr.php`), for applications that use another translation engine. |
 | `Kaly\Admin\AdminGuard` | Deny-by-default permission check on Kaly authentication (a string or backed enum, as Kaly accepts); login is a named route or controller/action destination. |
-| `Kaly\Admin\Shell`, `NavItem` | Explicit navigation with stable section keys, named/controller-action destinations, optional sprite icon, optional sidebar group and optional logout destination. |
+| `Kaly\Admin\Shell`, `NavItem` | Explicit navigation with stable section keys, named/controller-action destinations, optional sprite icon, optional sidebar group and optional logout destination. A nav label or group is a string (literal) or a `TranslationKey`, resolved in the request locale. |
 | `Kaly\Admin\List\ListSpec` | Allowed sort/filter fields, operators, defaults and page bounds. Data semantics only. |
 | `Kaly\Admin\List\ListQuery` | Validated data-grid query shared by HTML and JSON. |
 | `Kaly\Admin\List\ListPage` | Projected rows, scoped total, JSON shape and optional data-grid initial state. |
 | `Kaly\Admin\List\ListSort`, `ListFilter` | One requested sort/filter value. |
 | `Kaly\Admin\List\ListColumn` | One presentation column: field, label, filter mode, optional cell template, optional data-grid `format` (`date`, `datetime`, `number`, `boolean`) and `align`. |
 | `Kaly\Admin\List\ListAction` | One row action: name, label, application-resolved URL, intent, confirm, visibility predicate and optional `default` row-click action. |
-| `Kaly\Admin\List\ListDefinition` | One list page's stable nav key, endpoint destination, columns, filter options, actions and local/remote mode. |
+| `Kaly\Admin\List\ListDefinition` | One list page's stable nav key, endpoint destination, columns, filter options, actions and local/remote mode. Its labels are display text the application has already translated; `emptyText` defaults to the catalog. |
 | `Kaly\Admin\List\ListResponder` | HTML/JSON/data-grid boundary and row-action decoration. |
+
+The `admin` catalog keys (`lang/admin.en.php`) are part of the template
+contract: an application changes a wording or adds a language by registering
+its own `admin.<locale>.php` after the package path (later paths win key by
+key).
 
 Templates exposed as `@admin`:
 

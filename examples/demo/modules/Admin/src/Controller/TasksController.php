@@ -7,6 +7,7 @@ namespace Admin\Controller;
 use Demo\Auth\DemoUser;
 use Demo\Auth\Permission;
 use Demo\Http\ConflictException;
+use Demo\I18n\Feedback;
 use Demo\Tasks\Task;
 use Demo\Tasks\TaskRepository;
 use Kaly\Admin\List\ListAction;
@@ -20,6 +21,8 @@ use Kaly\Core\Feedback\Message;
 use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\Exception\NotFoundException;
 use Kaly\Http\Exception\RedirectException;
+use Kaly\I18n\LocalizedTranslator;
+use Kaly\I18n\TranslatorInterface;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -36,6 +39,7 @@ final class TasksController extends AbstractController
         private readonly TaskRepository $tasks,
         private readonly ListResponder $lists,
         private readonly Flash $flash,
+        private readonly TranslatorInterface $translator,
     ) {
         parent::__construct($request);
     }
@@ -75,23 +79,24 @@ final class TasksController extends AbstractController
         $task = $this->find($id);
 
         if ($task->status !== 'failed') {
-            throw new ConflictException('Only a failed task can be retried.');
+            throw new ConflictException($this->i18n()->translate('tasks.only_failed'));
         }
         if (!$this->tasks->retry($id, $this->tenant())) {
-            throw new ConflictException('This task could not be retried.');
+            throw new ConflictException($this->i18n()->translate('tasks.retry_failed'));
         }
 
-        $this->flash->add($this->ctx()->session(), Message::success('Task queued for retry.'));
+        $this->flash->add($this->ctx()->session(), Message::success(Feedback::TaskQueued));
         throw new RedirectException($this->ctx()->urlFor([self::class, 'index']), RedirectException::OTHER_REDIRECT);
     }
 
     private function definition(): ListDefinition
     {
+        $t = $this->i18n();
         $actions = [];
         if ($this->ctx()->auth()->allows(Permission::TasksRetry)) {
             $actions[] = new ListAction(
                 name: 'retry',
-                label: 'Retry',
+                label: $t->translate('tasks.retry'),
                 href: fn(array $row): string => $this->ctx()->urlFor([self::class, 'retry'], [
                     (string) ($row['id'] ?? ''),
                 ]),
@@ -100,18 +105,18 @@ final class TasksController extends AbstractController
 
         return new ListDefinition(
             nav: 'tasks',
-            title: 'Failed tasks',
-            description: 'Only failed tasks are listed. Retry queues one task; no generic task manager is exposed.',
+            title: $t->translate('tasks.title'),
+            description: $t->translate('tasks.lede'),
             columns: [
-                new ListColumn('name', 'Task'),
-                new ListColumn('attempts', 'Attempts', format: 'number'),
-                new ListColumn('lastError', 'Last error'),
-                new ListColumn('updatedAt', 'Updated', format: 'datetime'),
+                new ListColumn('name', $t->translate('tasks.task')),
+                new ListColumn('attempts', $t->translate('tasks.attempts'), format: 'number'),
+                new ListColumn('lastError', $t->translate('tasks.last_error')),
+                new ListColumn('updatedAt', $t->translate('common.updated'), format: 'datetime'),
             ],
             rowActions: $actions,
             remote: false,
             filterable: false,
-            emptyText: 'No failed tasks.',
+            emptyText: $t->translate('tasks.empty'),
         );
     }
 
@@ -143,5 +148,10 @@ final class TasksController extends AbstractController
         }
 
         return $principal->tenant;
+    }
+
+    private function i18n(): LocalizedTranslator
+    {
+        return new LocalizedTranslator($this->translator, $this->ctx()->locale());
     }
 }

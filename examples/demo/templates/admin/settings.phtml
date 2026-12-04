@@ -8,17 +8,20 @@ declare(strict_types=1);
  * @var Kaly\Admin\Shell $shell
  * @var Kaly\Forms\Form $form
  * @var list<array{type:string,message:string}> $messages
+ * @var Kaly\I18n\LocalizedTranslator $i18n
  */
 $v->layout('@admin/layout', [
     'shell' => $shell,
     'current' => 'settings',
     'messages' => $messages,
 ]);
-$v->title('Settings');
+/** @param array<string,mixed> $parameters */
+$t = static fn(string $id, array $parameters = []): string => $i18n->translate($id, $parameters);
+$v->title($t('settings.title'));
 ?>
 <?= $v->inc('@admin/_page-header', [
-    'title' => 'Settings',
-    'description' => 'A custom page using the shared shell and the same form tooling as the rest of the application.',
+    'title' => $t('settings.title'),
+    'description' => $t('settings.lede'),
 ]) ?>
 
 <section class="card admin-narrow">

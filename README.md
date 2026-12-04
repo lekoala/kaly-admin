@@ -29,6 +29,8 @@ identity, permissions, tenant scope, SQL and business operations.
   icons, localized `<time>` and a reading width for records and forms. All CSS
   derives from Actual tokens, so a brand theme or dark mode needs no template
   change.
+- **Translated.** The shell, palette and lists ship in English and French and
+  follow Kaly's request locale; the demo switches languages end to end.
 - **No new framework.** No Resource class, no reflection-driven CRUD, no
   generated SQL, no admin router. Ordinary admin pages are Kaly controllers on
   convention routing.

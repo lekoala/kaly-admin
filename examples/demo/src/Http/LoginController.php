@@ -6,9 +6,11 @@ namespace Demo\Http;
 
 use Admin\Controller\IndexController;
 use Demo\Auth\DemoUsers;
+use Demo\I18n\PreferredLocale;
 use Kaly\Auth\SessionAuthentication;
 use Kaly\Core\AbstractController;
 use Kaly\Http\Exception\RedirectException;
+use Kaly\I18n\TranslatorInterface;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -21,6 +23,7 @@ final class LoginController extends AbstractController
         ServerRequestInterface $request,
         private readonly DemoUsers $users,
         private readonly SessionAuthentication $sessionAuth,
+        private readonly TranslatorInterface $translator,
     ) {
         parent::__construct($request);
     }
@@ -37,7 +40,14 @@ final class LoginController extends AbstractController
         $user = $this->users->find($id);
 
         if ($user === null) {
-            return View::of('login', ['users' => $this->users->all(), 'error' => 'Unknown demo user.'], status: 422);
+            return View::of(
+                'login',
+                [
+                    'users' => $this->users->all(),
+                    'error' => $this->translator->translate('login.unknown_user', locale: $this->ctx()->locale()),
+                ],
+                status: 422,
+            );
         }
 
         $ctx = $this->ctx();
@@ -47,6 +57,21 @@ final class LoginController extends AbstractController
             $this->ctx()->urlFor([IndexController::class, 'index']),
             RedirectException::OTHER_REDIRECT,
         );
+    }
+
+    /**
+     * Store the interface language for this session. Unknown values are
+     * ignored, so the browser's preference keeps applying.
+     */
+    public function language(): never
+    {
+        $body = $this->request->getParsedBody();
+        $locale = is_array($body) && is_string($body['locale'] ?? null) ? $body['locale'] : '';
+        if (in_array($locale, PreferredLocale::LOCALES, true)) {
+            $this->ctx()->session()->set(PreferredLocale::SESSION_KEY, $locale);
+        }
+
+        $this->redirectToRoute('login:form');
     }
 
     public function logout(): never

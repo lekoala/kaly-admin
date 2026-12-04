@@ -9,6 +9,7 @@ use Kaly\Forms\Fields;
 use Kaly\Forms\Form;
 use Kaly\Forms\FormFactory;
 use Kaly\Forms\FormState;
+use Kaly\I18n\LocalizedTranslator;
 
 /**
  * One presentation definition for both create and edit. The action and the
@@ -22,6 +23,7 @@ final readonly class ProductForm
     ) {}
 
     public function build(
+        LocalizedTranslator $i18n,
         string $action,
         #[\SensitiveParameter]
         string $csrfToken,
@@ -39,12 +41,18 @@ final readonly class ProductForm
             name: 'product',
             action: $action,
             children: [
-                $this->fields->text('sku', 'SKU', required: true, maxLength: 40),
-                $this->fields->text('name', 'Name', required: true, maxLength: 120),
-                $this->fields->numeric('priceCents', 'Price (cents)', required: true, min: 0, max: 10_000_000),
+                $this->fields->text('sku', $i18n->translate('products.sku'), required: true, maxLength: 40),
+                $this->fields->text('name', $i18n->translate('common.name'), required: true, maxLength: 120),
+                $this->fields->numeric(
+                    'priceCents',
+                    $i18n->translate('products.price_cents'),
+                    required: true,
+                    min: 0,
+                    max: 10_000_000,
+                ),
                 $this->fields->hidden('_csrf'),
             ],
-            actions: [new SubmitAction('save', 'Save product')],
+            actions: [new SubmitAction('save', $i18n->translate('products.save'))],
         )->withState($state);
     }
 }

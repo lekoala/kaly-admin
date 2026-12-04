@@ -34,7 +34,7 @@ final readonly class ListDefinition
         public bool $searchable = true,
         public bool $filterable = true,
         public bool $initialState = true,
-        public string $emptyText = 'No rows match this query.',
+        public ?string $emptyText = null,
     ) {}
 
     /**

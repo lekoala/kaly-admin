@@ -14,15 +14,18 @@ use Admin\Controller\ProductsController;
  * @var Demo\Products\Product|null $product
  * @var Kaly\Forms\Form $form
  * @var Kaly\Router\UrlView $url
+ * @var Kaly\I18n\LocalizedTranslator $i18n
  */
 $v->layout('@admin/layout', ['shell' => $shell, 'current' => 'products']);
-$v->title($product === null ? 'New product' : 'Edit ' . $product->name);
+/** @param array<string,mixed> $parameters */
+$t = static fn(string $id, array $parameters = []): string => $i18n->translate($id, $parameters);
+$v->title($product === null ? $t('products.new') : $t('products.edit_page', ['%name%' => $product->name]));
 ?>
 <?= $v->inc('@admin/_page-header', [
-    'title' => $product === null ? 'New product' : 'Edit product',
-    'description' => $product === null ? 'Create a product in the current tenant.' : 'Product ' . $product->id . '.',
+    'title' => $t($product === null ? 'products.new' : 'products.edit_title'),
+    'description' => $product === null ? $t('products.new_lede') : $t('products.edit_lede', ['%id%' => $product->id]),
     'back' => $product === null
-        ? ['label' => 'Products', 'href' => $url->for([ProductsController::class, 'index'])]
+        ? ['label' => $t('products.title'), 'href' => $url->for([ProductsController::class, 'index'])]
         : ['label' => $product->name, 'href' => $url->for([ProductController::class, 'show'], [$product->id])],
 ]) ?>
 
@@ -32,8 +35,8 @@ $v->title($product === null ? 'New product' : 'Edit ' . $product->name);
 
 <p class="admin-narrow">
 <?php if ($product === null): ?>
-    <a class="btn neutral ghost" href="<?= $v->url($url->for([ProductsController::class, 'index'])) ?>">Cancel</a>
+    <a class="btn neutral ghost" href="<?= $v->url($url->for([ProductsController::class, 'index'])) ?>"><?= $v->e($t('common.cancel')) ?></a>
 <?php else: ?>
-    <a class="btn neutral ghost" href="<?= $v->url($url->for([ProductController::class, 'show'], [$product->id])) ?>">Cancel</a>
+    <a class="btn neutral ghost" href="<?= $v->url($url->for([ProductController::class, 'show'], [$product->id])) ?>"><?= $v->e($t('common.cancel')) ?></a>
 <?php endif ?>
 </p>

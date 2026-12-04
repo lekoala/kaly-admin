@@ -7,6 +7,8 @@ namespace Kaly\Admin;
 use Kaly\Core\Middleware\CsrfMiddleware;
 use Kaly\Core\Module;
 use Kaly\Di\Definitions;
+use Kaly\I18n\Translator;
+use Kaly\I18n\TranslatorInterface;
 use Kaly\View\RendererInterface;
 use Kaly\View\TemplatePathRegistryInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -43,6 +45,16 @@ final class Admin
     }
 
     /**
+     * Catalogs of the package's own interface text, domain `admin`
+     * (`admin.en.php`, `admin.fr.php`). mount() registers them with Kaly's
+     * native translator; an application with another engine loads them itself.
+     */
+    public static function langDir(): string
+    {
+        return dirname(__DIR__) . '/lang';
+    }
+
+    /**
      * Turn an application module into the admin scope.
      *
      * Always installs, in this order: the application's identity middlewares,
@@ -67,6 +79,12 @@ final class Admin
         $di->callback(RendererInterface::class, static function (RendererInterface $renderer): void {
             if ($renderer instanceof TemplatePathRegistryInterface) {
                 $renderer->setPath(self::NAMESPACE, self::templatesDir());
+            }
+        });
+        $di->callback(TranslatorInterface::class, static function (TranslatorInterface $translator): void {
+            if ($translator instanceof Translator) {
+                // First, so application catalogs registered later win key by key.
+                $translator->setPaths([self::langDir(), ...$translator->getPaths()]);
             }
         });
         $di->set(Shell::class, $shell);

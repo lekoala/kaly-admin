@@ -16,6 +16,8 @@ use Kaly\Admin\List\ListResponder;
 use Kaly\Core\AbstractController;
 use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\JsonResult;
+use Kaly\I18n\LocalizedTranslator;
+use Kaly\I18n\TranslatorInterface;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -30,6 +32,7 @@ final class ProductsController extends AbstractController
         ServerRequestInterface $request,
         private readonly ProductRepository $products,
         private readonly ListResponder $lists,
+        private readonly TranslatorInterface $translator,
     ) {
         parent::__construct($request);
     }
@@ -52,10 +55,11 @@ final class ProductsController extends AbstractController
 
     private function definition(): ListDefinition
     {
+        $t = $this->i18n();
         $actions = [
             new ListAction(
                 name: 'view',
-                label: 'View',
+                label: $t->translate('common.view'),
                 href: fn(array $row): string => $this->ctx()->urlFor([
                     ProductController::class,
                     'show',
@@ -69,7 +73,7 @@ final class ProductsController extends AbstractController
         if ($this->ctx()->auth()->allows(Permission::ProductsUpdate)) {
             $actions[] = new ListAction(
                 name: 'edit',
-                label: 'Edit',
+                label: $t->translate('common.edit'),
                 href: fn(array $row): string => $this->ctx()->urlFor([ProductController::class, 'edit'], [
                     (string) ($row['id'] ?? ''),
                 ]),
@@ -79,7 +83,7 @@ final class ProductsController extends AbstractController
         if ($this->ctx()->auth()->allows(Permission::ProductsDeactivate)) {
             $actions[] = new ListAction(
                 name: 'deactivate',
-                label: 'Deactivate',
+                label: $t->translate('products.deactivate'),
                 href: fn(array $row): string => $this->ctx()->urlFor([ProductController::class, 'deactivate'], [
                     (string) ($row['id'] ?? ''),
                 ]),
@@ -91,7 +95,7 @@ final class ProductsController extends AbstractController
         $headerActions = [];
         if ($this->ctx()->auth()->allows(Permission::ProductsCreate)) {
             $headerActions[] = [
-                'label' => 'New product',
+                'label' => $t->translate('products.new'),
                 'href' => $this->ctx()->urlFor([ProductController::class, 'create']),
                 'intent' => 'primary',
                 'icon' => 'plus',
@@ -100,26 +104,31 @@ final class ProductsController extends AbstractController
 
         return new ListDefinition(
             nav: 'products',
-            title: 'Products',
-            description: 'Tenant-scoped catalogue with the same list transport as customers.',
+            title: $t->translate('products.title'),
+            description: $t->translate('products.lede'),
             endpoint: [self::class, 'data'],
             columns: [
-                new ListColumn('id', 'ID'),
-                new ListColumn('sku', 'SKU'),
-                new ListColumn('name', 'Name'),
-                new ListColumn('price', 'Price', align: 'end'),
-                new ListColumn('status', 'Status', filter: 'select', cellTemplate: '@admin/_list-status'),
-                new ListColumn('updatedAt', 'Updated', format: 'datetime'),
+                new ListColumn('id', $t->translate('common.id')),
+                new ListColumn('sku', $t->translate('products.sku')),
+                new ListColumn('name', $t->translate('common.name')),
+                new ListColumn('price', $t->translate('products.price'), align: 'end'),
+                new ListColumn(
+                    'status',
+                    $t->translate('common.status'),
+                    filter: 'select',
+                    cellTemplate: '@admin/_list-status',
+                ),
+                new ListColumn('updatedAt', $t->translate('common.updated'), format: 'datetime'),
             ],
             filterOptions: [
                 'status' => [
-                    ['value' => 'active', 'text' => 'Active'],
-                    ['value' => 'inactive', 'text' => 'Inactive'],
+                    ['value' => 'active', 'text' => $t->translate('status.active')],
+                    ['value' => 'inactive', 'text' => $t->translate('status.inactive')],
                 ],
             ],
             rowActions: $actions,
             headerActions: $headerActions,
-            emptyText: 'No products match this query.',
+            emptyText: $t->translate('products.empty'),
         );
     }
 
@@ -150,5 +159,10 @@ final class ProductsController extends AbstractController
         }
 
         return $principal->tenant;
+    }
+
+    private function i18n(): LocalizedTranslator
+    {
+        return new LocalizedTranslator($this->translator, $this->ctx()->locale());
     }
 }

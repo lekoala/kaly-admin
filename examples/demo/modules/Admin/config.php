@@ -10,6 +10,8 @@ use Admin\Controller\SettingsController;
 use Admin\Controller\TasksController;
 use Demo\Auth\Permission;
 use Demo\Auth\ResolveUser;
+use Demo\I18n\Nav;
+use Demo\I18n\PreferredLocale;
 use Kaly\Admin\Admin;
 use Kaly\Admin\AdminGuard;
 use Kaly\Admin\NavItem;
@@ -33,42 +35,48 @@ return static function (Module $module, Definitions $di): void {
         shell: new Shell(
             brand: 'Kaly Admin demo',
             nav: [
-                new NavItem('dashboard', 'Dashboard', [IndexController::class, 'index'], icon: 'layout-dashboard'),
+                new NavItem('dashboard', Nav::Dashboard, [IndexController::class, 'index'], icon: 'layout-dashboard'),
                 new NavItem(
                     'customers',
-                    'Customers',
+                    Nav::Customers,
                     [CustomersController::class, 'index'],
                     icon: 'users',
-                    group: 'Records',
+                    group: Nav::Records,
                 ),
                 new NavItem(
                     'products',
-                    'Products',
+                    Nav::Products,
                     [ProductsController::class, 'index'],
                     icon: 'package',
-                    group: 'Records',
+                    group: Nav::Records,
                 ),
                 new NavItem(
                     'invoices',
-                    'Invoices',
+                    Nav::Invoices,
                     [InvoicesController::class, 'index'],
                     icon: 'file-invoice',
-                    group: 'Records',
+                    group: Nav::Records,
                 ),
-                new NavItem('tasks', 'Tasks', [TasksController::class, 'index'], icon: 'activity', group: 'Operations'),
+                new NavItem(
+                    'tasks',
+                    Nav::Tasks,
+                    [TasksController::class, 'index'],
+                    icon: 'activity',
+                    group: Nav::Operations,
+                ),
                 new NavItem(
                     'settings',
-                    'Settings',
+                    Nav::Settings,
                     [SettingsController::class, 'index'],
                     icon: 'settings',
                     permission: Permission::SettingsUpdate,
-                    group: 'Operations',
+                    group: Nav::Operations,
                 ),
             ],
             logoutRoute: 'login:logout',
         ),
         guard: new AdminGuard(Permission::AdminAccess, loginRoute: 'login:form'),
-        identity: [ResolveUser::class],
+        identity: [ResolveUser::class, PreferredLocale::class],
         path: $prefix,
     );
 };

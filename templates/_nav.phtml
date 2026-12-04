@@ -12,15 +12,17 @@ declare(strict_types=1);
  * @var string $current Stable navigation key of the active entry
  * @var Kaly\Router\UrlView $url
  * @var Kaly\Auth\AuthView $auth
+ * @var Kaly\I18n\LocalizedTranslator $i18n
  */
 $groups = [];
 foreach ($shell->nav as $item) {
     if ($item->permission !== null && !$auth->allows($item->permission)) {
         continue;
     }
+    $group = $item->group === null ? null : $i18n->resolve($item->group);
     $last = array_key_last($groups);
-    if ($last === null || $groups[$last]['label'] !== $item->group) {
-        $groups[] = ['label' => $item->group, 'items' => []];
+    if ($last === null || $groups[$last]['label'] !== $group) {
+        $groups[] = ['label' => $group, 'items' => []];
         $last = array_key_last($groups);
     }
     $groups[$last]['items'][] = $item;
@@ -46,7 +48,7 @@ if (is_array($item->route)) {
     $href = $url($item->route, $namedParams);
 }
 ?>
-        <li><a class="nav-link" href="<?= $v->url($href) ?>"<?= $item->key === $current ? ' aria-current="page"' : '' ?> data-nav-key="<?= $v->attr($item->key) ?>"<?php if ($item->group !== null): ?> data-nav-group="<?= $v->attr($item->group) ?>"<?php endif ?>><?php if ($item->icon !== null): ?><?= $v->inc('@admin/_icon', ['name' => $item->icon]) ?><?php endif ?><span><?= $v->e($item->label) ?></span></a></li>
+        <li><a class="nav-link" href="<?= $v->url($href) ?>"<?= $item->key === $current ? ' aria-current="page"' : '' ?> data-nav-key="<?= $v->attr($item->key) ?>"<?php if ($group['label'] !== null): ?> data-nav-group="<?= $v->attr($group['label']) ?>"<?php endif ?>><?php if ($item->icon !== null): ?><?= $v->inc('@admin/_icon', ['name' => $item->icon]) ?><?php endif ?><span><?= $v->e($i18n->resolve($item->label)) ?></span></a></li>
 <?php endforeach ?>
     </ul>
 </div>
