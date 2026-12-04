@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 /**
+ * Sidebar and drawer navigation. Entries the principal may not see are
+ * skipped; consecutive entries sharing a `group` are listed under one heading.
+ *
  * @kaly-template
  * @var Kaly\Tpl\HtmlView $v
  * @var Kaly\Admin\Shell $shell
@@ -10,12 +13,26 @@ declare(strict_types=1);
  * @var Kaly\Router\UrlView $url
  * @var Kaly\Auth\AuthView $auth
  */
+$groups = [];
+foreach ($shell->nav as $item) {
+    if ($item->permission !== null && !$auth->allows($item->permission)) {
+        continue;
+    }
+    $last = array_key_last($groups);
+    if ($last === null || $groups[$last]['label'] !== $item->group) {
+        $groups[] = ['label' => $item->group, 'items' => []];
+        $last = array_key_last($groups);
+    }
+    $groups[$last]['items'][] = $item;
+}
 ?>
-<ul class="nav-list">
-<?php foreach ($shell->nav as $item): ?>
-<?php if ($item->permission !== null && !$auth->allows($item->permission)) {
-    continue;
-} ?>
+<?php foreach ($groups as $group): ?>
+<div class="stack admin-nav-group">
+<?php if ($group['label'] !== null): ?>
+    <span class="overline admin-nav-heading"><?= $v->e($group['label']) ?></span>
+<?php endif ?>
+    <ul class="nav-list">
+<?php foreach ($group['items'] as $item): ?>
 <?php
 if (is_array($item->route)) {
     $href = $url->for($item->route, $item->params);
@@ -29,6 +46,8 @@ if (is_array($item->route)) {
     $href = $url($item->route, $namedParams);
 }
 ?>
-    <li><a class="nav-link" href="<?= $v->url($href) ?>"<?= $item->key === $current ? ' aria-current="page"' : '' ?>><?php if ($item->icon !== null): ?><i class="ti ti-<?= $v->attr($item->icon) ?>" aria-hidden="true"></i> <?php endif ?><?= $v->e($item->label) ?></a></li>
+        <li><a class="nav-link" href="<?= $v->url($href) ?>"<?= $item->key === $current ? ' aria-current="page"' : '' ?> data-nav-key="<?= $v->attr($item->key) ?>"<?php if ($item->group !== null): ?> data-nav-group="<?= $v->attr($item->group) ?>"<?php endif ?>><?php if ($item->icon !== null): ?><?= $v->inc('@admin/_icon', ['name' => $item->icon]) ?><?php endif ?><span><?= $v->e($item->label) ?></span></a></li>
 <?php endforeach ?>
-</ul>
+    </ul>
+</div>
+<?php endforeach ?>

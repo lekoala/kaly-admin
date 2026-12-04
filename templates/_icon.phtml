@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * One decorative icon from the package sprite (Tabler outline subset, MIT).
+ * Icons never carry meaning alone: the surrounding control keeps its text or
+ * aria-label.
+ *
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var string $name Symbol id listed in tools/icons/icons.txt
+ * @var Kaly\Asset\AssetView $asset
+ */
+?>
+<svg class="admin-icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="<?= $v->url($asset('@admin/vendor/tabler-icons/3.55.0/icons.svg')) ?>#<?= $v->attr($name) ?>"></use></svg>

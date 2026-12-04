@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Kaly\Admin\List\ListColumn;
 use Kaly\Admin\List\ListQuery;
 use Kaly\Admin\List\ListSpec;
 use Kaly\Http\Exception\BadRequestException;
@@ -103,5 +104,13 @@ return [
         foreach ($cases as $label => $raw) {
             expect(static fn() => ListQuery::fromQuery($raw, listSpec()))->toThrow(BadRequestException::class);
         }
+    }),
+    test('P07', static function (): void {
+        $column = new ListColumn('updatedAt', 'Updated', format: 'datetime', align: 'end');
+        expect($column->format)->toBe('datetime');
+        expect(static fn() => new ListColumn('price', 'Price', format: 'currency'))
+            ->toThrow(InvalidArgumentException::class);
+        expect(static fn() => new ListColumn('price', 'Price', align: 'right'))
+            ->toThrow(InvalidArgumentException::class);
     }),
 ];

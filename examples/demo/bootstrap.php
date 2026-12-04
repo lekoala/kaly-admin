@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Demo\Auth\DemoUsers;
 use Demo\Customers\CustomerRepository;
+use Demo\Dashboard\Overview;
 use Demo\Database;
 use Demo\Invoices\FakeInvoiceSource;
 use Demo\Products\ProductRepository;
@@ -55,7 +56,9 @@ $app->configure(static function (Definitions $di): void {
 
     // External-style fixture. DEMO_INVOICES_FAIL simulates the upstream
     // failing so the safe error path can be tested.
-    $di->set(FakeInvoiceSource::class, FakeInvoiceSource::fixtures(($_ENV['DEMO_INVOICES_FAIL'] ?? '0') === '1'));
+    $invoices = FakeInvoiceSource::fixtures(($_ENV['DEMO_INVOICES_FAIL'] ?? '0') === '1');
+    $di->set(FakeInvoiceSource::class, $invoices);
+    $di->set(Overview::class, new Overview($pdo, $invoices));
 });
 
 $app->middleware()->incoming(FileServer::class, priority: -100);

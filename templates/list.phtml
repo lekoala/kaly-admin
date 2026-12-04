@@ -45,18 +45,16 @@ $v->push('scripts');
 <?php
 $v->end();
 ?>
-<hgroup>
-    <h1><?= $v->e($definition->title) ?></h1>
-    <p class="muted"><?= $v->e($definition->description) ?></p>
-</hgroup>
-
-<?php if ($definition->headerActions !== []): ?>
-<div class="cluster">
+<?php $v->start('actions') ?>
 <?php foreach ($definition->headerActions as $action): ?>
-    <a class="btn <?= $v->attr(($action['intent'] ?? 'neutral') === 'primary' ? 'primary' : 'neutral outline') ?>" href="<?= $v->attr($action['href']) ?>"><?= $v->e($action['label']) ?></a>
+    <a class="btn <?= $v->attr(($action['intent'] ?? 'neutral') === 'primary' ? 'primary' : 'neutral outline') ?>" href="<?= $v->attr($action['href']) ?>"><?php if (($action['icon'] ?? null) !== null): ?><?= $v->inc('@admin/_icon', ['name' => $action['icon']]) ?><?php endif ?><?= $v->e($action['label']) ?></a>
 <?php endforeach ?>
-</div>
-<?php endif ?>
+<?php $v->end() ?>
+<?= $v->inc('@admin/_page-header', [
+    'title' => $definition->title,
+    'description' => $definition->description,
+    'actions' => $v->block('actions'),
+]) ?>
 
 <?php if ($error !== null): ?>
 <section class="alert danger" role="alert"><?= $v->e($error) ?></section>
@@ -92,7 +90,7 @@ $v->end();
 <?php
 $isActive = $activeSort?->field === $column->field;
 ?>
-                <th data-field="<?= $v->attr($column->field) ?>"<?php if ($column->filter === 'select'): ?> data-filter="select"<?php endif ?><?php if ($isActive): ?> data-sort="<?= $v->attr($activeSort->direction) ?>"<?php endif ?>><?= $v->e($column->label) ?></th>
+                <th data-field="<?= $v->attr($column->field) ?>"<?php if ($column->filter === 'select'): ?> data-filter="select"<?php endif ?><?php if ($column->format !== null): ?> data-format="<?= $v->attr($column->format) ?>"<?php endif ?><?php if ($column->align !== null): ?> data-align="<?= $v->attr($column->align) ?>"<?php endif ?><?php if ($isActive): ?> data-sort="<?= $v->attr($activeSort->direction) ?>"<?php endif ?>><?= $v->e($column->label) ?></th>
 <?php endforeach ?>
 <?php if ($hasActions): ?>
                 <th data-actions>Actions</th>
@@ -109,6 +107,10 @@ $isActive = $activeSort?->field === $column->field;
                 <td data-value="<?= $v->attr(is_scalar($cellValue) ? (string) $cellValue : '') ?>">
 <?php if ($column->cellTemplate !== null): ?>
 <?= $v->inc($column->cellTemplate, ['row' => $row, 'value' => $cellValue]) ?>
+<?php elseif (($column->format === 'date' || $column->format === 'datetime') && is_string($cellValue)): ?>
+<?= $v->inc('@admin/_time', ['value' => $cellValue, 'format' => $column->format, 'style' => 'short']) ?>
+<?php elseif ($column->format === 'number' && is_numeric($cellValue)): ?>
+<?= $v->number($cellValue) ?>
 <?php else: ?>
 <?= $v->e($cellValue) ?>
 <?php endif ?>

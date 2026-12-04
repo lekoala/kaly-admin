@@ -98,6 +98,34 @@ final readonly class FakeInvoiceSource
         );
     }
 
+    /**
+     * Totals for the dashboard, with the same tenant scope and failure
+     * semantics as list().
+     *
+     * @return array{open:int,overdue:int,paid:int,outstandingCents:int}
+     */
+    public function summary(string $tenant): array
+    {
+        if ($this->unavailable) {
+            throw new InvoiceSourceException('Invoice upstream is unavailable');
+        }
+
+        $summary = ['open' => 0, 'overdue' => 0, 'paid' => 0, 'outstandingCents' => 0];
+        foreach ($this->invoices as $invoice) {
+            if ($invoice['tenant'] !== $tenant) {
+                continue;
+            }
+            if (in_array($invoice['status'], ['open', 'overdue', 'paid'], true)) {
+                $summary[$invoice['status']]++;
+            }
+            if ($invoice['status'] !== 'paid') {
+                $summary['outstandingCents'] += $invoice['amount'];
+            }
+        }
+
+        return $summary;
+    }
+
     public function list(string $tenant, ListQuery $query): ListPage
     {
         if ($this->unavailable) {

@@ -3,8 +3,11 @@
 declare(strict_types=1);
 
 /**
- * Admin shell: Actual CSS sidebar-shell with server-rendered pages. Enhanced
- * lists need JavaScript; the noscript notice is the only no-JS affordance.
+ * Admin shell: Actual CSS sidebar-shell with server-rendered pages, a drawer
+ * below 64rem, an account menu, a light/dark/system theme choice and a
+ * keyboard command palette (Ctrl/⌘ K). JavaScript is required (Actual's
+ * runtime plus assets/admin.js); the noscript notice is the only no-JS
+ * affordance.
  *
  * Page templates opt in with:
  *   $v->layout('@admin/layout', ['shell' => $shell, 'current' => 'dashboard']);
@@ -18,9 +21,48 @@ declare(strict_types=1);
  * @var Kaly\Asset\AssetView $asset
  * @var Kaly\Auth\AuthView $auth
  * @var Kaly\Http\Csrf\CsrfView $csrf
+ * @var Kaly\Http\Csp\Csp $csp
  */
 $principal = $auth->principal();
+$principalName = $principal instanceof Stringable ? (string) $principal : null;
+// Avatar monogram: the first letter of the first two words.
+$initials = static function (string $label): string {
+    $letters = [];
+    $words = preg_split('/\s+/u', trim($label));
+    foreach ($words === false ? [] : $words as $word) {
+        if (preg_match('/\p{L}/u', $word, $match) === 1) {
+            $letters[] = mb_strtoupper($match[0]);
+        }
+        if (count($letters) === 2) {
+            break;
+        }
+    }
+
+    return implode('', $letters);
+};
 $nav = $v->inc('@admin/_nav', ['shell' => $shell, 'current' => $current]);
+$home = null;
+foreach ($shell->nav as $item) {
+    if ($item->permission === null || $auth->allows($item->permission)) {
+        $home = is_array($item->route) ? $url->for($item->route, $item->params) : $url($item->route);
+        break;
+    }
+}
+$logoutHref = match (true) {
+    $shell->logoutRoute === null => null,
+    is_array($shell->logoutRoute) => $url->for($shell->logoutRoute),
+    default => $url($shell->logoutRoute),
+};
+$toasts = [];
+$alerts = [];
+foreach ($messages ?? [] as $message) {
+    if ($message['type'] === 'success') {
+        $toasts[] = $message;
+    } else {
+        $alerts[] = $message;
+    }
+}
+$brandMark = $initials($shell->brand);
 ?>
 <!doctype html>
 <html lang="en">
@@ -28,35 +70,53 @@ $nav = $v->inc('@admin/_nav', ['shell' => $shell, 'current' => $current]);
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $v->e($v->title() !== '' ? $v->title() . ' · ' . $shell->brand : $shell->brand) ?></title>
+    <script nonce="<?= $v->attr($csp->nonce()) ?>">try{const t=localStorage.getItem("kaly-admin-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
     <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/actual-css/0.22.0/actual.full.min.css')) ?>">
     <link rel="stylesheet" href="<?= $v->url($asset('@admin/admin.css')) ?>">
 <?= $v->stack('head') ?>
 </head>
 <body>
-<div class="sidebar-shell">
+<div class="sidebar-shell admin-shell">
     <aside class="stack admin-sidebar" aria-label="Admin">
-        <strong><?= $v->e($shell->brand) ?></strong>
-        <nav aria-label="Admin"><?= $nav ?></nav>
+        <a class="admin-brand" href="<?= $v->url($home ?? '#main') ?>">
+            <span class="avatar primary admin-brand-mark"><abbr><?= $v->e($brandMark) ?></abbr></span>
+            <span><?= $v->e($shell->brand) ?></span>
+        </a>
+        <nav class="stack admin-nav" aria-label="Admin"><?= $nav ?></nav>
     </aside>
-    <div class="stack">
-        <header class="topbar cluster" style="--cluster-justify: space-between">
-            <details class="admin-narrow-nav">
-                <summary class="btn neutral ghost sm">Menu</summary>
-                <nav aria-label="Admin (compact)"><?= $nav ?></nav>
-            </details>
+    <div class="admin-column">
+        <header class="topbar admin-topbar">
+            <button class="btn neutral ghost sm admin-drawer-trigger" type="button" command="show-modal" commandfor="admin-drawer" aria-haspopup="dialog" aria-controls="admin-drawer" aria-label="Open navigation"><?= $v->inc('@admin/_icon', ['name' => 'menu-2']) ?></button>
+            <button class="btn neutral outline sm admin-palette-trigger" type="button" command="show-modal" commandfor="admin-palette" aria-haspopup="dialog" aria-controls="admin-palette" aria-keyshortcuts="Control+K Meta+K">
+                <?= $v->inc('@admin/_icon', ['name' => 'search']) ?>
+                <span class="admin-palette-label">Jump to…</span>
+                <span class="cluster admin-shortcut" aria-hidden="true"><kbd class="key" data-admin-mod>Ctrl</kbd><kbd class="key">K</kbd></span>
+            </button>
             <div class="grow"></div>
 <?php if ($principal !== null): ?>
-            <div class="cluster">
-<?php if ($principal instanceof Stringable): ?>
-                <span class="muted"><?= $v->e((string) $principal) ?></span>
+            <div class="flyout-trigger">
+                <button class="btn neutral ghost sm admin-account" type="button" id="admin-account-trigger" data-enhance="flyout" aria-haspopup="menu" aria-expanded="false" aria-controls="admin-account-menu"<?php if ($principalName === null): ?> aria-label="Account"<?php endif ?>>
+                    <span class="avatar sm"><abbr><?= $v->e($principalName !== null ? $initials($principalName) : '') ?></abbr></span>
+<?php if ($principalName !== null): ?>
+                    <span class="admin-account-name"><?= $v->e($principalName) ?></span>
 <?php endif ?>
-<?php if ($shell->logoutRoute !== null): ?>
-<?php $logoutHref = is_array($shell->logoutRoute) ? $url->for($shell->logoutRoute) : $url($shell->logoutRoute); ?>
-                <form method="post" action="<?= $v->url($logoutHref) ?>">
-                    <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
-                    <button class="btn neutral outline sm" type="submit">Sign out</button>
-                </form>
+                    <?= $v->inc('@admin/_icon', ['name' => 'chevron-down']) ?>
+                </button>
+                <menu class="flyout sm menu admin-account-menu" role="menu" id="admin-account-menu" aria-labelledby="admin-account-trigger" hidden>
+                    <li role="none"><span class="menu-label">Theme</span></li>
+                    <li role="none"><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-admin-theme="light"><span class="menu-item-text">Light</span></button></li>
+                    <li role="none"><button class="menu-item" type="button" role="menuitemradio" aria-checked="false" data-admin-theme="dark"><span class="menu-item-text">Dark</span></button></li>
+                    <li role="none"><button class="menu-item" type="button" role="menuitemradio" aria-checked="true" data-admin-theme="system"><span class="menu-item-text">System</span></button></li>
+<?php if ($logoutHref !== null): ?>
+                    <li class="menu-separator" role="separator"></li>
+                    <li role="none">
+                        <form method="post" action="<?= $v->url($logoutHref) ?>">
+                            <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
+                            <button class="menu-item danger" type="submit" role="menuitem"><span class="menu-item-icon"><?= $v->inc('@admin/_icon', ['name' => 'logout']) ?></span><span class="menu-item-text">Sign out</span></button>
+                        </form>
+                    </li>
 <?php endif ?>
+                </menu>
             </div>
 <?php endif ?>
         </header>
@@ -64,13 +124,46 @@ $nav = $v->inc('@admin/_nav', ['shell' => $shell, 'current' => $current]);
             <noscript>
                 <div class="alert warning" role="alert">This administration interface requires JavaScript.</div>
             </noscript>
-<?php foreach ($messages ?? [] as $message): ?>
-            <div class="alert <?= $v->attr($message['type']) ?>" role="status"><?= $v->e($message['message']) ?></div>
+<?php foreach ($alerts as $message): ?>
+            <div class="alert <?= $v->attr($message['type']) ?>" role="alert"><?= $v->e($message['message']) ?></div>
 <?php endforeach ?>
 <?= $v->content() ?>
         </main>
     </div>
 </div>
+
+<dialog class="drawer admin-drawer" id="admin-drawer" aria-label="Navigation" closedby="any" data-dialog-dismissible>
+    <header>
+        <a class="admin-brand" href="<?= $v->url($home ?? '#main') ?>">
+            <span class="avatar primary admin-brand-mark"><abbr><?= $v->e($brandMark) ?></abbr></span>
+            <span><?= $v->e($shell->brand) ?></span>
+        </a>
+        <form method="dialog"><button class="close" type="submit" aria-label="Close navigation"></button></form>
+    </header>
+    <nav class="stack admin-nav" aria-label="Admin (drawer)"><?= $nav ?></nav>
+</dialog>
+
+<dialog class="modal admin-palette" id="admin-palette" aria-label="Command palette" closedby="any" data-dialog-dismissible>
+    <div class="admin-palette-search">
+        <?= $v->inc('@admin/_icon', ['name' => 'search']) ?>
+        <input class="input" type="text" role="combobox" aria-expanded="true" aria-controls="admin-palette-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Jump to a page or action…" aria-label="Jump to a page or action">
+        <kbd class="key">Esc</kbd>
+    </div>
+    <ul class="admin-palette-list" id="admin-palette-list" role="listbox" aria-label="Results"></ul>
+    <p class="muted admin-palette-empty" hidden>Nothing matches.</p>
+    <footer class="cluster muted admin-palette-hint" aria-hidden="true">
+        <span><kbd class="key">↑</kbd> <kbd class="key">↓</kbd> move</span>
+        <span><kbd class="key">↵</kbd> open</span>
+        <span><kbd class="key">Esc</kbd> close</span>
+    </footer>
+</dialog>
+
+<div class="status-bar" data-status id="admin-status" role="status" aria-live="polite" aria-atomic="true"></div>
+<?php foreach ($toasts as $message): ?>
+<template data-admin-toast="<?= $v->attr($message['type']) ?>"><?= $v->e($message['message']) ?></template>
+<?php endforeach ?>
+<script src="<?= $v->url($asset('@admin/vendor/actual-css/0.22.0/actual.full.js')) ?>" defer></script>
+<script src="<?= $v->url($asset('@admin/admin.js')) ?>" defer></script>
 <?= $v->stack('scripts') ?>
 </body>
 </html>

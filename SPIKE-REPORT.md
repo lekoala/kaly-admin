@@ -12,8 +12,8 @@ query/page contract, a standard list responder, one-shot flash messages and
 optional assets. The application keeps identity, tenant scope, SQL, forms,
 permissions and business operations.
 
-- **Tests:** `composer test` green (47 tests / 354 assertions).
-- **Catalog:** 50 documented, 47 implemented, 3 missing (`U02`, `U03`, `U04`),
+- **Tests:** `composer test` green (51 tests / 384 assertions); browser harness green.
+- **Catalog:** 54 documented, 51 implemented, 3 missing (`U02`, `U03`, `U04`),
   0 unknown/duplicate/uncatalogued.
 - **Dependencies:** Kaly 0.18.0 plus the staged upstream `UrlView::for()`
   addition, kaly-tpl 0.7.0, kaly-forms 0.4.0, kaly-tests 0.8.0, data-grid
@@ -125,6 +125,35 @@ Adding a page is now a controller action plus a `NavItem`, not a route-table
 entry. Tests cover conventional URLs, active navigation on list/detail/edit/
 confirmation pages, alternate mount prefixes, GET/POST separation and the
 external consumer.
+
+## Pre-0.1 UX pass
+
+The functional spike was complete but read as a skeleton: empty dashboard, no
+icons, grey badges, raw ISO dates, a `details` menu on phones and a bare
+sign-in. This pass makes the shell feel like a product without adding a
+component library or a server abstraction.
+
+| Concern | Decision |
+| --- | --- |
+| Behaviors | Reload Actual's own runtime (`actual.full.js`) for flyout, dialog/drawer, invoker commands and status bar; `admin.js` adds only theme, palette, flash toast, date localization and drawer close. |
+| Icons | Tabler outline subset as one SVG sprite (43 icons, 7.8 KB, MIT) built by `tools/icons/build-sprite.php`; no icon font, no CDN. `NavItem::$icon` names a symbol. |
+| Navigation | `NavItem::$group` (optional sidebar heading). Same partial in sidebar and drawer. |
+| Command palette | No server endpoint: sidebar links (already permission-filtered) plus the current page header actions. Keyboard: Ctrl/⌘ K, arrows, Enter, Esc. |
+| Theme | Follows the OS; the account menu can pin light/dark (`localStorage`, applied before paint by a nonce'd inline script). |
+| Feedback | Success flash → status bar; warning/danger stay inline alerts. |
+| Dates | One rule with data-grid: the reader's locale and zone. `ListColumn::$format` passes data-grid's own `date`/`datetime`/`number`/`boolean`; pages use `@admin/_time`. `_list-time` removed. |
+| Status colours | A conventional vocabulary in `admin.css` keyed on `data-value`; applications add their words with one rule. |
+| Pages | `@admin/_page-header` (back link, title, lede, actions) and `.admin-narrow` reading width. |
+| Demo | Tenant-scoped dashboard read model (`Demo\Dashboard\Overview`: status counts, invoice totals, recent changes), profile-card sign-in. |
+
+Evidence: `composer test` 51/384 green; catalog 54/51/3 (P06.dashboard,
+P06.reader, P07, R10 added); browser harness extended (palette ranking and page
+actions, Escape, theme persistence, status-bar flash, drawer) and green with the
+external consumer. Mago: 0 errors; the 25 reviewed warnings are unchanged.
+
+Not done: no record search in the palette (it would need an application
+endpoint per resource and a contract; not justified yet), no per-user
+preferences beyond the theme, no larger fixtures (tests pin current counts).
 
 ## Remaining questions before 0.1
 

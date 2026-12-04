@@ -18,3 +18,4 @@
 
 # Vendored upstream builds: keep the published bytes untouched.
 /assets/vendor/** -text
+/tools export-ignore

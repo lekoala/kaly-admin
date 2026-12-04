@@ -9,6 +9,26 @@ Kaly Admin aims to bring the productivity of SilverStripe ModelAdmin to Kaly wit
 
 Server-first is the rule; JavaScript-free operation is not a goal. The server owns data, authorization and rendering, while data-grid owns enhanced list interaction. Consuming applications need no frontend build.
 
+## What you get
+
+![Dashboard: tenant-scoped key figures, what needs attention and recent changes](docs/screenshots/dashboard.png)
+
+- **A real shell:** grouped sidebar with icons, a drawer on phones, an account
+  menu, light/dark/system theme and success messages in Actual's status bar.
+- **Keyboard first:** <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd> opens a command
+  palette with every destination the principal may see plus the current page's
+  actions.
+- **Lists that read well:** data-grid with server-validated queries, status
+  badges coloured by a conventional vocabulary, dates in the reader's locale and
+  time zone, right-aligned amounts.
+- **Consistent pages:** one page header (back link, title, lede, actions), a
+  reading width for records and forms, tokens-only CSS so a brand theme or dark
+  mode needs no template change.
+
+| Command palette | Dark theme |
+| --- | --- |
+| ![Command palette over the products list](docs/screenshots/palette.png) | ![Customers list in dark mode](docs/screenshots/customers-dark.png) |
+
 ## Start here
 
 1. Read [AGENTS.md](AGENTS.md): constraints and first assignment.
@@ -40,17 +60,17 @@ composer verify:cold    # cold install, production assets, external consumer
 
 `composer verify:cold` currently requires a Kaly release containing
 `UrlView::for()`; see [HANDOFF.md](HANDOFF.md). The demo seeds
-`examples/demo/temp/demo.sqlite` on first boot (delete that file to reseed). Customers are tenant-scoped and support edit/archive; products support list/create/edit/deactivate; failed tasks support retry; settings has a form. Invoices use an in-memory external-style fake, so no credentials are needed. Sign in as `alice` (editor), `rita` (reader) or `bob` (editor, tenant B) from the login page.
+`examples/demo/temp/demo.sqlite` on first boot (delete that file to reseed). Customers are tenant-scoped and support edit/archive; products support list/create/edit/deactivate; failed tasks support retry; settings has a form. Invoices use an in-memory external-style fake, so no credentials are needed. Sign in as `alice` (editor), `nina` (creator), `rita` (reader), `bob` (editor, tenant B) or `victor` (no admin access) from the login page.
 
 ## Layout
 
 ```text
 src/            package code (Kaly\Admin\): Admin::mount(), AdminGuard, Shell, NavItem, Flash, List\* query + standard list responder
 templates/      package templates, registered as @admin (kaly-tpl)
-assets/         prebuilt files served as @admin (no Node): Actual CSS 0.22.0, data-grid 3.12.0, admin.css
+assets/         prebuilt files served as @admin (no Node): Actual CSS + runtime 0.22.0, data-grid 3.12.0, Tabler icon subset, admin.css/js
 examples/demo/  the single runnable demo app: modules/Login, modules/Admin (Admin\Controller), SQLite + invoice fakes, Products
 examples/external-consumer/  minimal consumer: no demo classes, --no-dev install
-tools/          cold-install and dev-only browser harness
+tools/          cold-install, dev-only browser harness, icon sprite builder
 tests/          kaly-tests suites driving the demo through Kaly's TestClient
 docs/           design notes, contracts, public API and verified integrations
 ```
@@ -70,7 +90,7 @@ The package ships prebuilt CSS/JS; there is no Node step at any point.
 
   `AssetPublisher` hashes the sources (or takes `APP_ASSETS_VERSION`), writes `public/assets/.version`, and refuses symlinks/executable files. Call it from your own build/CI script and serve `public/assets` with the web server; do not publish during a request. A published version is immutable: deploy a new version and let the plain `public/assets` cache headers do their job. `AssetPublisher::prune()` optionally removes old versions.
 
-  The package only contributes the files it uses (Actual CSS, data-grid, `admin.css`); the app adds that namespace with `App::addAssetSource('admin', Admin::assetsDir())` instead of replacing the app/module namespaces.
+  The package only contributes the files it uses (Actual CSS and runtime, data-grid, the icon sprite, `admin.css`, `admin.js`); the app adds that namespace with `App::addAssetSource('admin', Admin::assetsDir())` instead of replacing the app/module namespaces.
 
 ### Test catalog
 

@@ -97,9 +97,9 @@ final class TasksController extends AbstractController
             description: 'Only failed tasks are listed. Retry queues one task; no generic task manager is exposed.',
             columns: [
                 new ListColumn('name', 'Task'),
-                new ListColumn('attempts', 'Attempts'),
+                new ListColumn('attempts', 'Attempts', format: 'number'),
                 new ListColumn('lastError', 'Last error'),
-                new ListColumn('updatedAt', 'Updated', cellTemplate: '@admin/_list-time'),
+                new ListColumn('updatedAt', 'Updated', format: 'datetime'),
             ],
             rowActions: $actions,
             remote: false,

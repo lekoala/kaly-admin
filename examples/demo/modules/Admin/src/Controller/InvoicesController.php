@@ -74,8 +74,8 @@ final class InvoicesController extends AbstractController
                 new ListColumn('reference', 'Reference'),
                 new ListColumn('customer', 'Customer'),
                 new ListColumn('status', 'Status', filter: 'select', cellTemplate: '@admin/_list-status'),
-                new ListColumn('amount', 'Amount'),
-                new ListColumn('issuedAt', 'Issued', cellTemplate: '@admin/_list-time'),
+                new ListColumn('amount', 'Amount', align: 'end'),
+                new ListColumn('issuedAt', 'Issued', format: 'date'),
             ],
             filterOptions: [
                 'status' => [

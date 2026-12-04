@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * A date or instant shown in the reader's locale and time zone, like
+ * data-grid's `date` / `datetime` columns. The server writes the machine value
+ * and a UTC fallback; assets/admin.js replaces the text with Intl.
+ *
+ *   <?= $v->inc('@admin/_time', ['value' => $customer->updatedAt]) ?>
+ *
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var string|null $value ISO 8601 date or instant with a time zone
+ * @var string|null $format `datetime` (default) or `date`
+ * @var string|null $style Intl style: `short`, `medium` (default) or `long`
+ */
+$value ??= null;
+$format ??= 'datetime';
+$style ??= 'medium';
+?>
+<?php if ($value !== null && $value !== ''): ?>
+<time datetime="<?= $v->attr($value) ?>" data-admin-format="<?= $v->attr($format) ?>" data-admin-style="<?= $v->attr($style) ?>"><?= $format === 'date' ? $v->date($value, $style) : $v->datetime($value, $style) ?></time>
+<?php endif ?>

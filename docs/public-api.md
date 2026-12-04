@@ -12,27 +12,44 @@ escape hatch.
 | --- | --- |
 | `Kaly\Admin\Admin::mount()` | Install the `@admin` template namespace, shell, guard and identity middleware. It leaves the routing strategy to the application. |
 | `Kaly\Admin\AdminGuard` | Deny-by-default permission check on Kaly authentication; login is a named route or controller/action destination. |
-| `Kaly\Admin\Shell`, `NavItem` | Explicit navigation with stable section keys, named/controller-action destinations and optional logout destination. |
+| `Kaly\Admin\Shell`, `NavItem` | Explicit navigation with stable section keys, named/controller-action destinations, optional sprite icon, optional sidebar group and optional logout destination. |
 | `Kaly\Admin\Flash` | One-shot messages on `SessionInterface`. Temporary until Kaly ships a generic feedback primitive. |
 | `Kaly\Admin\List\ListSpec` | Allowed sort/filter fields, operators, defaults and page bounds. Data semantics only. |
 | `Kaly\Admin\List\ListQuery` | Validated data-grid query shared by HTML and JSON. |
 | `Kaly\Admin\List\ListPage` | Projected rows, scoped total, JSON shape and optional data-grid initial state. |
 | `Kaly\Admin\List\ListSort`, `ListFilter` | One requested sort/filter value. |
-| `Kaly\Admin\List\ListColumn` | One presentation column: field, label, filter mode, optional cell template. |
+| `Kaly\Admin\List\ListColumn` | One presentation column: field, label, filter mode, optional cell template, optional data-grid `format` (`date`, `datetime`, `number`, `boolean`) and `align`. |
 | `Kaly\Admin\List\ListAction` | One row action: name, label, application-resolved URL, intent, confirm, visibility predicate and optional `default` row-click action. |
 | `Kaly\Admin\List\ListDefinition` | One list page's stable nav key, endpoint destination, columns, filter options, actions and local/remote mode. |
 | `Kaly\Admin\List\ListResponder` | HTML/JSON/data-grid boundary and row-action decoration. |
 
 Templates exposed as `@admin`:
 
-- `@admin/layout` — shell, navigation, messages, `noscript` notice and asset stacks.
-- `@admin/list` — standard list: data-grid columns, optional declarative state
-  and local rows.
-- `@admin/_list-status`, `@admin/_list-time` — default cell presentations.
+- `@admin/layout` — shell: grouped sidebar, drawer below 64rem, account menu
+  with theme choice and sign-out, command palette (Ctrl/⌘ K), messages
+  (success → status bar, others → alerts), `noscript` notice and asset stacks.
+- `@admin/list` — standard list: page header, data-grid columns, optional
+  declarative state and local rows.
+- `@admin/_page-header` — title, lede, optional back link and trailing actions
+  (captured with `$v->start('actions')` / `$v->block('actions')`).
+- `@admin/_icon` — one sprite icon (`name` from `tools/icons/icons.txt`).
+- `@admin/_time` — a date or instant in the reader's locale and time zone.
+- `@admin/_list-status` — default status cell.
 - `@admin/_nav` — navigation partial.
 
+CSS hooks in `admin.css` (all derived from Actual tokens): `.admin-stats` /
+`.admin-stat` / `.admin-stat-label` / `.admin-stat-value` for key figures,
+`.admin-narrow` for single-record reading width, and a conventional status
+vocabulary that colours `td[data-value=…] .badge` and `.badge[data-value=…]`
+(`active`, `paid`, `done`… success; `open`, `pending`, `queued`… warning;
+`overdue`, `failed`, `error`… danger). An application maps its own words with
+one rule of the same shape.
+
 Assets are served under the `admin` namespace; the package contributes Actual
-CSS, data-grid 3.12.0 and `admin.css`.
+CSS and its JavaScript runtime 0.22.0, data-grid 3.12.0, a Tabler Icons 3.55.0
+outline subset (MIT, rebuilt by `tools/icons/build-sprite.php`), `admin.css`
+and `admin.js`. The theme choice is stored in `localStorage`
+(`kaly-admin-theme`); nothing else is persisted client-side.
 
 ## Boundaries
 

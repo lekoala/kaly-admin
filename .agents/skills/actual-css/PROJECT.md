@@ -12,26 +12,39 @@ CSS loaded by this project:
 - @admin/vendor/actual-css/0.22.0/actual.full.min.css
 - @admin/vendor/data-grid/3.12.0/data-grid.min.css
 - @admin/vendor/data-grid/3.12.0/theme-actual.css
-- @admin/admin.css (small layout policy on top of Actual tokens)
+- @admin/admin.css (shell composition and admin patterns on Actual tokens)
 ```
 
-JavaScript enhancers loaded by this project:
+JavaScript loaded by this project:
 
 ```text
+- @admin/vendor/actual-css/0.22.0/actual.full.js (Actual runtime: flyout menu,
+  dialog/drawer, command routing, status bar)
+- @admin/admin.js (theme choice, command palette, flash → status bar, drawer
+  close on widen); it never re-implements an Actual behavior
 - data-grid 3.12.0 (list interaction only)
-- no Actual CSS JS enhancer is required by the package templates
 ```
+
+Icons: `@admin/vendor/tabler-icons/3.55.0/icons.svg`, an outline subset rendered
+with `@admin/_icon`. Add a name to `tools/icons/icons.txt` and rebuild; do not
+load an icon font or CDN.
 
 ## Theme
 
 There is no application theme stylesheet yet. The package uses Actual CSS's
-default token values; `assets/admin.css` only contains small layout/shell
-policy and derives values from Actual tokens.
+default token values; `assets/admin.css` derives every value from Actual tokens.
+Light/dark follows the OS unless the user picks one in the account menu, which
+sets `data-theme` on `<html>` (an inline head script applies it before paint).
 
 ## Page shell and layout conventions
 
 ```text
-- Admin shell: .sidebar-shell with a narrow .admin-sidebar and .admin-main
+- Admin shell: .sidebar-shell with .admin-sidebar, a dialog.drawer copy of the
+  navigation below 64rem, a .topbar with the palette trigger and account flyout
+- Page heading: @admin/_page-header (title, lede, back link, actions)
+- Key figures: .grid.admin-stats > .card.admin-stat
+- Single-record pages and forms: .admin-narrow reading width
+- Activity: ol.timeline; attention items: ul.list > li.list-item
 - Vertical page flow: .stack
 - Inline peers/actions: .cluster
 - Bounded content: .card
@@ -47,7 +60,8 @@ Reuse these before writing raw markup:
 - @admin/layout: shell, navigation, messages, noscript notice, asset stacks
 - @admin/list: standard data-grid list with remote/local rows
 - @admin/_nav: navigation partial
-- @admin/_list-status, @admin/_list-time: default cell presentations
+- @admin/_page-header, @admin/_icon, @admin/_time: page heading, icon, localized date
+- @admin/_list-status: default status cell (intent from the status vocabulary)
 ```
 
 ## Application CSS conventions

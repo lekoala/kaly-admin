@@ -21,12 +21,13 @@ $v->layout('@admin/layout', [
 $v->title('Deactivate ' . $product->name);
 $inactive = $product->status === 'inactive';
 ?>
-<hgroup>
-    <h1><?= $inactive ? 'Already inactive' : 'Deactivate product' ?></h1>
-    <p class="muted"><?= $v->e($product->name) ?> · <?= $v->e($product->sku) ?></p>
-</hgroup>
+<?= $v->inc('@admin/_page-header', [
+    'title' => $inactive ? 'Already inactive' : 'Deactivate product',
+    'description' => $product->name . ' · ' . $product->sku,
+    'back' => ['label' => $product->name, 'href' => $url->for([ProductController::class, 'show'], [$product->id])],
+]) ?>
 
-<section class="card stack">
+<section class="card stack admin-narrow">
 <?php if ($inactive): ?>
     <p class="alert warning">This product is already inactive. Nothing was changed.</p>
     <p><a class="btn neutral outline" href="<?= $v->url($url->for([ProductController::class, 'show'], [$product->id])) ?>">Back to the product</a></p>

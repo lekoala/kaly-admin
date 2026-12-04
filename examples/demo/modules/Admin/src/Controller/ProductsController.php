@@ -94,6 +94,7 @@ final class ProductsController extends AbstractController
                 'label' => 'New product',
                 'href' => $this->ctx()->urlFor([ProductController::class, 'create']),
                 'intent' => 'primary',
+                'icon' => 'plus',
             ];
         }
 
@@ -106,9 +107,9 @@ final class ProductsController extends AbstractController
                 new ListColumn('id', 'ID'),
                 new ListColumn('sku', 'SKU'),
                 new ListColumn('name', 'Name'),
-                new ListColumn('price', 'Price'),
+                new ListColumn('price', 'Price', align: 'end'),
                 new ListColumn('status', 'Status', filter: 'select', cellTemplate: '@admin/_list-status'),
-                new ListColumn('updatedAt', 'Updated', cellTemplate: '@admin/_list-time'),
+                new ListColumn('updatedAt', 'Updated', format: 'datetime'),
             ],
             filterOptions: [
                 'status' => [

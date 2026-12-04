@@ -168,7 +168,7 @@ final class CustomersController extends AbstractController
                 new ListColumn('name', 'Name'),
                 new ListColumn('email', 'Email'),
                 new ListColumn('status', 'Status', filter: 'select', cellTemplate: '@admin/_list-status'),
-                new ListColumn('updatedAt', 'Updated', cellTemplate: '@admin/_list-time'),
+                new ListColumn('updatedAt', 'Updated', format: 'datetime'),
             ],
             filterOptions: [
                 'status' => [

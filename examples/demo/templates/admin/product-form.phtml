@@ -18,16 +18,19 @@ use Admin\Controller\ProductsController;
 $v->layout('@admin/layout', ['shell' => $shell, 'current' => 'products']);
 $v->title($product === null ? 'New product' : 'Edit ' . $product->name);
 ?>
-<hgroup>
-    <h1><?= $product === null ? 'New product' : 'Edit product' ?></h1>
-    <p class="muted"><?php if ($product === null): ?>Create a product in the current tenant.<?php else: ?>Product <?= $v->e($product->id) ?>.<?php endif ?></p>
-</hgroup>
+<?= $v->inc('@admin/_page-header', [
+    'title' => $product === null ? 'New product' : 'Edit product',
+    'description' => $product === null ? 'Create a product in the current tenant.' : 'Product ' . $product->id . '.',
+    'back' => $product === null
+        ? ['label' => 'Products', 'href' => $url->for([ProductsController::class, 'index'])]
+        : ['label' => $product->name, 'href' => $url->for([ProductController::class, 'show'], [$product->id])],
+]) ?>
 
-<section class="card">
+<section class="card admin-narrow">
 <?= $form ?>
 </section>
 
-<p>
+<p class="admin-narrow">
 <?php if ($product === null): ?>
     <a class="btn neutral ghost" href="<?= $v->url($url->for([ProductsController::class, 'index'])) ?>">Cancel</a>
 <?php else: ?>

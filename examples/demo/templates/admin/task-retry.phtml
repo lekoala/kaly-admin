@@ -20,17 +20,16 @@ $v->layout('@admin/layout', [
 ]);
 $v->title('Retry ' . $task->name);
 ?>
-<p><a class="btn neutral ghost sm" href="<?= $v->url($url->for([TasksController::class, 'index'])) ?>">← Back to failed tasks</a></p>
+<?= $v->inc('@admin/_page-header', [
+    'title' => 'Retry task',
+    'description' => $task->name . ' · ' . $task->id,
+    'back' => ['label' => 'Failed tasks', 'href' => $url->for([TasksController::class, 'index'])],
+]) ?>
 
-<hgroup>
-    <h1>Retry task</h1>
-    <p class="muted"><?= $v->e($task->name) ?> · <?= $v->e($task->id) ?></p>
-</hgroup>
-
-<section class="card stack">
+<section class="card stack admin-narrow">
     <dl class="data-list">
         <dt>Status</dt>
-        <dd><?= $v->e($task->status) ?></dd>
+        <dd><span class="badge" data-value="<?= $v->attr($task->status) ?>"><?= $v->e($task->status) ?></span></dd>
         <dt>Attempts</dt>
         <dd><?= $v->e($task->attempts) ?></dd>
         <dt>Last error</dt>

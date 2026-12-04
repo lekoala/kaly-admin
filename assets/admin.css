@@ -1,21 +1,371 @@
 /*
- * kaly-admin layout policy on top of Actual CSS. Keep this file tiny: visual
- * vocabulary belongs to Actual CSS.
+ * kaly-admin shell policy on top of Actual CSS. Visual vocabulary (buttons,
+ * badges, cards, menus, dialogs, drawer, status bar, tables) belongs to
+ * Actual; this file only composes the shell and a few admin patterns, and
+ * every value derives from Actual tokens so light, dark and branded themes
+ * follow automatically.
  */
 
-.admin-main {
-    padding: var(--space-40);
+/* Icons ------------------------------------------------------------------- */
+
+.admin-icon {
+    flex: none;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    vertical-align: -0.2em;
 }
 
-/* No-JS navigation for narrow screens: Actual's sidebar-shell hides the aside
-   below 64rem and its drawer needs JS (or Invoker Commands). */
+/* Shell ------------------------------------------------------------------- */
+
+.admin-sidebar {
+    --gap: var(--space-40);
+
+    padding: var(--space-40) var(--space-30);
+    border-inline-end: var(--border-width) solid var(--border);
+    background: var(--surface-raised);
+}
+
+.admin-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-20);
+    padding-inline: var(--space-10);
+    color: var(--text);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+}
+
+.admin-brand-mark {
+    --avatar-radius: var(--radius);
+}
+
+.admin-nav {
+    --gap: var(--space-40);
+}
+
+.admin-nav-group {
+    --gap: var(--space-10);
+}
+
+.admin-nav-heading {
+    padding-inline: var(--space-20);
+    color: var(--text-subtle);
+}
+
+.admin-nav .nav-link {
+    gap: var(--space-20);
+    color: var(--text-muted);
+    font-weight: var(--font-weight-medium);
+}
+
+.admin-nav .nav-link .admin-icon {
+    opacity: 0.85;
+}
+
+.admin-nav .nav-link[aria-current="page"] {
+    color: var(--state-selected-text, var(--text));
+}
+
+.admin-nav .nav-link[aria-current="page"] .admin-icon {
+    opacity: 1;
+}
+
+.admin-column {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+}
+
+.admin-topbar {
+    gap: var(--space-20);
+    padding-block: var(--space-20);
+    padding-inline: clamp(var(--space-30), 3vw, var(--space-50));
+}
+
+.admin-palette-trigger {
+    gap: var(--space-20);
+    min-inline-size: min(18rem, 50vw);
+    justify-content: flex-start;
+    color: var(--text-muted);
+    font-weight: var(--font-weight-normal);
+}
+
+.admin-palette-trigger .admin-shortcut {
+    --gap: 0.2rem;
+
+    margin-inline-start: auto;
+}
+
+.admin-account {
+    gap: var(--space-20);
+}
+
+.admin-account .avatar {
+    --avatar-size: 1.75rem;
+}
+
+.admin-account-name {
+    max-inline-size: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-main {
+    --gap: var(--space-40);
+
+    inline-size: 100%;
+    max-inline-size: 90rem;
+    padding: clamp(var(--space-30), 3vw, var(--space-50));
+}
+
+.admin-drawer .admin-nav {
+    padding-block-start: var(--space-30);
+}
+
+@media (width < 64rem) {
+    .admin-palette-label,
+    .admin-palette-trigger .admin-shortcut,
+    .admin-account-name,
+    .admin-account > .admin-icon {
+        display: none;
+    }
+
+    .admin-palette-trigger {
+        min-inline-size: 0;
+    }
+}
+
 @media (width >= 64rem) {
-    .admin-narrow-nav {
+    .admin-drawer-trigger {
         display: none;
     }
 }
 
-.admin-sidebar {
+/* Page heading ------------------------------------------------------------ */
+
+.admin-page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-30);
+    padding-block-end: var(--space-20);
+}
+
+.admin-page-title {
+    --gap: var(--space-10);
+
+    min-inline-size: min(100%, 20rem);
+}
+
+.admin-page-title h1 {
+    margin: 0;
+    font-size: clamp(1.6rem, 2.4vw, 2.1rem);
+    letter-spacing: -0.02em;
+}
+
+.admin-page-title p {
+    margin: 0;
+    max-inline-size: 65ch;
+}
+
+.admin-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-10);
+    inline-size: fit-content;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    text-decoration: none;
+}
+
+.admin-back:hover {
+    color: var(--text);
+}
+
+.admin-page-actions {
+    --gap: var(--space-20);
+}
+
+/* Narrow reading width for single-record pages and forms. */
+.admin-narrow {
+    inline-size: 100%;
+    max-inline-size: 46rem;
+}
+
+/* Key figures ------------------------------------------------------------- */
+
+.admin-stats {
+    --grid-min: 13rem;
+}
+
+.admin-stat {
+    --card-gap: var(--space-20);
+
+    align-items: flex-start;
+    color: inherit;
+    text-decoration: none;
+}
+
+a.admin-stat:hover {
+    border-color: var(--border-control);
+}
+
+.admin-stat-label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-20);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+}
+
+.admin-stat-value {
+    color: var(--text);
+    font-size: 1.9rem;
+    font-weight: var(--font-weight-bold);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+/* Conventional status vocabulary ------------------------------------------
+ * `@admin/_list-status` renders a neutral soft badge; data-grid exposes the
+ * raw value as td[data-value], and a detail page writes
+ * <span class="badge" data-value="…">. Common lifecycle words pick an intent;
+ * an application maps its own words with one rule of the same shape. */
+
+td[data-value] .badge,
+.badge[data-value] {
+    text-transform: capitalize;
+}
+
+td[data-value="active"] .badge,
+.badge[data-value="active"],
+td[data-value="paid"] .badge,
+.badge[data-value="paid"],
+td[data-value="done"] .badge,
+.badge[data-value="done"],
+td[data-value="succeeded"] .badge,
+.badge[data-value="succeeded"],
+td[data-value="published"] .badge,
+.badge[data-value="published"],
+td[data-value="enabled"] .badge,
+.badge[data-value="enabled"] {
+    --intent: var(--success);
+    --intent-fg: var(--success-fg);
+    --intent-soft-fg: var(--success-soft-fg);
+}
+
+td[data-value="open"] .badge,
+.badge[data-value="open"],
+td[data-value="pending"] .badge,
+.badge[data-value="pending"],
+td[data-value="queued"] .badge,
+.badge[data-value="queued"],
+td[data-value="draft"] .badge,
+.badge[data-value="draft"],
+td[data-value="running"] .badge,
+.badge[data-value="running"] {
+    --intent: var(--warning);
+    --intent-fg: var(--warning-fg);
+    --intent-soft-fg: var(--warning-soft-fg);
+}
+
+td[data-value="overdue"] .badge,
+.badge[data-value="overdue"],
+td[data-value="failed"] .badge,
+.badge[data-value="failed"],
+td[data-value="error"] .badge,
+.badge[data-value="error"],
+td[data-value="blocked"] .badge,
+.badge[data-value="blocked"] {
+    --intent: var(--danger);
+    --intent-fg: var(--danger-fg);
+    --intent-soft-fg: var(--danger-soft-fg);
+}
+
+/* Command palette --------------------------------------------------------- */
+
+.admin-palette {
+    --gap: 0;
+
+    inline-size: min(36rem, calc(100vw - 2 * var(--space-30)));
+    margin-block-start: 12vh;
+    padding: 0;
+    overflow: hidden;
+}
+
+.admin-palette-search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-20);
+    padding: var(--space-20) var(--space-30);
+    border-block-end: var(--border-width) solid var(--border);
+    color: var(--text-muted);
+}
+
+.admin-palette-search .input {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: var(--font-size-md);
+}
+
+.admin-palette-search .input:focus-visible {
+    outline: none;
+}
+
+.admin-palette-list {
+    max-block-size: min(22rem, 50vh);
+    margin: 0;
+    padding: var(--space-20);
+    overflow-y: auto;
+    list-style: none;
+}
+
+.admin-palette-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-20);
+    padding: var(--space-20) var(--space-30);
+    border-radius: var(--radius);
+    color: var(--text);
+    cursor: pointer;
+}
+
+.admin-palette-option[aria-selected="true"] {
+    background: var(--state-selected);
+    color: var(--state-selected-fg, var(--text));
+}
+
+.admin-palette-option-label {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-palette-option-group {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+}
+
+.admin-palette-empty {
+    margin: 0;
     padding: var(--space-40);
-    border-inline-end: var(--border-width) solid var(--border);
+    text-align: center;
+}
+
+.admin-palette-hint {
+    --gap: var(--space-40);
+
+    padding: var(--space-20) var(--space-30);
+    border-block-start: var(--border-width) solid var(--border);
+    background: var(--surface-subtle);
+    font-size: var(--font-size-xs);
 }

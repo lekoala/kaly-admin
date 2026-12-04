@@ -15,13 +15,14 @@ use Admin\Controller\CustomersController;
 $v->layout('@admin/layout', ['shell' => $shell, 'current' => 'customers']);
 $v->title('Edit ' . $customer->name);
 ?>
-<hgroup>
-    <h1>Edit customer</h1>
-    <p class="muted">Customer <?= $v->e($customer->id) ?>. Only the fields in the form are accepted.</p>
-</hgroup>
+<?= $v->inc('@admin/_page-header', [
+    'title' => 'Edit customer',
+    'description' => 'Customer ' . $customer->id . '. Only the fields in the form are accepted.',
+    'back' => ['label' => $customer->name, 'href' => $url->for([CustomersController::class, 'show'], [$customer->id])],
+]) ?>
 
-<section class="card">
+<section class="card admin-narrow">
 <?= $form ?>
 </section>
 
-<p><a class="btn neutral ghost" href="<?= $v->url($url->for([CustomersController::class, 'show'], [$customer->id])) ?>">Cancel</a></p>
+<p class="admin-narrow"><a class="btn neutral ghost" href="<?= $v->url($url->for([CustomersController::class, 'show'], [$customer->id])) ?>">Cancel</a></p>

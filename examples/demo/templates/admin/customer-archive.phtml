@@ -21,12 +21,13 @@ $v->layout('@admin/layout', [
 $v->title('Archive ' . $customer->name);
 $archived = $customer->status === 'archived';
 ?>
-<hgroup>
-    <h1><?= $archived ? 'Already archived' : 'Archive customer' ?></h1>
-    <p class="muted"><?= $v->e($customer->name) ?> · <?= $v->e($customer->id) ?></p>
-</hgroup>
+<?= $v->inc('@admin/_page-header', [
+    'title' => $archived ? 'Already archived' : 'Archive customer',
+    'description' => $customer->name . ' · ' . $customer->id,
+    'back' => ['label' => $customer->name, 'href' => $url->for([CustomersController::class, 'show'], [$customer->id])],
+]) ?>
 
-<section class="card stack">
+<section class="card stack admin-narrow">
 <?php if ($archived): ?>
     <p class="alert warning">This customer is already archived. Nothing was changed.</p>
     <p><a class="btn neutral outline" href="<?= $v->url($url->for([CustomersController::class, 'show'], [$customer->id])) ?>">Back to the customer</a></p>

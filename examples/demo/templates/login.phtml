@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Demo-only sign-in page (no passwords, fixture principals).
+ * Demo-only sign-in page (no passwords, fixture principals). Each profile
+ * shows its tenant and permission count so the access rules are easy to try.
  *
  * @kaly-template
  * @var Kaly\Tpl\HtmlView $v
@@ -12,8 +13,23 @@ declare(strict_types=1);
  * @var Kaly\Router\UrlView $url
  * @var Kaly\Asset\AssetView $asset
  * @var Kaly\Http\Csrf\CsrfView $csrf
+ * @var Kaly\Http\Csp\Csp $csp
  */
 $error ??= null;
+$initials = static function (string $label): string {
+    $letters = [];
+    $words = preg_split('/\s+/u', trim($label));
+    foreach ($words === false ? [] : $words as $word) {
+        if (preg_match('/\p{L}/u', $word, $match) === 1) {
+            $letters[] = mb_strtoupper($match[0]);
+        }
+        if (count($letters) === 2) {
+            break;
+        }
+    }
+
+    return implode('', $letters);
+};
 ?>
 <!doctype html>
 <html lang="en">
@@ -21,29 +37,46 @@ $error ??= null;
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sign in · Kaly Admin demo</title>
+    <script nonce="<?= $v->attr($csp->nonce()) ?>">try{const t=localStorage.getItem("kaly-admin-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
     <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/actual-css/0.22.0/actual.full.min.css')) ?>">
+    <link rel="stylesheet" href="<?= $v->url($asset('@admin/admin.css')) ?>">
+    <link rel="stylesheet" href="<?= $v->url($asset('@app/demo.css')) ?>">
 </head>
-<body>
-<main class="center stack" style="padding: var(--space-40); max-width: 28rem">
-    <h1>Sign in</h1>
-    <div class="alert warning" role="note">Demo only: pick a fixture user. No passwords, synthetic data.</div>
+<body class="demo-login">
+<main class="stack demo-login-panel">
+    <div class="admin-brand">
+        <span class="avatar primary admin-brand-mark"><abbr>KA</abbr></span>
+        <span>Kaly Admin demo</span>
+    </div>
+    <section class="card stack">
+        <hgroup class="stack" style="--gap: var(--space-10)">
+            <h1>Sign in</h1>
+            <p class="muted">Pick a fixture profile to explore permissions and tenant scoping.</p>
+        </hgroup>
 <?php if ($error !== null): ?>
-    <div class="alert danger" role="alert"><?= $v->e($error) ?></div>
+        <div class="alert danger" role="alert"><?= $v->e($error) ?></div>
 <?php endif ?>
-    <form class="stack" method="post" action="<?= $v->url($url('login:submit')) ?>">
-        <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
-        <label class="field">
-            <span class="field-label">User</span>
-            <select class="select" name="user">
-<?php foreach ($users as $user): ?>
-                <option value="<?= $v->attr($user->id) ?>"><?= $v->e($user->name) ?> — tenant <?= $v->e(strtoupper($user->tenant)) ?></option>
+        <form class="stack" method="post" action="<?= $v->url($url('login:submit')) ?>">
+            <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
+            <fieldset class="stack demo-profiles">
+                <legend class="sr-only">Profile</legend>
+<?php foreach ($users as $index => $user): ?>
+<?php $count = count($user->permissions); ?>
+                <label class="demo-profile">
+                    <input type="radio" name="user" value="<?= $v->attr($user->id) ?>"<?= $index === 0 ? ' checked' : '' ?>>
+                    <span class="avatar"><abbr><?= $v->e($initials($user->name)) ?></abbr></span>
+                    <span class="stack demo-profile-text">
+                        <strong><?= $v->e($user->name) ?></strong>
+                        <span class="muted"><?= $count === 0 ? 'No permission' : $v->e($count . ' permission' . ($count > 1 ? 's' : '')) ?></span>
+                    </span>
+                    <span class="badge">Tenant <?= $v->e(strtoupper($user->tenant)) ?></span>
+                </label>
 <?php endforeach ?>
-            </select>
-        </label>
-        <div class="cluster form-actions">
+            </fieldset>
             <button class="btn primary" type="submit">Sign in</button>
-        </div>
-    </form>
+        </form>
+    </section>
+    <p class="muted demo-login-note">Demo only: no passwords, synthetic data.</p>
 </main>
 </body>
 </html>

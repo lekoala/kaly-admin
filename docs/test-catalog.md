@@ -110,6 +110,24 @@ product list with tenant-scoped rows and totals through the same list transport.
 Product text is escaped in the list, detail and form, including values that
 contain markup.
 
+### P06.dashboard — Tenant-scoped dashboard
+
+The admin home shows the tenant's key figures (customers, products, outstanding
+invoices, failed tasks), what needs attention and the latest changes. Every
+figure links to its list, every change links to its record, and record text is
+escaped.
+
+### P06.reader — Dashboard shortcuts follow permissions
+
+A reader does not get the product creation shortcut; the target handler still
+authorizes its own request.
+
+### P07 — List column presentation options are validated
+
+A list column accepts only data-grid's own formats (`date`, `datetime`,
+`number`, `boolean`) and alignments (`start`, `center`, `end`); anything else
+fails when the definition is built, not in the browser.
+
 ## Q — Queries and data sources
 
 ### Q01.defaults — Query defaults and canonical round trip
@@ -219,6 +237,12 @@ Product create, update and deactivate enforce their separate permissions, CSRF
 and tenant-scoped lookups. A submitted tenant is ignored in favour of the
 authenticated principal.
 
+### R10 — Dashboard figures and activity stay in the tenant
+
+Counts, invoice totals and recent changes on the dashboard come only from the
+principal's tenant; another tenant's records, names and identifiers never
+appear.
+
 ## F — Forms and input handling
 
 ### F01 — Valid update
@@ -325,7 +349,10 @@ refetch page one or lose the current sort and filters.
 
 With JavaScript enabled, the grid loads, sorts, filters and pages without
 duplicate controls, unintended data requests or lost selection and query state.
-Clicking a row activates its default view action.
+Clicking a row activates its default view action. In the shell, Ctrl/⌘ K
+opens the command palette with ranked destinations and the current page's
+actions, Escape closes it, the theme choice applies and persists, and a success
+message appears in the status bar.
 
 ### U03 — Narrow viewport and keyboard
 

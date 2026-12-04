@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Page heading: optional back link, title, lede and trailing actions.
+ *
+ *   $v->start('actions'); ?><a class="btn primary" href="…">New</a><?php $v->end();
+ *   echo $v->inc('@admin/_page-header', [
+ *       'title' => 'Customers',
+ *       'description' => 'Tenant-scoped customers.',
+ *       'back' => ['label' => 'Customers', 'href' => $url->for([...])],
+ *       'actions' => $v->block('actions'),
+ *   ]);
+ *
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var string $title
+ * @var string|null $description
+ * @var array{label:string,href:string|Stringable}|null $back
+ * @var Kaly\Tpl\Html|null $actions Trusted markup captured by the page
+ */
+$description ??= null;
+$back ??= null;
+$actions ??= null;
+$hasActions = $actions !== null && trim((string) $actions) !== '';
+?>
+<header class="admin-page-head">
+    <div class="stack admin-page-title">
+<?php if ($back !== null): ?>
+        <a class="admin-back" href="<?= $v->url($back['href']) ?>"><?= $v->inc('@admin/_icon', ['name' => 'arrow-left']) ?><span><?= $v->e($back['label']) ?></span></a>
+<?php endif ?>
+        <h1><?= $v->e($title) ?></h1>
+<?php if ($description !== null && $description !== ''): ?>
+        <p class="muted"><?= $v->e($description) ?></p>
+<?php endif ?>
+    </div>
+<?php if ($hasActions): ?>
+    <div class="cluster admin-page-actions">
+<?= $actions ?>
+    </div>
+<?php endif ?>
+</header>

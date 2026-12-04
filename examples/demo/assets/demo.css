@@ -1,0 +1,82 @@
+/* Demo application styles (sign-in page only). Values derive from Actual
+   tokens so the page follows the light/dark theme. */
+
+.demo-login {
+    display: grid;
+    place-items: center;
+    min-block-size: 100dvh;
+    padding: var(--space-40);
+    background: var(--surface-subtle);
+}
+
+.demo-login-panel {
+    --gap: var(--space-40);
+
+    inline-size: min(100%, 30rem);
+}
+
+.demo-login-panel h1 {
+    margin: 0;
+    font-size: 1.6rem;
+    letter-spacing: -0.02em;
+}
+
+.demo-login-panel hgroup p {
+    margin: 0;
+}
+
+.demo-profiles {
+    --gap: var(--space-20);
+
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.demo-profile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-30);
+    padding: var(--space-20) var(--space-30);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.demo-profile:hover {
+    background: var(--hover-overlay);
+}
+
+.demo-profile:has(input:checked) {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 1px var(--primary);
+}
+
+.demo-profile:has(input:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-outline-offset);
+}
+
+.demo-profile input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.demo-profile-text {
+    --gap: 0;
+
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.demo-profile-text .muted {
+    font-size: var(--font-size-sm);
+}
+
+.demo-login-note {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    text-align: center;
+}

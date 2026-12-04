@@ -44,7 +44,7 @@ src/
   Admin.php             # mount(): templates, Shell, guard, identity -> CSRF -> guard
   AdminGuard.php        # deny-by-default permission on Kaly Authentication
   Shell.php             # brand + explicit nav + optional logout destination
-  NavItem.php           # stable key, label, route/action destination, params, icon, permission
+  NavItem.php           # stable key, label, route/action destination, params, icon, permission, group
   Flash.php             # one-shot messages on SessionInterface
   List/
     ListSpec.php        # allowed sorts/filters/operators, page bounds
@@ -52,20 +52,24 @@ src/
     ListPage.php        # projected rows + scoped total + grid response
     ListSort.php
     ListFilter.php
-    ListColumn.php      # explicit column/display declaration
+    ListColumn.php      # explicit column/display declaration (+ data-grid format/align)
     ListAction.php      # row action with application-resolved URL and default row click
     ListDefinition.php  # one standard list: nav key, endpoint, columns/filters/actions
     ListResponder.php   # HTML/JSON/data-grid boundary
 templates/
-  layout.phtml          # Actual CSS sidebar shell, messages, head/scripts stacks
+  layout.phtml          # sidebar shell, drawer, account menu, palette, status bar
   list.phtml            # standard list, local rows or remote state
+  _page-header.phtml    # title, lede, back link, actions
+  _icon.phtml           # sprite icon
+  _time.phtml           # localized <time>
   _list-status.phtml
-  _list-time.phtml
-  _nav.phtml
+  _nav.phtml            # grouped navigation
 assets/
-  admin.css             # tiny layout policy on top of Actual CSS
-  vendor/actual-css/0.22.0/
+  admin.css             # shell composition + admin patterns on Actual tokens
+  admin.js              # theme, palette, status-bar flash, drawer close
+  vendor/actual-css/0.22.0/   # CSS + JS runtime
   vendor/data-grid/3.12.0/
+  vendor/tabler-icons/3.55.0/ # outline subset sprite (tools/icons)
 examples/demo/          # one runnable app: routes, SQL, forms, actions
 tests/                  # HTTP integration + package parser tests
 ```

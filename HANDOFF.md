@@ -10,6 +10,12 @@ Read [AGENTS.md](AGENTS.md), then this file, [SPIKE-REPORT.md](SPIKE-REPORT.md),
   Candidate 0.1 is **not tagged or published**; final maintainer review remains.
 - Supported runtime: modern browsers with JavaScript enabled. Server-first, not
   JavaScript-free. The shell has one global `noscript` notice.
+- UX pass (2026-12-04): grouped sidebar with sprite icons, drawer below 64rem,
+  account flyout (theme light/dark/system + sign-out), Ctrl/⌘ K command
+  palette, success flash in Actual's status bar, shared `@admin/_page-header`,
+  localized `@admin/_time`, status-badge vocabulary, data-grid `format`/`align`
+  on `ListColumn`, a real tenant-scoped dashboard and a profile-card sign-in.
+  Actual's JS runtime is loaded again (flyout, dialog/drawer, commands, status).
 - Routing: ordinary admin pages use Kaly's native convention routing.
   `Admin::mount()` no longer disables it. Demo controllers live in
   `examples/demo/modules/Admin/src/Controller` under `Admin\Controller`;
@@ -25,8 +31,9 @@ Read [AGENTS.md](AGENTS.md), then this file, [SPIKE-REPORT.md](SPIKE-REPORT.md),
   route or a controller/action pair.
 - Identity, tenant scope, permissions, SQL, forms and business actions stay in
   the application. There is no Resource/ORM/reflection/action executor.
-- `composer test` is green: **47 tests / 354 assertions**.
-- `composer catalog`: **50 documented, 47 implemented, 3 missing**
+- `composer test` is green: **51 tests / 384 assertions**. `tools/browser/run.sh`
+  is green (palette, theme, toast and drawer included).
+- `composer catalog`: **54 documented, 51 implemented, 3 missing**
   (`U02`, `U03`, `U04`), 0 unknown/duplicate/uncatalogued.
 - Dependencies: Kaly 0.18.0 plus the staged upstream `UrlView::for()` addition,
   kaly-tpl 0.7.0, kaly-forms 0.4.0, kaly-tests 0.8.0, data-grid 3.12.0,
@@ -102,6 +109,23 @@ Read [AGENTS.md](AGENTS.md), then this file, [SPIKE-REPORT.md](SPIKE-REPORT.md),
 - data-grid: after initialization authored `th[data-field]` becomes
   `th[data-column-id]`; the internal table does not keep `data-row-key`. Browser
   assertions must use column ids, cell content and action labels.
+- Shell JavaScript is split: Actual's runtime owns flyout, dialog/drawer,
+  `command`/`commandfor` and the status bar; `assets/admin.js` only adds the
+  theme choice, the palette, flash → status bar, date localization and drawer
+  close. Do not re-implement an Actual behavior there.
+- The palette reads the sidebar links (already permission-filtered by the
+  server) and `.admin-page-actions a[href]` of the current page. Put a page's
+  primary links in `@admin/_page-header` actions and they become commands.
+- Icons come from the sprite only. Add the Tabler name to
+  `tools/icons/icons.txt`, run `tools/icons/build-sprite.php` on an extracted
+  `@tabler/icons` package and commit the regenerated `icons.svg`.
+- Instants render through `@admin/_time` (server UTC fallback, browser
+  locale/zone via `admin.js`), the same rule as data-grid `datetime` columns.
+  Do not print raw ISO strings in pages.
+- Status colours come from the vocabulary in `admin.css`
+  (`td[data-value] .badge`, `.badge[data-value]`), not from per-page classes.
+- Hidden radio inputs (demo sign-in) are clicked through their label in the
+  browser harness; Playwright refuses to click the covered input.
 - JavaScript is required. Do not reintroduce fallback routes, templates,
   controls or execution paths for JavaScript-disabled browsers; the global
   `noscript` notice is the only affordance.

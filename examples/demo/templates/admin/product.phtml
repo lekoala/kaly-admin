@@ -23,39 +23,36 @@ $v->title($product->name);
 $canEdit = $auth->allows(Demo\Auth\Permission::PRODUCTS_UPDATE);
 $canDeactivate = $auth->allows(Demo\Auth\Permission::PRODUCTS_DEACTIVATE);
 ?>
-<p><a class="btn neutral ghost sm" href="<?= $v->url($url->for([ProductsController::class, 'index'])) ?>">← Back to products</a></p>
+<?php $v->start('actions') ?>
+<?php if ($canDeactivate && $product->status !== 'inactive'): ?>
+    <a class="btn danger outline" href="<?= $v->url($url->for([ProductController::class, 'deactivate'], [$product->id])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'archive']) ?>Deactivate</a>
+<?php endif ?>
+<?php if ($canEdit): ?>
+    <a class="btn primary" href="<?= $v->url($url->for([ProductController::class, 'edit'], [$product->id])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'pencil']) ?>Edit</a>
+<?php endif ?>
+<?php $v->end() ?>
+<?= $v->inc('@admin/_page-header', [
+    'title' => $product->name,
+    'description' => 'Product ' . $product->id . ' · ' . $product->sku,
+    'back' => ['label' => 'Products', 'href' => $url->for([ProductsController::class, 'index'])],
+    'actions' => $v->block('actions'),
+]) ?>
 
-<hgroup>
-    <h1><?= $v->e($product->name) ?></h1>
-    <p class="muted">Product <?= $v->e($product->id) ?> · <?= $v->e($product->sku) ?></p>
-</hgroup>
-
-<section class="card stack">
+<section class="card stack admin-narrow">
     <dl class="data-list">
         <dt>SKU</dt>
         <dd><?= $v->e($product->sku) ?></dd>
         <dt>Name</dt>
         <dd><?= $v->e($product->name) ?></dd>
         <dt>Price</dt>
-        <dd><?= $v->e(number_format($product->priceCents / 100, 2, '.', ' ') . ' EUR') ?></dd>
+        <dd><?= $v->money($product->priceCents / 100, 'EUR') ?></dd>
         <dt>Status</dt>
-        <dd><span class="badge soft <?= $product->status === 'active' ? 'success' : 'neutral' ?>"><?= $v->e($product->status) ?></span></dd>
+        <dd><span class="badge" data-value="<?= $v->attr($product->status) ?>"><?= $v->e($product->status) ?></span></dd>
         <dt>Updated</dt>
-        <dd><time datetime="<?= $v->attr($product->updatedAt) ?>"><?= $v->e($product->updatedAt) ?></time></dd>
+        <dd><?= $v->inc('@admin/_time', ['value' => $product->updatedAt]) ?></dd>
 <?php if ($product->deactivatedAt !== null): ?>
         <dt>Deactivated</dt>
-        <dd><time datetime="<?= $v->attr($product->deactivatedAt) ?>"><?= $v->e($product->deactivatedAt) ?></time></dd>
+        <dd><?= $v->inc('@admin/_time', ['value' => $product->deactivatedAt]) ?></dd>
 <?php endif ?>
     </dl>
-
-<?php if ($canEdit || ($canDeactivate && $product->status !== 'inactive')): ?>
-    <div class="cluster">
-<?php if ($canEdit): ?>
-        <a class="btn primary" href="<?= $v->url($url->for([ProductController::class, 'edit'], [$product->id])) ?>">Edit</a>
-<?php endif ?>
-<?php if ($canDeactivate && $product->status !== 'inactive'): ?>
-        <a class="btn danger outline" href="<?= $v->url($url->for([ProductController::class, 'deactivate'], [$product->id])) ?>">Deactivate</a>
-<?php endif ?>
-    </div>
-<?php endif ?>
 </section>

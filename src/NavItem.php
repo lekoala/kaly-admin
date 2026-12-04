@@ -13,6 +13,10 @@ namespace Kaly\Admin;
  *
  * `permission` is only used to hide the link; every handler still authorizes
  * its own request.
+ *
+ * `icon` names a symbol of the package sprite (Tabler outline subset listed in
+ * tools/icons/icons.txt). `group` is an optional sidebar heading: consecutive
+ * entries sharing a group are listed under it.
  */
 final readonly class NavItem
 {
@@ -27,5 +31,6 @@ final readonly class NavItem
         public array $params = [],
         public ?string $icon = null,
         public ?string $permission = null,
+        public ?string $group = null,
     ) {}
 }

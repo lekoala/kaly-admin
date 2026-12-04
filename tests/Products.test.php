@@ -120,7 +120,7 @@ return [
 
         $id = basename($location);
         $detail = $demo->body($location);
-        expect($detail)->toContain('Product created.')->toContain('P5 Created')->toContain('12.34 EUR');
+        expect($detail)->toContain('Product created.')->toContain('P5 Created')->toContain('12.34');
         expect(jsonInt(findProductRow($demo, $id), 'priceCents'))->toBe(1234);
 
         $duplicateToken = $demo->csrfToken('/admin/product/create');
@@ -247,7 +247,7 @@ return [
             ->response();
         expectResponse($updated, 'update')->toHaveStatus(303)->toHaveLocation('/admin/product/show/p-1001');
         $detail = $demo->body('/admin/product/show/p-1001');
-        expect($detail)->toContain('Product saved.')->toContain('Kaly Mug Updated')->toContain('18.00 EUR');
+        expect($detail)->toContain('Product saved.')->toContain('Kaly Mug Updated')->toContain('18.00');
         expect(findProductRow($demo, 'p-1001')['sku'])->toBe('KALY-MUG-2');
     }),
 

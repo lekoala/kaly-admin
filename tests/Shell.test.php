@@ -31,13 +31,22 @@ return [
         expectResponse($response, 'dashboard')->toHaveStatus(200);
         $html = (string) $response->getBody();
 
-        expect($html)->toContain('class="sidebar-shell"');
+        expect($html)->toContain('class="sidebar-shell admin-shell"');
         expect($html)->toContain('<title>Dashboard · Kaly Admin demo</title>');
         expect($html)->toContain('href="/admin" aria-current="page"');
         expect($html)->toContain('Alice &lt;Editor A&gt;');
         expect($html)->notToContain('Alice <Editor A>');
         expect($html)->toContain('/admin/vendor/actual-css/0.22.0/actual.full.min.css');
-        expect($html)->notToContain('<script');
+        // JavaScript is required: Actual's runtime, then the shell behavior.
+        expect($html)->toContain('/admin/vendor/actual-css/0.22.0/actual.full.js');
+        expect($html)->toContain('/admin/admin.js');
+        // Grouped navigation with sprite icons, the drawer copy and the palette.
+        expect($html)->toContain('<span class="overline admin-nav-heading">Records</span>');
+        expect($html)->toContain('icons.svg#layout-dashboard');
+        expect($html)->toContain('id="admin-drawer"');
+        expect($html)->toContain('id="admin-palette"');
+        // Account monogram derived from the escaped principal label.
+        expect($html)->toContain('<abbr>AE</abbr>');
     }),
 
     test('P01.nav', static function (DemoApp $demo): void {

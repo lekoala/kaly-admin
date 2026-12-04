@@ -16,11 +16,11 @@ $v->layout('@admin/layout', [
 ]);
 $v->title('Settings');
 ?>
-<hgroup>
-    <h1>Settings</h1>
-    <p class="muted">A custom page using the shared shell and the same form tooling as the rest of the application.</p>
-</hgroup>
+<?= $v->inc('@admin/_page-header', [
+    'title' => 'Settings',
+    'description' => 'A custom page using the shared shell and the same form tooling as the rest of the application.',
+]) ?>
 
-<section class="card">
+<section class="card admin-narrow">
 <?= $form ?>
 </section>

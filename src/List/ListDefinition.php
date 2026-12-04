@@ -18,7 +18,7 @@ final readonly class ListDefinition
      * @param string|array<mixed>|null $endpoint Named route or controller/action destination
      * @param array<string,list<array{value:string,text:string}>> $filterOptions
      * @param list<ListAction> $rowActions
-     * @param list<array{label:string,href:string,intent?:string}> $headerActions
+     * @param list<array{label:string,href:string,intent?:string,icon?:string}> $headerActions
      */
     public function __construct(
         public string $nav,

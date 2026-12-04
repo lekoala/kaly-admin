@@ -12,7 +12,7 @@ function assert(condition, message) {
 
 async function signIn(page) {
     await page.goto(`${baseUrl}/`);
-    await page.selectOption('select[name=user]', 'alice');
+    await page.locator('label:has(input[name=user][value=alice])').click();
     await Promise.all([page.waitForURL('**/admin'), page.click('button[type=submit]')]);
 }
 
@@ -67,6 +67,50 @@ await page.waitForTimeout(250);
 assert((await page.locator('data-grid tbody tr').filter({ has: page.locator('td') }).count()) >= 1, 'Tasks grid has rows');
 assert((await page.locator('data-grid tbody tr').first().locator('[data-action]').count()) === 1, 'Tasks retry action renders');
 
+// Shell: command palette, theme choice, flash toast.
+await page.goto(`${baseUrl}/admin`);
+await page.keyboard.press('Control+k');
+await page.waitForSelector('#admin-palette[open]');
+assert(
+    await page.evaluate(() => document.activeElement?.closest('#admin-palette') !== null),
+    'The palette focuses its search field',
+);
+await page.keyboard.type('prod');
+assert(
+    (await page.locator('#admin-palette [role=option][aria-selected=true]').textContent()).includes('Products'),
+    'Typing ranks the matching destination first',
+);
+await Promise.all([page.waitForURL('**/admin/products'), page.keyboard.press('Enter')]);
+await page.keyboard.press('Control+k');
+await page.waitForSelector('#admin-palette[open]');
+await page.keyboard.type('new');
+assert(
+    (await page.locator('#admin-palette [role=option][aria-selected=true]').textContent()).includes('New product'),
+    'The palette offers the current page actions',
+);
+await page.keyboard.press('Escape');
+assert(!(await page.locator('#admin-palette').evaluate((dialog) => dialog.open)), 'Escape closes the palette');
+
+await page.click('#admin-account-trigger');
+await page.click('[data-admin-theme=dark]');
+assert((await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark', 'Dark theme applies');
+await page.reload();
+assert((await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark', 'Theme choice persists');
+await page.click('#admin-account-trigger');
+await page.click('[data-admin-theme=system]');
+assert((await page.evaluate(() => document.documentElement.dataset.theme)) === undefined, 'System theme clears the override');
+
+await page.goto(`${baseUrl}/admin/customers/edit/c-1001`);
+await Promise.all([page.waitForURL('**/admin/customers/show/c-1001'), page.click('main form button[type=submit]')]);
+await page.waitForSelector('#admin-status.is-open');
+assert((await page.locator('#admin-status').textContent()).includes('saved'), 'A success flash shows in the status bar');
+
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto(`${baseUrl}/admin`);
+await page.click('.admin-drawer-trigger');
+await page.waitForSelector('#admin-drawer[open]');
+assert(await page.locator('#admin-drawer .nav-link[href$="/admin/customers"]').isVisible(), 'The drawer lists the navigation');
+await page.keyboard.press('Escape');
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(`${baseUrl}/admin/customers`);
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
