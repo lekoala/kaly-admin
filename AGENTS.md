@@ -15,6 +15,16 @@ Build the smallest useful administration layer for Kaly. Prefer reuse, compositi
 - Deny access by default. Scope both list and record operations. Check every direct request, not just button visibility. CSRF on mutations; escaping at the output boundary; no mass assignment.
 - Follow existing Kaly package conventions for PHP version, namespace, Composer, style, tests and CI after inspecting current repositories. Do not select versions from memory.
 
+## Kaly application skill
+
+Before any framework-facing change, load the repository copy of Kaly's official
+application-development skill: [.agents/skills/kaly/SKILL.md](.agents/skills/kaly/SKILL.md)
+and the relevant files under `.agents/skills/kaly/references/`. It was copied
+from `vendor/lekoala/kaly/skills/kaly` for the installed Kaly version; the
+installed source remains authoritative. Use it to check module structure,
+native convention routing, URL generation, DI, views and security. Treat it as
+guidance, not as a reason to add abstractions the spike does not need.
+
 ## Server-first, JavaScript-enabled
 
 Kaly Admin is a server-first administration toolkit targeting modern browsers
