@@ -66,6 +66,14 @@ Each phase is a reviewable increment, not a requirement to create a PR immediate
 
 **Gate:** another developer can install and configure the demo from the docs; all critical tests pass; no hidden build step or implicit record exposure. Unresolved contract/security issues block release, not necessarily the spike report.
 
+## P6a — Test catalog spike (Kaly Admin only)
+
+- [x] Replace `docs/acceptance.md` with a single scenario catalog and update links. *(docs/test-catalog.md)*
+- [x] Normalize scenario IDs (`U01.plain`, `U01.grid`, `P05.list`, `R06` versus `Q06`) and use identifier-only PHP test names. *(52 tests, one definition per scenario)*
+- [x] Build a small external comparator over a complete `kaly-tests --plan` document. *(composer catalog; parser and diff covered by tests/TestCatalog.test.php)*
+- [x] Report documented, implemented, missing, unknown, duplicate and uncatalogued entries, with a catalog SHA-256; keep completeness non-blocking and expose `--require-complete`. *(49 documented, 46 implemented, 3 missing, 0 unknown/duplicate)*
+- [ ] Phase 6b: decide from real use whether kaly-tests needs contract metadata, catalog titles in output, execution status, evidence fingerprints or a registered API. **No runner changes in 6a.**
+
 ## Later, only when justified
 
 | Candidate | Trigger |

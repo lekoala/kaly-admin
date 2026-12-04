@@ -1,11 +1,11 @@
 # Spike report
 
-Status: **P0–P5 done; candidate 0.1, not tagged or published.** Unchecked or "TBD" sections are not evidence.
+Status: **P0–P5 and P6a done; candidate 0.1, not tagged or published.** Unchecked or "TBD" sections are not evidence.
 Last update: 2026-12-04.
 
 ## Summary / recommendation
 
-- Implemented: package skeleton on released dependencies; `Admin::mount()` that always installs identity → CSRF → `AdminGuard` (deny by default); tooling (Mago fmt/lint/analyze/guard, kaly-tests, CI file); `@admin` layout on Actual CSS `sidebar-shell` with no-JS narrow navigation; explicit `Shell`/`NavItem` menu; package assets served without Node (dev server and publisher, deployment documented in README); demo app with a public Login module and a guarded Admin module; custom pages (dashboard, settings); configurable admin mount proven at `/staff` (R02); **read-only customers list over SQLite** with one `ListQuery` serving HTML and JSON (`{rows,total}`), allowlisted sorts/filters, capped page size, escaped cells and stable IDs; opt-in data-grid enhancement; **invoices** external-style fake with a safe 502 failure path; **customer detail/edit/archive** with kaly-forms, Kaly CSRF/InputMapper, allow-listed DTO, 422 re-render and 303 redirect; **failed-task retry** as one explicit domain operation; **settings form** on the same shell; package `Flash` on `SessionInterface`; P4 audit and adopter guide; **P5 Products**: list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav, separate create/update/deactivate permissions, app-owned create with DB-enforced per-tenant SKU uniqueness; **data-grid 3.12.0 state block** so the enhanced list starts from the server query and rows; 46 tests / 335 assertions.
+- Implemented: package skeleton on released dependencies; `Admin::mount()` that always installs identity → CSRF → `AdminGuard` (deny by default); tooling (Mago fmt/lint/analyze/guard, kaly-tests, CI file); `@admin` layout on Actual CSS `sidebar-shell` with no-JS narrow navigation; explicit `Shell`/`NavItem` menu; package assets served without Node (dev server and publisher, deployment documented in README); demo app with a public Login module and a guarded Admin module; custom pages (dashboard, settings); configurable admin mount proven at `/staff` (R02); **read-only customers list over SQLite** with one `ListQuery` serving HTML and JSON (`{rows,total}`), allowlisted sorts/filters, capped page size, escaped cells and stable IDs; opt-in data-grid enhancement; **invoices** external-style fake with a safe 502 failure path; **customer detail/edit/archive** with kaly-forms, Kaly CSRF/InputMapper, allow-listed DTO, 422 re-render and 303 redirect; **failed-task retry** as one explicit domain operation; **settings form** on the same shell; package `Flash` on `SessionInterface`; P4 audit and adopter guide; **P5 Products**: list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav, separate create/update/deactivate permissions, app-owned create with DB-enforced per-tenant SKU uniqueness; **data-grid 3.12.0 state block** so the enhanced list starts from the server query and rows; **P6a test catalog** with identifier-only tests and an external completeness report; 52 tests / 365 assertions.
 - Deferred: custom error pages; real-browser automation of data-grid and narrow viewport (U02/U03); delete (decided against for 0.1); `--prefer-lowest` and the GitHub workflow (repo not pushed).
 - Blocked: nothing. Frictions are listed below.
 - Recommendation: **candidate 0.1** after a maintainer review and a real-browser pass. Do not tag or publish from the spike.
@@ -46,10 +46,10 @@ Last update: 2026-12-04.
 
 - Installation: `composer install` (PHP ≥ 8.3 + `pdo_sqlite`, no Node).
 - Demo: `composer serve` → http://127.0.0.1:8080/admin (redirects to `/login`; pick a fixture user). `examples/demo/.env` sets `APP_DEBUG=true` (dev asset URLs). Customers live in `examples/demo/temp/demo.sqlite` (seeded on first boot; delete to reseed). Production-like: `APP_DEBUG=false` in `examples/demo/.env.local` then `composer demo:publish`.
-- Tests: `composer test` (format, lint, analyze, guard, kaly-tests). Suite only: `composer test:suite`. 46 tests / 335 assertions (5 HTTP suites + a package parser suite).
-- Verified locally on 2026-12-03 and again on 2026-12-04 after updating Kaly 0.18.0 / kaly-tpl 0.7.0 / kaly-forms 0.4.0 / kaly-tests 0.7.0 / data-grid 3.12.0 / mago 1.63.2: `composer test` green (46 tests / 335 assertions) on PHP 8.5.13; `kaly-tests` green on PHP 8.3.21/8.4.7/8.5.13. `--prefer-lowest` and the GitHub workflow **not run** (repo not pushed).
+- Tests: `composer test` (format, lint, analyze, guard, kaly-tests). Suite only: `composer test:suite`. 52 tests / 365 assertions (5 HTTP suites + a package parser suite).
+- Verified locally on 2026-12-03 and again on 2026-12-04 after updating Kaly 0.18.0 / kaly-tpl 0.7.0 / kaly-forms 0.4.0 / kaly-tests 0.7.0 / data-grid 3.12.0 / mago 1.63.2: `composer test` green (52 tests / 365 assertions) on PHP 8.5.13; `kaly-tests` green on PHP 8.3.21/8.4.7/8.5.13. `--prefer-lowest` and the GitHub workflow **not run** (repo not pushed).
 - Browser checks: **no real browser**. curl on the built-in server: anonymous 303 → login, login 303 → `/admin`, dashboard/customer list/detail/edit/invoices/tasks/settings/product list/create/edit/detail/deactivate/grid 200, CSS 200 `text/css`, `/_assets/admin/../../composer.json` 404.
-- Acceptance results: R01 (nav duplicates), R02 (`/staff` mount; old prefix 404), R03 (custom pages + list/data), R04 (reader can view, direct edit/archive/retry/settings/product mutations denied), R05 (cross-tenant 404 across detail/edit/update/archive/retry/product update/deactivate), R06/Q06 (rows and totals scoped), R07 (GET on POST → 405), Q01/Q02 (valid query defaults, malformed input), Q03 (injection-like search/filter), Q04 (HTML/JSON parity for customers and products), Q05 (empty/out-of-range), Q06 (failed upstream → generic 502), F01–F05 (valid/invalid update, mass assignment, CSRF, escaping; product create/edit/duplicate), A01–A04 (no GET side effect, archive/deactivate/retry, impossible transition, no open redirect), U01 (plain list without JS; grid state block equals the JSON endpoint), U04 (no Node; publisher run), U05 (settings). Not covered: U02 real browser data-grid JS, U03 narrow viewport/keyboard; delete by decision.
+- Acceptance results: R01 (nav duplicates), R02 (`/staff` mount; old prefix 404), R03 (custom pages + list/data), R04 (reader can view, direct edit/archive/retry/settings/product mutations denied), R05 (cross-tenant 404 across detail/edit/update/archive/retry/product update/deactivate), R06 (rows and totals scoped), R07 (GET on POST → 405), Q01/Q02 (valid query defaults, malformed input), Q03 (injection-like search/filter), Q04 (HTML/JSON parity for customers and products), Q05 (empty/out-of-range), Q06 (failed upstream → generic 502), F01–F05 (valid/invalid update, mass assignment, CSRF, escaping; product create/edit/duplicate), A01–A04 (no GET side effect, archive/deactivate/retry, impossible transition, no open redirect), U01.plain (plain list without JS), U01.grid (grid state block equals the JSON endpoint), U04 (no Node; publisher run), U05 (settings). Not covered: U02 real browser data-grid JS, U03 narrow viewport/keyboard; delete by decision.
 
 ## Complexity audit
 
@@ -70,7 +70,7 @@ Last update: 2026-12-04.
 ## P4 audit
 
 - **Four demo cases verified.** Customers (list/detail/edit/archive), invoices (read-only fake + failure), failed tasks (retry) and settings (form) are covered by HTTP tests. A curl run against `composer serve` (PHP 8.5.13) returned 200 for `/admin`, the customer list/detail/edit, invoices, tasks, settings and the grid page; CSS 200 `text/css`; the `/_assets/admin/../../composer.json` traversal returned 404. No real browser was available for U02/U03.
-- **Compatibility:** the full suite is green on PHP 8.3.21, 8.4.7 and 8.5.13 (46 tests / 335 assertions on each, after P5). `--prefer-lowest` and the GitHub workflow were not run because the repo has no remote.
+- **Compatibility:** the full suite is green on PHP 8.3.21, 8.4.7 and 8.5.13 (52 tests / 365 assertions on each, after P5). `--prefer-lowest` and the GitHub workflow were not run because the repo has no remote.
 - **Audit fixes:** moved `InvoiceSourceException` to its own file (PSR-4 correctness); fixed `archived_at` when the status field archives a customer (SQLite compared a bound string to an integer, so the `CASE` never fired) and added a regression assertion; added parser tests for defaults, cap, multi-sort, `in`/`empty` and malformed input; added a `%` filter case to Q03; added missing settings CSRF coverage.
 - **No speculative abstraction added.** The rejected Resource/Repository/DataSource/Action hierarchy is documented in `docs/contracts.md` and `docs/architecture.md`; routes, SQL, forms and actions remain app code. The package adds only `Flash` beyond the list query and shell.
 - **Security review:** every POST goes through Kaly `CsrfMiddleware` (F04 includes customer, archive, retry and settings); `AdminGuard` is always installed; each handler re-checks permission and tenant-scopes the lookup (R04/R05); no mass assignment (F03); output is escaped (F05); redirects are named routes only (A04); no arbitrary class/method or SQL identifier comes from a URL (Q02/Q03).
@@ -120,10 +120,48 @@ Last update: 2026-12-04.
   P5 demonstrates an app-owned create flow. No generic create contract; delete
   still needs retention semantics and remains absent.
 
+## P6a — test catalog spike
+
+- **Scope:** Kaly Admin only. No kaly-tests changes, no runner API, no execution
+  status, no evidence integration.
+- **Registry:** `docs/test-catalog.md` replaces `docs/acceptance.md`. Explicit
+  `### ID — Title` scenarios are the executable contracts; `##` headings are
+  documentation groups; other `###` headings are ignored.
+- **Identifiers:** one test definition per scenario, identifier-only test names
+  (`Q04`, `U01.plain`, `P05.list`). The semantic conflict was resolved as
+  `R06` (tenant isolation) and `Q06` (external-source failure); combined
+  `R03/R04` became `R03.list-data` after reviewing what the test actually
+  asserts.
+- **Comparator:** `composer catalog` runs `kaly-tests --plan`, rejects filtered,
+  restricted, empty, incomplete or invalid plans, counts definitions rather
+  than dataset cases, resolves titles from the catalog and reports the catalog
+  SHA-256. `--require-complete` is opt-in and currently fails on U02/U03/U04.
+- **Before** (`docs/acceptance.md` versus the suite): 28 documented, 24 with at
+  least one test, 4 missing (`R06`, `U02`, `U03`, `U04`), 10 IDs shared by
+  multiple tests, 2 untagged tests and one combined `R03/R04` reference; `P01`
+  and `P02` were not documented at all.
+- **After:** 49 documented scenarios, 46 implemented, 3 missing (`U02`, `U03`,
+  `U04`), 0 unknown identifiers, 0 invalid references, 0 duplicate
+  implementations and 6 deliberately uncatalogued tool tests. The tool tests
+  cover the Markdown parser, plan validation and diff semantics.
+- **Effort:** one catalog (49 scenarios), 46 test renames, three small support
+  classes, one CLI script and six tool tests. No production `src/` change.
+- **Friction:** identifier-only test output is noticeably less readable in the
+  native runner; the catalog report restores titles. Renaming tests changed
+  `file::name` identities, so failure history and reusable evidence keys from
+  before P6a no longer match. Markdown parsing must stay strict enough to reject
+  `Q04: old title` and `R03/R04` rather than silently treating them as
+  uncatalogued.
+- **Evaluation:** the external report is cheap, useful and already exposes the
+  three intentional gaps without inventing a gate. Phase 6b should be decided
+  from daily use: the strongest candidates are catalog titles in runner output
+  and explicit contract metadata; execution status and evidence fingerprints
+  remain deferred.
+
 ## Remaining questions before 0.1
 
-- Security gaps: no browser-level CSRF/JS automation; the data-grid JS path is asserted at the markup/contract level. Delete is intentionally absent; create is app-owned and demonstrated on Products.
-- Integration gaps: data-grid initial render/query preservation (documented limitation); no custom error pages; `--prefer-lowest` not run.
+- Security gaps: no browser-level CSRF/JS automation; the data-grid JS path is asserted at the markup/state-block/contract level. Delete is intentionally absent; create is app-owned and demonstrated on Products.
+- Integration gaps: the `ListResponder`/standard-template prototype is not implemented; no custom error pages; `--prefer-lowest` not run.
 - Breaking or unstable APIs: everything in `src/` is spike-level. Candidate 0.1 contracts are `Admin`, `AdminGuard`, `Shell`/`NavItem`, `ListSpec`/`ListQuery`/`ListPage`/`ListSort`/`ListFilter`, `Flash`.
-- Documentation gaps: real-browser checks (U02/U03); an upstream issue for data-grid's `initialResult`/`initialQuery` attribute gap could be drafted. P5 decision recorded in docs/p5-productivity.md.
-- Proposed next smallest change: maintainer review + real-browser pass, then freeze/tag 0.1 only with approval.
+- Test catalog gaps: U02 (JavaScript enhancement), U03 (narrow viewport/keyboard) and U04 (cold install) are documented but unimplemented. Phase 6b is not decided.
+- Proposed next smallest change: prototype the `ListResponder`, then maintainer review + real-browser pass, then freeze/tag 0.1 only with approval.

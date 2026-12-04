@@ -47,6 +47,7 @@
             "@test:suite"
         ],
         "test:suite": "kaly-tests --bootstrap=tests/bootstrap.php",
+        "catalog": "php tools/test-catalog.php",
         "mago:format": "mago fmt --check",
         "mago:lint": "mago lint --minimum-report-level warning",
         "mago:analyze": "mago analyze",
