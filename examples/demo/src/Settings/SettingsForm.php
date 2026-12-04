@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Demo\Settings;
 
-use Kaly\Forms\Action\SubmitAction;
+use Kaly\Admin\Form\AdminForms;
+use Kaly\Admin\Form\FormContext;
 use Kaly\Forms\Fields;
 use Kaly\Forms\Form;
-use Kaly\Forms\FormFactory;
-use Kaly\Forms\FormState;
-use Kaly\I18n\LocalizedTranslator;
 
 /**
  * The settings page uses the same form tooling as any other app page.
@@ -17,36 +15,25 @@ use Kaly\I18n\LocalizedTranslator;
 final readonly class SettingsForm
 {
     public function __construct(
-        private FormFactory $forms,
+        private AdminForms $forms,
         private Fields $fields,
     ) {}
 
     /**
-     * @param array<string,string> $values
+     * @param array<string,string> $settings
      */
-    public function create(
-        LocalizedTranslator $i18n,
-        string $action,
-        #[\SensitiveParameter]
-        string $csrfToken,
-        array $values,
-        ?FormState $state = null,
-    ): Form {
-        $state ??= FormState::from(values: [
-            'siteName' => $values['siteName'] ?? '',
-            'supportEmail' => $values['supportEmail'] ?? '',
-            'itemsPerPage' => $values['itemsPerPage'] ?? '10',
-            '_csrf' => $csrfToken,
-        ]);
+    public function create(FormContext $context, array $settings): Form
+    {
+        $t = $context->i18n;
 
-        return $this->forms->create(
-            name: 'settings',
-            action: $action,
-            children: [
-                $this->fields->text('siteName', $i18n->translate('settings.site_name'), required: true, maxLength: 80),
+        return $this->forms->post(
+            $context,
+            'settings',
+            [
+                $this->fields->text('siteName', $t->translate('settings.site_name'), required: true, maxLength: 80),
                 $this->fields->email(
                     'supportEmail',
-                    $i18n->translate('settings.support_email'),
+                    $t->translate('settings.support_email'),
                     required: true,
                     attributes: [
                         'maxlength' => '190',
@@ -54,14 +41,18 @@ final readonly class SettingsForm
                 ),
                 $this->fields->numeric(
                     'itemsPerPage',
-                    $i18n->translate('settings.items_per_page'),
+                    $t->translate('settings.items_per_page'),
                     required: true,
                     min: 1,
                     max: 100,
                 ),
-                $this->fields->hidden('_csrf'),
             ],
-            actions: [new SubmitAction('save', $i18n->translate('settings.save'))],
-        )->withState($state);
+            [
+                'siteName' => $settings['siteName'] ?? '',
+                'supportEmail' => $settings['supportEmail'] ?? '',
+                'itemsPerPage' => $settings['itemsPerPage'] ?? '10',
+            ],
+            submit: $t->translate('settings.save'),
+        );
     }
 }

@@ -10,19 +10,15 @@ use Demo\Http\ConflictException;
 use Demo\I18n\Feedback;
 use Demo\Tasks\Task;
 use Demo\Tasks\TaskRepository;
+use Kaly\Admin\AdminController;
+use Kaly\Admin\AdminServices;
 use Kaly\Admin\List\ListAction;
 use Kaly\Admin\List\ListColumn;
 use Kaly\Admin\List\ListDefinition;
 use Kaly\Admin\List\ListResponder;
-use Kaly\Admin\Shell;
-use Kaly\Core\AbstractController;
-use Kaly\Core\Feedback\Flash;
 use Kaly\Core\Feedback\Message;
 use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\Exception\NotFoundException;
-use Kaly\Http\Exception\RedirectException;
-use Kaly\I18n\LocalizedTranslator;
-use Kaly\I18n\TranslatorInterface;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -31,17 +27,15 @@ use Psr\Http\Message\ServerRequestInterface;
  * The list is local: no JSON endpoint, no pagination service, no hidden
  * collection abstraction.
  */
-final class TasksController extends AbstractController
+final class TasksController extends AdminController
 {
     public function __construct(
         ServerRequestInterface $request,
-        private readonly Shell $shell,
+        AdminServices $admin,
         private readonly TaskRepository $tasks,
         private readonly ListResponder $lists,
-        private readonly Flash $flash,
-        private readonly TranslatorInterface $translator,
     ) {
-        parent::__construct($request);
+        parent::__construct($request, $admin);
     }
 
     public function index(): View
@@ -54,28 +48,19 @@ final class TasksController extends AbstractController
             'updatedAt' => $task->updatedAt,
         ], $this->tasks->failedFor($this->tenant()));
 
-        return $this->lists->local(
-            $this->ctx(),
-            $this->definition(),
-            $rows,
-            messages: $this->flash->consume($this->ctx()->session()),
-        );
+        return $this->lists->local($this->ctx(), $this->definition(), $rows, messages: $this->messages());
     }
 
     public function retry(string $id): View
     {
-        $this->requireRetry();
+        $this->requirePermission(Permission::TasksRetry);
 
-        return View::of('admin/task-retry', [
-            'shell' => $this->shell,
-            'task' => $this->find($id),
-            'messages' => $this->flash->consume($this->ctx()->session()),
-        ]);
+        return $this->view('admin/task-retry', ['task' => $this->find($id), 'messages' => $this->messages()]);
     }
 
     public function retryPost(string $id): never
     {
-        $this->requireRetry();
+        $this->requirePermission(Permission::TasksRetry);
         $task = $this->find($id);
 
         if ($task->status !== 'failed') {
@@ -85,8 +70,8 @@ final class TasksController extends AbstractController
             throw new ConflictException($this->i18n()->translate('tasks.retry_failed'));
         }
 
-        $this->flash->add($this->ctx()->session(), Message::success(Feedback::TaskQueued));
-        throw new RedirectException($this->ctx()->urlFor([self::class, 'index']), RedirectException::OTHER_REDIRECT);
+        $this->flash(Message::success(Feedback::TaskQueued));
+        $this->redirectFor([self::class, 'index']);
     }
 
     private function definition(): ListDefinition
@@ -133,13 +118,6 @@ final class TasksController extends AbstractController
         return $task;
     }
 
-    private function requireRetry(): void
-    {
-        if (!$this->ctx()->auth()->allows(Permission::TasksRetry)) {
-            throw new ForbiddenException();
-        }
-    }
-
     private function tenant(): string
     {
         $principal = $this->ctx()->auth()->principal();
@@ -148,10 +126,5 @@ final class TasksController extends AbstractController
         }
 
         return $principal->tenant;
-    }
-
-    private function i18n(): LocalizedTranslator
-    {
-        return new LocalizedTranslator($this->translator, $this->ctx()->locale());
     }
 }

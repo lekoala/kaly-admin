@@ -18,6 +18,7 @@ return [
     'shell.theme_system' => 'System',
     'shell.sign_out' => 'Sign out',
     'shell.noscript' => 'This administration interface requires JavaScript.',
+    'form.save' => 'Save',
     'palette.open' => 'Jump to…',
     'palette.title' => 'Command palette',
     'palette.input' => 'Jump to a page or action',

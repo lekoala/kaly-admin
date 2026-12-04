@@ -10,29 +10,21 @@ use Demo\Customers\Customer;
 use Demo\Customers\CustomerForm;
 use Demo\Customers\CustomerInput;
 use Demo\Customers\CustomerRepository;
-use Demo\Forms\FormErrors;
 use Demo\Http\ConflictException;
 use Demo\I18n\Feedback;
+use Kaly\Admin\AdminController;
+use Kaly\Admin\AdminServices;
+use Kaly\Admin\Form\FormContext;
 use Kaly\Admin\List\ListAction;
 use Kaly\Admin\List\ListColumn;
 use Kaly\Admin\List\ListDefinition;
 use Kaly\Admin\List\ListPage;
 use Kaly\Admin\List\ListQuery;
 use Kaly\Admin\List\ListResponder;
-use Kaly\Admin\Shell;
-use Kaly\Core\AbstractController;
-use Kaly\Core\Feedback\Flash;
 use Kaly\Core\Feedback\Message;
-use Kaly\Forms\FormState;
-use Kaly\Http\Csrf\Csrf;
 use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\Exception\NotFoundException;
-use Kaly\Http\Exception\RedirectException;
-use Kaly\Http\Input\InputMapperInterface;
-use Kaly\Http\Input\InputResult;
 use Kaly\Http\JsonResult;
-use Kaly\I18n\LocalizedTranslator;
-use Kaly\I18n\TranslatorInterface;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -41,21 +33,16 @@ use Psr\Http\Message\ServerRequestInterface;
  * drive the HTML page and the data-grid endpoint; every handler re-checks the
  * permission and scopes the lookup by tenant.
  */
-final class CustomersController extends AbstractController
+final class CustomersController extends AdminController
 {
     public function __construct(
         ServerRequestInterface $request,
-        private readonly Shell $shell,
+        AdminServices $admin,
         private readonly CustomerRepository $customers,
         private readonly CustomerForm $form,
         private readonly ListResponder $lists,
-        private readonly InputMapperInterface $inputs,
-        private readonly FormErrors $formErrors,
-        private readonly Csrf $csrf,
-        private readonly Flash $flash,
-        private readonly TranslatorInterface $translator,
     ) {
-        parent::__construct($request);
+        parent::__construct($request, $admin);
     }
 
     public function index(): View
@@ -76,76 +63,48 @@ final class CustomersController extends AbstractController
 
     public function show(string $id): View
     {
-        return View::of('admin/customer', [
-            'shell' => $this->shell,
-            'customer' => $this->find($id),
-            'messages' => $this->flash->consume($this->ctx()->session()),
-        ]);
+        return $this->view('admin/customer', ['customer' => $this->find($id), 'messages' => $this->messages()]);
     }
 
     public function edit(string $id): View
     {
-        $this->requireUpdate();
-        $customer = $this->find($id);
+        $this->requirePermission(Permission::CustomersUpdate);
 
-        return View::of('admin/customer-edit', [
-            'shell' => $this->shell,
-            'customer' => $customer,
-            'form' => $this->form->create($this->i18n(), $this->editUrl($id), $this->csrfToken(), $customer),
-        ]);
+        return $this->editView($this->find($id), $this->formContext([self::class, 'edit'], [$id]));
     }
 
     public function editPost(string $id): View
     {
-        $this->requireUpdate();
+        $this->requirePermission(Permission::CustomersUpdate);
         $customer = $this->find($id);
-        $result = $this->inputs->mapResult($this->request, CustomerInput::class);
-        $token = $this->csrfToken();
+        $result = $this->input(CustomerInput::class);
 
         if (!$result->isValid()) {
-            $state = FormState::from(
-                values: [...$this->submittedValues($result, $customer), '_csrf' => $token],
-                errors: $this->formErrors->fromValidation($result->validation(), $this->ctx()->locale()),
-            );
-
-            return View::of(
-                'admin/customer-edit',
-                [
-                    'shell' => $this->shell,
-                    'customer' => $customer,
-                    'form' => $this->form->create($this->i18n(), $this->editUrl($id), $token, $customer, $state),
-                ],
-                422,
+            return $this->editView(
+                $customer,
+                $this->formContext([self::class, 'edit'], [$id])->withSubmission($result),
             );
         }
 
         $input = $result->require();
-
         if (!$this->customers->update($id, $this->tenant(), $input->name, $input->email, $input->status)) {
             throw new NotFoundException();
         }
 
-        $this->flash->add($this->ctx()->session(), Message::success(Feedback::CustomerSaved));
-        throw new RedirectException(
-            $this->ctx()->urlFor([self::class, 'show'], [$id]),
-            RedirectException::OTHER_REDIRECT,
-        );
+        $this->flash(Message::success(Feedback::CustomerSaved));
+        $this->redirectFor([self::class, 'show'], [$id]);
     }
 
     public function archive(string $id): View
     {
-        $this->requireUpdate();
+        $this->requirePermission(Permission::CustomersUpdate);
 
-        return View::of('admin/customer-archive', [
-            'shell' => $this->shell,
-            'customer' => $this->find($id),
-            'messages' => $this->flash->consume($this->ctx()->session()),
-        ]);
+        return $this->view('admin/customer-archive', ['customer' => $this->find($id), 'messages' => $this->messages()]);
     }
 
     public function archivePost(string $id): never
     {
-        $this->requireUpdate();
+        $this->requirePermission(Permission::CustomersUpdate);
         $customer = $this->find($id);
 
         if ($customer->status === 'archived') {
@@ -155,10 +114,16 @@ final class CustomersController extends AbstractController
             throw new ConflictException($this->i18n()->translate('customers.archive_failed'));
         }
 
-        $this->flash->add($this->ctx()->session(), Message::success(Feedback::CustomerArchived));
-        throw new RedirectException(
-            $this->ctx()->urlFor([self::class, 'show'], [$id]),
-            RedirectException::OTHER_REDIRECT,
+        $this->flash(Message::success(Feedback::CustomerArchived));
+        $this->redirectFor([self::class, 'show'], [$id]);
+    }
+
+    private function editView(Customer $customer, FormContext $form): View
+    {
+        return $this->view(
+            'admin/customer-edit',
+            ['customer' => $customer, 'form' => $this->form->create($form, $customer)],
+            $form->status,
         );
     }
 
@@ -238,13 +203,6 @@ final class CustomersController extends AbstractController
         return $customer;
     }
 
-    private function requireUpdate(): void
-    {
-        if (!$this->ctx()->auth()->allows(Permission::CustomersUpdate)) {
-            throw new ForbiddenException();
-        }
-    }
-
     private function tenant(): string
     {
         $principal = $this->ctx()->auth()->principal();
@@ -256,39 +214,5 @@ final class CustomersController extends AbstractController
         }
 
         return $principal->tenant;
-    }
-
-    private function editUrl(string $id): string
-    {
-        return $this->ctx()->urlFor([self::class, 'edit'], [$id]);
-    }
-
-    private function csrfToken(): string
-    {
-        return $this->csrf->token($this->ctx()->session());
-    }
-
-    /**
-     * Re-render only the fields the DTO accepts, never every submitted value.
-     *
-     * @return array{name:string,email:string,status:string}
-     */
-    private function submittedValues(InputResult $result, Customer $customer): array
-    {
-        $values = $result->values();
-        $submitted = static fn(string $key, string $default): string => is_string($values[$key] ?? null)
-            ? $values[$key]
-            : $default;
-
-        return [
-            'name' => $submitted('name', $customer->name),
-            'email' => $submitted('email', $customer->email),
-            'status' => $submitted('status', $customer->status),
-        ];
-    }
-
-    private function i18n(): LocalizedTranslator
-    {
-        return new LocalizedTranslator($this->translator, $this->ctx()->locale());
     }
 }

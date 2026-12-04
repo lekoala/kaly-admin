@@ -14,6 +14,10 @@ escape hatch.
 | `Kaly\Admin\Admin::langDir()` | Directory of the package catalogs (`admin.en.php`, `admin.fr.php`), for applications that use another translation engine. |
 | `Kaly\Admin\AdminGuard` | Deny-by-default permission check on Kaly authentication (a string or backed enum, as Kaly accepts); login is a named route or controller/action destination. |
 | `Kaly\Admin\Shell`, `NavItem` | Explicit navigation with stable section keys, named/controller-action destinations, optional sprite icon, optional sidebar group and optional logout destination. A nav label or group is a string (literal) or a `TranslationKey`, resolved in the request locale. |
+| `Kaly\Admin\AdminController` | Optional base controller over Kaly's `AbstractController`: protected `view()` (adds the shell), `messages()`, `flash()`, `redirectFor()` (303), `requirePermission()`, `i18n()`, `input()` and `formContext()`. No business rule. |
+| `Kaly\Admin\AdminServices` | The shared services `AdminController` takes as its one dependency (shell, flash, forms, input mapper, translator). |
+| `Kaly\Admin\Form\AdminForms` | Stateless builder of admin POST forms on kaly-forms: CSRF field and token, default submit label, submitted values limited to the form's fields, violations translated with Kaly's `ViolationMessageResolver`. `context()` builds a `FormContext` from an `HttpContext`. |
+| `Kaly\Admin\Form\FormContext` | Request-local form input: translator, submission URL, session CSRF token and, after `withSubmission($result, ...$errors)`, the refused values, violations, extra errors and status (400 unmapped, 422 refused). |
 | `Kaly\Admin\List\ListSpec` | Allowed sort/filter fields, operators, defaults and page bounds. Data semantics only. |
 | `Kaly\Admin\List\ListQuery` | Validated data-grid query shared by HTML and JSON. |
 | `Kaly\Admin\List\ListPage` | Projected rows, scoped total, JSON shape and optional data-grid initial state. |
@@ -60,7 +64,7 @@ and `admin.js`. The theme choice is stored in `localStorage`
 ## Boundaries
 
 The application owns identity, permissions, tenant scope, repositories, SQL,
-transactions, routing strategy, controllers, forms, business operations, row
+transactions, routing strategy, controllers, form definitions, business operations, row
 actions and custom cell templates. The package never discovers fields, builds
 SQL, reads a domain model by reflection or executes an action. `ListAction` is
 presentation metadata: its URL points at an application handler that re-checks

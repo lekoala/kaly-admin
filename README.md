@@ -29,6 +29,10 @@ identity, permissions, tenant scope, SQL and business operations.
   icons, localized `<time>` and a reading width for records and forms. All CSS
   derives from Actual tokens, so a brand theme or dark mode needs no template
   change.
+- **Forms without plumbing.** A form definition lists its fields and initial
+  values; `AdminForms` adds the CSRF token, the refused values and translated
+  errors, and an optional `AdminController` covers permission checks, feedback
+  messages and 303 redirects.
 - **Translated.** The shell, palette and lists ship in English and French and
   follow Kaly's request locale; the demo switches languages end to end.
 - **No new framework.** No Resource class, no reflection-driven CRUD, no

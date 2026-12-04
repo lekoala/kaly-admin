@@ -14,6 +14,7 @@ return [
     'shell.theme_system' => 'Système',
     'shell.sign_out' => 'Se déconnecter',
     'shell.noscript' => 'Cette interface d’administration nécessite JavaScript.',
+    'form.save' => 'Enregistrer',
     'palette.open' => 'Aller à…',
     'palette.title' => 'Palette de commandes',
     'palette.input' => 'Aller à une page ou une action',

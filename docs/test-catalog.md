@@ -289,6 +289,20 @@ values and error messages, and is not rendered as trusted markup.
 Create and edit use one `ProductForm` definition and one `ProductInput`
 allow-list, so the two flows cannot drift.
 
+### F07.context — A refused form keeps its destination and session
+
+A refused create, edit or settings submission re-renders a form that posts to
+the same action, under any mount prefix. Its CSRF token comes from the current
+session: it is accepted there and refused in another session. A submitted
+value outside the form's fields is never shown again.
+
+### F08 — Unmapped input is a 400, refused input a 422
+
+An input that cannot be mapped onto its DTO (a non-integer price) re-renders
+the form with 400, its error and the submitted text. A valid input that the
+application refuses, such as a duplicate SKU on edit, re-renders with 422 and
+the error on its field.
+
 ## A — Actions and mutations
 
 ### A01 — Confirmation via GET has no side effect

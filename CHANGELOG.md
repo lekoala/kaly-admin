@@ -29,6 +29,14 @@ First release candidate. Not tagged or published; see the release checklist in
   light/dark/system theme, Ctrl/⌘ K command palette, Kaly feedback messages
   (success in the status bar, others as alerts), dates in the reader's locale
   and time zone, conventional status colours.
+- Forms and pages: `AdminForms` builds a kaly-forms POST form with the CSRF
+  field and the current session's token, a default "Save" label, and, from a
+  request-local `FormContext`, the refused submission limited to the form's
+  fields and its violations translated by Kaly. A refused form keeps Kaly's
+  status: 400 when the input cannot be mapped, 422 when it is refused. The
+  optional `AdminController` adds protected `view()`, `messages()`, `flash()`,
+  `redirectFor()`, `requirePermission()`, `i18n()`, `input()` and
+  `formContext()`, with one `AdminServices` dependency.
 - Languages: the package's own text (shell, palette, list, data-grid labels)
   comes from an `admin` catalog domain shipped in English and French, which
   `Admin::mount()` registers with Kaly's translator. `<html lang>` follows the
@@ -45,6 +53,9 @@ First release candidate. Not tagged or published; see the release checklist in
   degraded fallbacks.
 - data-grid is the only list interaction engine. There are no PHP
   search, sort or pagination controls.
+- Forms are composed, not inherited: a form definition injects `AdminForms`
+  and keeps its own typed arguments. There is no base form class and no
+  generic entity or CRUD flow.
 - No Resource, ORM, reflection-driven CRUD, generated SQL, action executor or
   admin router. A four-list extraction showed that one shared responder was
   worth it, so per-resource list templates disappeared; nothing broader was

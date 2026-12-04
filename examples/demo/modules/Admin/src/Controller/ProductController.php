@@ -6,7 +6,6 @@ namespace Admin\Controller;
 
 use Demo\Auth\DemoUser;
 use Demo\Auth\Permission;
-use Demo\Forms\FormErrors;
 use Demo\Http\ConflictException;
 use Demo\I18n\Feedback;
 use Demo\Products\DuplicateSkuException;
@@ -14,20 +13,14 @@ use Demo\Products\Product;
 use Demo\Products\ProductForm;
 use Demo\Products\ProductInput;
 use Demo\Products\ProductRepository;
-use Kaly\Admin\Shell;
-use Kaly\Core\AbstractController;
-use Kaly\Core\Feedback\Flash;
+use Kaly\Admin\AdminController;
+use Kaly\Admin\AdminServices;
+use Kaly\Admin\Form\FormContext;
 use Kaly\Core\Feedback\Message;
 use Kaly\Forms\FormError;
-use Kaly\Forms\FormState;
-use Kaly\Http\Csrf\Csrf;
 use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\Exception\NotFoundException;
-use Kaly\Http\Exception\RedirectException;
-use Kaly\Http\Input\InputMapperInterface;
 use Kaly\Http\Input\InputResult;
-use Kaly\I18n\LocalizedTranslator;
-use Kaly\I18n\TranslatorInterface;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -36,114 +29,89 @@ use Psr\Http\Message\ServerRequestInterface;
  * list transports stay in ProductsController; this controller owns the record
  * operations and their permission checks.
  */
-final class ProductController extends AbstractController
+final class ProductController extends AdminController
 {
     public function __construct(
         ServerRequestInterface $request,
-        private readonly Shell $shell,
+        AdminServices $admin,
         private readonly ProductRepository $products,
         private readonly ProductForm $form,
-        private readonly InputMapperInterface $inputs,
-        private readonly FormErrors $formErrors,
-        private readonly Csrf $csrf,
-        private readonly Flash $flash,
-        private readonly TranslatorInterface $translator,
     ) {
-        parent::__construct($request);
+        parent::__construct($request, $admin);
     }
 
     public function show(string $id): View
     {
-        return View::of('admin/product', [
-            'shell' => $this->shell,
-            'product' => $this->find($id),
-            'messages' => $this->flash->consume($this->ctx()->session()),
-        ]);
+        return $this->view('admin/product', ['product' => $this->find($id), 'messages' => $this->messages()]);
     }
 
     public function create(): View
     {
         $this->requirePermission(Permission::ProductsCreate);
 
-        return View::of('admin/product-form', [
-            'shell' => $this->shell,
-            'product' => null,
-            'form' => $this->form->build($this->i18n(), $this->createUrl(), $this->csrfToken(), null),
-        ]);
+        return $this->formView(null, $this->formContext([self::class, 'create']));
     }
 
     public function createPost(): View
     {
         $this->requirePermission(Permission::ProductsCreate);
-        $result = $this->inputs->mapResult($this->request, ProductInput::class);
-        $token = $this->csrfToken();
+        $context = $this->formContext([self::class, 'create']);
+        $result = $this->input(ProductInput::class);
 
         if (!$result->isValid()) {
-            return $this->formError($result, null, $token, 422);
+            return $this->formView(null, $context->withSubmission($result));
         }
 
         $input = $result->require();
         try {
             $product = $this->products->create($this->tenant(), $input->sku, $input->name, $input->priceCents);
         } catch (DuplicateSkuException) {
-            return $this->duplicateSku($result, null, $token);
+            return $this->formView(null, $this->duplicateSku($context, $result));
         }
 
-        $this->flash->add($this->ctx()->session(), Message::success(Feedback::ProductCreated));
-        throw new RedirectException(
-            $this->ctx()->urlFor([self::class, 'show'], [$product->id]),
-            RedirectException::OTHER_REDIRECT,
-        );
+        $this->flash(Message::success(Feedback::ProductCreated));
+        $this->redirectFor([self::class, 'show'], [$product->id]);
     }
 
     public function edit(string $id): View
     {
         $this->requirePermission(Permission::ProductsUpdate);
-        $product = $this->find($id);
 
-        return View::of('admin/product-form', [
-            'shell' => $this->shell,
-            'product' => $product,
-            'form' => $this->form->build($this->i18n(), $this->editUrl($id), $this->csrfToken(), $product),
-        ]);
+        return $this->formView($this->find($id), $this->formContext([self::class, 'edit'], [$id]));
     }
 
     public function editPost(string $id): View
     {
         $this->requirePermission(Permission::ProductsUpdate);
         $product = $this->find($id);
-        $result = $this->inputs->mapResult($this->request, ProductInput::class);
-        $token = $this->csrfToken();
+        $context = $this->formContext([self::class, 'edit'], [$id]);
+        $result = $this->input(ProductInput::class);
 
         if (!$result->isValid()) {
-            return $this->formError($result, $product, $token, 422);
+            return $this->formView($product, $context->withSubmission($result));
         }
 
         $input = $result->require();
         try {
             $updated = $this->products->update($id, $this->tenant(), $input->sku, $input->name, $input->priceCents);
         } catch (DuplicateSkuException) {
-            return $this->duplicateSku($result, $product, $token);
+            return $this->formView($product, $this->duplicateSku($context, $result));
         }
         if (!$updated) {
             throw new NotFoundException();
         }
 
-        $this->flash->add($this->ctx()->session(), Message::success(Feedback::ProductSaved));
-        throw new RedirectException(
-            $this->ctx()->urlFor([self::class, 'show'], [$id]),
-            RedirectException::OTHER_REDIRECT,
-        );
+        $this->flash(Message::success(Feedback::ProductSaved));
+        $this->redirectFor([self::class, 'show'], [$id]);
     }
 
     public function deactivate(string $id): View
     {
         $this->requirePermission(Permission::ProductsDeactivate);
 
-        return View::of('admin/product-deactivate', [
-            'shell' => $this->shell,
+        return $this->view('admin/product-deactivate', [
             'product' => $this->find($id),
-            'messages' => $this->flash->consume($this->ctx()->session()),
+            'messages' => $this->messages(),
         ]);
     }
 
@@ -159,54 +127,29 @@ final class ProductController extends AbstractController
             throw new ConflictException($this->i18n()->translate('products.deactivate_failed'));
         }
 
-        $this->flash->add($this->ctx()->session(), Message::success(Feedback::ProductDeactivated));
-        throw new RedirectException(
-            $this->ctx()->urlFor([self::class, 'show'], [$id]),
-            RedirectException::OTHER_REDIRECT,
-        );
+        $this->flash(Message::success(Feedback::ProductDeactivated));
+        $this->redirectFor([self::class, 'show'], [$id]);
     }
 
-    private function formError(
-        InputResult $result,
-        ?Product $product,
-        #[\SensitiveParameter]
-        string $token,
-        int $status,
-    ): View {
-        $state = FormState::from(
-            values: [...$this->submittedValues($result, $product), '_csrf' => $token],
-            errors: $this->formErrors->fromValidation($result->validation(), $this->ctx()->locale()),
-        );
-
-        return $this->renderForm($product, $state, $status);
-    }
-
-    private function duplicateSku(InputResult $result, ?Product $product, #[\SensitiveParameter] string $token): View
+    private function formView(?Product $product, FormContext $context): View
     {
-        $state = FormState::from(values: [...$this->submittedValues($result, $product), '_csrf' => $token], errors: [
-            ...$this->formErrors->fromValidation($result->validation(), $this->ctx()->locale()),
-            new FormError(
-                message: $this->i18n()->translate('products.duplicate_sku'),
-                field: 'sku',
-                code: 'duplicate_sku',
-            ),
-        ]);
-
-        return $this->renderForm($product, $state, 422);
-    }
-
-    private function renderForm(?Product $product, FormState $state, int $status): View
-    {
-        $action = $product === null ? $this->createUrl() : $this->editUrl($product->id);
-
-        return View::of(
+        return $this->view(
             'admin/product-form',
-            [
-                'shell' => $this->shell,
-                'product' => $product,
-                'form' => $this->form->build($this->i18n(), $action, $this->csrfToken(), $product, $state),
-            ],
-            $status,
+            ['product' => $product, 'form' => $this->form->create($context, $product)],
+            $context->status,
+        );
+    }
+
+    /**
+     * The repository, not the input DTO, knows that a SKU is taken.
+     *
+     * @param InputResult<ProductInput> $result
+     */
+    private function duplicateSku(FormContext $context, InputResult $result): FormContext
+    {
+        return $context->withSubmission(
+            $result,
+            new FormError($context->i18n->translate('products.duplicate_sku'), field: 'sku', code: 'duplicate_sku'),
         );
     }
 
@@ -223,13 +166,6 @@ final class ProductController extends AbstractController
         return $product;
     }
 
-    private function requirePermission(Permission $permission): void
-    {
-        if (!$this->ctx()->auth()->allows($permission)) {
-            throw new ForbiddenException();
-        }
-    }
-
     private function tenant(): string
     {
         $principal = $this->ctx()->auth()->principal();
@@ -238,44 +174,5 @@ final class ProductController extends AbstractController
         }
 
         return $principal->tenant;
-    }
-
-    private function createUrl(): string
-    {
-        return $this->ctx()->urlFor([self::class, 'create']);
-    }
-
-    private function editUrl(string $id): string
-    {
-        return $this->ctx()->urlFor([self::class, 'edit'], [$id]);
-    }
-
-    private function csrfToken(): string
-    {
-        return $this->csrf->token($this->ctx()->session());
-    }
-
-    /**
-     * @return array{sku:string|int,name:string|int,priceCents:string|int}
-     */
-    private function submittedValues(InputResult $result, ?Product $product): array
-    {
-        $values = $result->values();
-        $submitted = static function (string $key, string|int $default) use ($values): string|int {
-            $value = $values[$key] ?? null;
-
-            return is_string($value) || is_int($value) ? $value : $default;
-        };
-
-        return [
-            'sku' => $submitted('sku', $product?->sku ?? ''),
-            'name' => $submitted('name', $product?->name ?? ''),
-            'priceCents' => $submitted('priceCents', $product?->priceCents ?? 0),
-        ];
-    }
-
-    private function i18n(): LocalizedTranslator
-    {
-        return new LocalizedTranslator($this->translator, $this->ctx()->locale());
     }
 }

@@ -47,6 +47,11 @@ src/
   AdminGuard.php        deny-by-default permission on Kaly authentication
   Shell.php             brand, explicit nav, optional logout destination
   NavItem.php           key, label, destination, params, icon, permission, group
+  AdminController.php   optional base: view, messages, flash, redirectFor, permission, form context
+  AdminServices.php     its shared services, as one dependency
+  Form/
+    AdminForms.php      POST form on kaly-forms: CSRF, submitted values, translated errors
+    FormContext.php     request-local: translator, action, token, refused submission
   List/
     ListSpec.php        allowed sorts/filters/operators, page bounds
     ListQuery.php       validated data-grid query for HTML and JSON
@@ -123,10 +128,10 @@ page or data-grid request
 ## Form and record contract
 
 ```text
-GET  edit: permission → tenant-scoped lookup → kaly-forms → render
+GET  edit: permission → tenant-scoped lookup → FormContext → form definition → render
 POST edit: CSRF → permission → tenant-scoped lookup
            → InputMapper → RequestInput DTO (allow-list) → validate
-           → invalid: 422 + field errors + safe submitted values
+           → refused: 400 (unmapped) or 422 + field errors + the form's own submitted values
            → valid:   application service → Kaly Flash → 303
 ```
 
@@ -160,7 +165,8 @@ Rows, totals, record lookups and dashboard figures are scoped by tenant in SQL.
 2. A standard list: a `ListSpec` and repository, then a `ListDefinition`
    rendered by `ListResponder`. Add a cell template only when escaped text is
    not enough.
-3. Forms and actions: application services, composed with Kaly DI.
+3. Forms and actions: application services, composed with Kaly DI. A form
+   definition is a shared service that takes a request-local `FormContext`.
 4. Presentation: override one package template with
    `ViewEngine::prependPath('admin', $dir)`, or point one list at its own
    template with `ListDefinition::$template`. Theme through Actual tokens.

@@ -116,19 +116,36 @@ private.
 ```php
 namespace Admin\Controller;
 
-final class DashboardController extends AbstractController
+final class DashboardController extends AdminController
 {
-    public function __construct(ServerRequestInterface $request, private readonly Shell $shell)
+    public function __construct(ServerRequestInterface $request, AdminServices $admin)
     {
-        parent::__construct($request);
+        parent::__construct($request, $admin);
     }
 
     public function index(): View
     {
-        return View::of('admin/dashboard', ['shell' => $this->shell]);
+        return $this->view('admin/dashboard', ['messages' => $this->messages()]);
     }
 }
 ```
+
+`AdminController` is optional: it extends Kaly's `AbstractController` and
+gathers the HTTP plumbing of an admin page into protected helpers. Its one
+dependency, `AdminServices`, groups the shared services, so a subclass passes
+one argument to its parent. A plain `AbstractController` that injects `Shell`
+works just as well.
+
+| Helper | Does |
+| --- | --- |
+| `view($template, $data, $status)` | `View::of()` with the shell added |
+| `messages()` | consume this session's feedback messages; pass them as `messages` where a page shows them |
+| `flash(Message ...)` | keep messages for the next page |
+| `redirectFor([Controller::class, 'action'], $args)` | 303 to a conventional action |
+| `requirePermission($permission)` | 403 unless the principal has it (string or backed enum) |
+| `i18n()` | the translator in the request locale |
+| `input(Input::class)` | `InputMapperInterface::mapResult()` on this request |
+| `formContext([Controller::class, 'action'], $args)` | a `FormContext` for this request (see Forms) |
 
 The template opts into the shell. Layouts do not see page data, so pass `shell`
 and the current nav key explicitly:
@@ -294,36 +311,77 @@ final readonly class CustomerInput implements RequestInput, ValidatableInput
 }
 ```
 
-Build the form with kaly-forms, bound once with
-`new FormFactory(profile: ActualProfile::create())`:
+Describe the form once, as a shared service. `AdminForms::post()` builds a
+kaly-forms POST form and adds what every admin form repeats: the CSRF field and
+token, a "Save" button from the `admin` catalog (or your `submit:` label) and,
+after a refused submission, the submitted values and the translated errors.
+Bind kaly-forms once with `new FormFactory(profile: ActualProfile::create())`.
 
 ```php
-$this->forms->create(
-    name: 'customer',
-    action: $this->ctx()->urlFor([CustomersController::class, 'editPost'], [$id]),
-    children: [
-        $this->fields->text('name', 'Name', required: true, maxLength: 120),
-        $this->fields->email('email', 'Email', required: true),
-        $this->fields->choice('status', 'Status', ['active' => 'Active', 'archived' => 'Archived']),
-        $this->fields->hidden('_csrf'),
-    ],
-    actions: [new SubmitAction('save', 'Save')],
-)->withState($state);
+final readonly class CustomerForm
+{
+    public function __construct(private AdminForms $forms, private Fields $fields) {}
+
+    public function create(FormContext $context, Customer $customer): Form
+    {
+        $t = $context->i18n;
+
+        return $this->forms->post($context, 'customer', [
+            $this->fields->text('name', $t->translate('common.name'), required: true, maxLength: 120),
+            $this->fields->email('email', $t->translate('common.email'), required: true),
+            $this->fields->choice('status', $t->translate('common.status'), [/* … */]),
+        ], [
+            'name' => $customer->name,
+            'email' => $customer->email,
+            'status' => $customer->status,
+        ]);
+    }
+}
 ```
+
+The definition keeps its own typed arguments. A `FormContext` carries what
+belongs to the request: the translator in its locale, the submission URL, the
+CSRF token of the current session and, after a refused POST, the submission.
+Never store one in a service. The keys of the initial values are the only
+submitted values shown again, so a field the DTO does not know never comes
+back.
 
 The handler then:
 
-1. checks the permission and looks the record up **with the tenant** (an id
-   from another tenant is a 404);
-2. maps the request: `InputMapperInterface::mapResult($request, CustomerInput::class)`;
-3. if the input is invalid, re-renders with 422 and the field errors, keeping
-   only the DTO's fields from the submitted values;
-4. if it is valid, calls the application service, adds a success message
-   with Kaly's `Flash` and redirects with 303. The destination page consumes
-   the messages and passes them to the layout as `messages`; a success appears
-   in the status bar.
+```php
+public function editPost(string $id): View
+{
+    $this->requirePermission(Permission::CustomersUpdate);
+    $customer = $this->find($id); // scoped by tenant: a foreign id is a 404
+    $result = $this->input(CustomerInput::class);
 
-Create is the same flow without an existing record. Render a form with
+    if (!$result->isValid()) {
+        return $this->editView($customer, $this->formContext([self::class, 'edit'], [$id])->withSubmission($result));
+    }
+
+    $input = $result->require();
+    $this->customers->update($id, $this->tenant(), $input->name, $input->email, $input->status);
+    $this->flash(Message::success(Feedback::CustomerSaved));
+    $this->redirectFor([self::class, 'show'], [$id]);
+}
+
+private function editView(Customer $customer, FormContext $form): View
+{
+    return $this->view('admin/customer-edit', ['form' => $this->form->create($form, $customer)], $form->status);
+}
+```
+
+- A refused submission re-renders with Kaly's status: 400 when the input
+  cannot be mapped onto the DTO (`abc` for an integer), 422 when its values are
+  refused.
+- An error only the application knows, such as a duplicate key, goes in
+  `withSubmission($result, new FormError($message, field: 'sku'))` and makes the
+  page a 422.
+- On success, call the application service, add a message and redirect with
+  303. The destination page passes `messages()` to the layout; a success
+  appears in the status bar.
+
+Create is the same flow without an existing record, posting to its own action. Render a form with
 `<?= $form ?>`; never escape it or pass it to `raw()`. Never persist
 `InputResult::values()`.
 

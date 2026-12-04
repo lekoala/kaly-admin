@@ -7,17 +7,16 @@ namespace Admin\Controller;
 use Demo\Auth\DemoUser;
 use Demo\Auth\Permission;
 use Demo\Products\ProductRepository;
+use Kaly\Admin\AdminController;
+use Kaly\Admin\AdminServices;
 use Kaly\Admin\List\ListAction;
 use Kaly\Admin\List\ListColumn;
 use Kaly\Admin\List\ListDefinition;
 use Kaly\Admin\List\ListPage;
 use Kaly\Admin\List\ListQuery;
 use Kaly\Admin\List\ListResponder;
-use Kaly\Core\AbstractController;
 use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\JsonResult;
-use Kaly\I18n\LocalizedTranslator;
-use Kaly\I18n\TranslatorInterface;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -26,15 +25,15 @@ use Psr\Http\Message\ServerRequestInterface;
  * in ProductController; both use convention routing and the same permission
  * checks.
  */
-final class ProductsController extends AbstractController
+final class ProductsController extends AdminController
 {
     public function __construct(
         ServerRequestInterface $request,
+        AdminServices $admin,
         private readonly ProductRepository $products,
         private readonly ListResponder $lists,
-        private readonly TranslatorInterface $translator,
     ) {
-        parent::__construct($request);
+        parent::__construct($request, $admin);
     }
 
     public function index(): View
@@ -159,10 +158,5 @@ final class ProductsController extends AbstractController
         }
 
         return $principal->tenant;
-    }
-
-    private function i18n(): LocalizedTranslator
-    {
-        return new LocalizedTranslator($this->translator, $this->ctx()->locale());
     }
 }

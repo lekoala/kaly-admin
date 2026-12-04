@@ -62,7 +62,7 @@ src/I18n/                           typed translation keys, stored language choi
 
 1. As `alice`, open Customers. Search, filter and sort, then click a row to
    open the record.
-2. Edit the customer with an invalid email and see the 422 re-render. Fix it
+2. Edit the customer with an invalid email and see the 422 re-render (a non-numeric price on a product is a 400). Fix it
    and save: the confirmation appears in the status bar.
 3. Archive the customer through its confirmation page.
 4. Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd>, type `new` on the products

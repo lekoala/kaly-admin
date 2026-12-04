@@ -40,8 +40,10 @@ U04) are covered by the browser harness and the cold-install script.
   `default: true`. Never add a per-resource list template or PHP
   search/sort/pagination controls. Never accept a client field as an SQL
   identifier.
-- Forms: one `RequestInput` DTO is the allow-list. Invalid input re-renders
-  with 422. Never persist `InputResult::values()`.
+- Forms: one `RequestInput` DTO is the allow-list; one shared form definition
+  takes a `FormContext` and builds through `AdminForms::post()`. A refused
+  submission re-renders with the context's status (400 unmapped, 422 refused).
+  Never persist `InputResult::values()`.
 - Every record or action request re-checks permission and tenant scope. Links
   and buttons are not authorization.
 - One focused commit per change, with the docs it affects updated in the same
@@ -57,7 +59,10 @@ U04) are covered by the browser harness and the cold-install script.
 - `Admin::mount()` leaves convention routing on. Do not reintroduce
   `withoutConventionRouting()`; an application can call it itself.
 - Public controller methods are reachable actions. Audit inherited public
-  methods when you change a base controller.
+  methods when you change a base controller: every `AdminController` helper
+  is protected.
+- Never keep a `FormContext`, locale, session or CSRF token in a service. Form
+  definitions are shared; the context is built per request.
 - Template data keys `url`, `asset`, `auth`, `csrf`, `csp`, `i18n` are
   reserved. Layouts do not see page data: pass `shell`/`current` explicitly.
 - `modules/Admin/templates/` must not exist: it would replace `@admin`.
