@@ -14,7 +14,7 @@ use Kaly\Router\Routes;
  */
 return static function (Module $module, Definitions $di): void {
     $module
-        ->mount('login')
+        ->mount('/')
         ->withoutConventionRouting()
         ->middleware(ResolveUser::class, CsrfMiddleware::class)
         ->routes(static function (Routes $routes): void {

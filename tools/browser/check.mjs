@@ -11,7 +11,7 @@ function assert(condition, message) {
 }
 
 async function signIn(page) {
-    await page.goto(`${baseUrl}/login`);
+    await page.goto(`${baseUrl}/`);
     await page.selectOption('select[name=user]', 'alice');
     await Promise.all([page.waitForURL('**/admin'), page.click('button[type=submit]')]);
 }

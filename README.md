@@ -31,7 +31,7 @@ Requirements: PHP ≥ 8.3 with Composer and `pdo_sqlite`. No Node, no external d
 
 ```sh
 composer install
-composer serve          # http://127.0.0.1:8080/admin → sign in with a demo fixture user
+composer serve          # http://127.0.0.1:8080/ → sign in, then /admin
 composer test           # Mago format/lint/analyze/guard + kaly-tests
 composer catalog        # scenario catalog completeness via native kaly-tests --catalog-check
 composer catalog:strict # same report, but fail on missing scenarios

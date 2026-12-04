@@ -41,7 +41,7 @@ Read [AGENTS.md](AGENTS.md), then this file, [SPIKE-REPORT.md](SPIKE-REPORT.md),
 | Goal | Command |
 | --- | --- |
 | Install | `composer install` |
-| Run the demo | `composer serve` → http://127.0.0.1:8080/admin |
+| Run the demo | `composer serve` → http://127.0.0.1:8080/ (sign in), then `/admin` |
 | Everything CI runs | `composer test` |
 | Tests only / one test | `composer test:suite` / `vendor/bin/kaly-tests --bootstrap=tests/bootstrap.php --filter='Q04'` |
 | Catalog report / strict | `composer catalog` / `composer catalog:strict` |

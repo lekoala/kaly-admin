@@ -72,7 +72,7 @@ notice.
 ## P8 — release evidence
 
 - **Cold install:** `composer verify:cold` installs the workspace, publishes
-  production assets and checks `/login`, the anonymous `/admin` redirect and a
+  production assets and checks `/`, the anonymous `/admin` redirect and a
   published asset URL.
 - **External consumer:** `examples/external-consumer` imports no demo classes,
   installs with `--no-dev`, mounts a stub identity and one AJAX-only remote

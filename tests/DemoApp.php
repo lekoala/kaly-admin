@@ -100,7 +100,7 @@ final readonly class DemoApp
     /**
      * The masked CSRF token rendered on a page (default: the login form).
      */
-    public function csrfToken(string $path = '/login'): string
+    public function csrfToken(string $path = '/'): string
     {
         $matches = [];
         if (preg_match('/name="_csrf" value="([^"]*)"/', $this->body($path), $matches) !== 1) {
@@ -115,9 +115,7 @@ final readonly class DemoApp
      */
     public function signInAs(string $user): void
     {
-        $response = $this->client
-            ->post('/login', ['form' => ['_csrf' => $this->csrfToken(), 'user' => $user]])
-            ->response();
+        $response = $this->client->post('/', ['form' => ['_csrf' => $this->csrfToken(), 'user' => $user]])->response();
 
         if ($response->getStatusCode() !== 303) {
             throw new RuntimeException("Sign-in as {$user} failed with HTTP {$response->getStatusCode()}");

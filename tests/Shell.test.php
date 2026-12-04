@@ -15,7 +15,7 @@ return [
     test('R03.anonymous', static function (DemoApp $demo): void {
         $response = $demo->client->get('/admin')->response();
 
-        expectResponse($response, 'anonymous admin')->toHaveStatus(303)->toHaveLocation('/login');
+        expectResponse($response, 'anonymous admin')->toHaveStatus(303)->toHaveLocation('/');
     }),
 
     test('R03.no-access', static function (DemoApp $demo): void {
@@ -59,7 +59,7 @@ return [
         try {
             expectResponse($demo->client->get('/staff')->response(), 'anonymous staff')
                 ->toHaveStatus(303)
-                ->toHaveLocation('/login');
+                ->toHaveLocation('/');
             expectResponse($demo->client->get('/admin')->response(), 'old prefix is gone')->toHaveStatus(404);
 
             $demo->signInAs('alice');
@@ -76,7 +76,7 @@ return [
     }),
 
     test('F04.login', static function (DemoApp $demo): void {
-        $response = $demo->client->post('/login', ['form' => ['user' => 'alice']])->response();
+        $response = $demo->client->post('/', ['form' => ['user' => 'alice']])->response();
 
         expectResponse($response, 'login without CSRF')->toHaveStatus(403);
         expectResponse($demo->client->get('/admin')->response(), 'still anonymous')->toHaveStatus(303);
@@ -85,7 +85,7 @@ return [
     test('F02.login', static function (DemoApp $demo): void {
         $response = $demo
             ->client
-            ->post('/login', ['form' => ['_csrf' => $demo->csrfToken(), 'user' => 'mallory']])
+            ->post('/', ['form' => ['_csrf' => $demo->csrfToken(), 'user' => 'mallory']])
             ->response();
 
         expectResponse($response, 'unknown user')->toHaveStatus(422)->toHaveBodyContaining('Unknown demo user.');
@@ -95,18 +95,18 @@ return [
     test('F04.logout', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
-        expectResponse($demo->client->post('/login/logout')->response(), 'logout without CSRF')->toHaveStatus(403);
+        expectResponse($demo->client->post('/logout')->response(), 'logout without CSRF')->toHaveStatus(403);
         expectResponse($demo->client->get('/admin')->response(), 'still signed in')->toHaveStatus(200);
 
         $token = $demo->csrfToken('/admin');
-        $response = $demo->client->post('/login/logout', ['form' => ['_csrf' => $token]])->response();
+        $response = $demo->client->post('/logout', ['form' => ['_csrf' => $token]])->response();
 
-        expectResponse($response, 'logout')->toHaveStatus(303)->toHaveLocation('/login');
+        expectResponse($response, 'logout')->toHaveStatus(303)->toHaveLocation('/');
         expectResponse($demo->client->get('/admin')->response(), 'signed out')->toHaveStatus(303);
     }),
 
     test('R07', static function (DemoApp $demo): void {
-        expectResponse($demo->client->get('/login/logout')->response(), 'GET logout')->toHaveStatus(405);
+        expectResponse($demo->client->get('/logout')->response(), 'GET logout')->toHaveStatus(405);
     }),
 
     test('U05', static function (DemoApp $demo): void {

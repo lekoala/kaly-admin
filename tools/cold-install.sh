@@ -58,7 +58,7 @@ VERSION="$(cat examples/demo/public/assets/.version)"
 
 php -S "127.0.0.1:${DEMO_PORT}" -t examples/demo/public examples/demo/public/router.php >/dev/null 2>&1 &
 DEMO_PID=$!
-wait_for "http://127.0.0.1:${DEMO_PORT}/login"
+wait_for "http://127.0.0.1:${DEMO_PORT}/"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${DEMO_PORT}/admin")" = '303' ] || fail 'demo admin did not redirect anonymous users'
 [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${DEMO_PORT}/assets/${VERSION}/admin/admin.css")" = '200' ] || fail 'published admin asset is not served'
 kill "$DEMO_PID" 2>/dev/null || true
