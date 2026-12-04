@@ -13,7 +13,7 @@ Build the smallest useful administration layer for Kaly. Prefer reuse, compositi
 - The application owns identity, authorization decisions, repositories, query semantics, transactions, validation of business invariants and domain operations. Admin coordinates them; it does not invent an ORM or domain layer.
 - Server-first HTML, normal links and forms, POST for mutations, no mandatory Node/build pipeline or SPA. JavaScript is required for enhanced admin lists; no parallel frontend application.
 - Explicit registration and explicit exposed fields/actions. No reflection-driven CRUD, scanning by default, implicit model exposure, auto-generated SQL or arbitrary field access.
-- No new abstraction solely to accommodate a future API, MCP, alternate UI toolkit or ORM. Add a contract only when the spike demonstrates a need.
+- No new abstraction solely to accommodate a future API, MCP, alternate UI toolkit or ORM. Add a contract only when a real use case demonstrates a need.
 - Deny access by default. Scope both list and record operations. Check every direct request, not just button visibility. CSRF on mutations; escaping at the output boundary; no mass assignment.
 - Follow existing Kaly package conventions for PHP version, namespace, Composer, style, tests and CI after inspecting current repositories. Do not select versions from memory.
 
@@ -38,7 +38,7 @@ this file.
 - Demo applications should model the recommended consumer setup, including
   Kaly's native convention routing. Do not add an admin-specific router,
   resolver, CRUD route generator or `Resource` abstraction.
-- Treat the skill as guidance, not as a reason to add abstractions the spike
+- Treat the skill as guidance, not as a reason to add abstractions the project
   does not need.
 
 ## Kaly Tests skill
@@ -95,28 +95,26 @@ Declarative initial state and server-rendered content remain useful capabilities
 but must be justified by performance, simplicity or actual application needs
 rather than mandatory progressive enhancement.
 
-## First assignment: spike, not product launch
-
-1. Inspect actual releases and local app examples using docs/integrations.md. Record versions, real signatures and known incompatibilities.
-2. Start with a tiny demo: an authorized custom page and a read-only resource. Prove normal HTML links, template registration and static assets without a frontend build.
-3. Prove that a data-grid remote request can use the same validated, scoped query as an HTML list. Verify its actual wire format and response behavior rather than guessing.
-4. Add one real edit form using kaly-forms and one explicit domain action (archive or retry). Reuse normal application services. Demonstrate denial for direct requests.
-5. Add a read-only external-style source and a custom settings page; use fixtures or an in-memory fake rather than real external credentials.
-6. Run tests and update SPIKE-REPORT.md, including code size, integration pain, removed abstractions and decisions still open. Stop before generalizing or tagging a release.
-
 ## Working method
 
-- Prefer focused commits per milestone; keep dependencies unchanged unless a concrete blocker requires a change.
-- Report upstream friction separately with a minimal reproducer; avoid sneaking upstream API redesign into this package.
-- Test real HTTP paths, browser interaction and direct forbidden requests. JavaScript-disabled operation is not a test target.
-- Do not claim compatibility, performance or test success without evidence. Distinguish implemented, proposed, deferred and blocked.
-- Example names in docs are sketches; adapt them to the actual ecosystem. Keep a single source of truth for behavior.
-- A small concrete function is better than a plugin system. No interface for every class, no event bus for hypothetical hooks, no generic adapter factory until a second real use demands it.
-
-## Deliverable
-
-A working local spike, runnable demo, tests, concise README and filled SPIKE-REPORT.md. Do not publish, tag, or push unrelated upstream changes without maintainer approval. If integration is more costly than expected, report it and propose a smaller viable scope.
-
-## Current state
-
-P0–P8 are done, including the pre-0.1 JavaScript-enabled simplification and convention-first routing migration: start with [HANDOFF.md](HANDOFF.md) (commands, conventions, traps, next steps). Keep `composer test` green on every commit.
+- Start with [CONTRIBUTING.md](CONTRIBUTING.md): commands, conventions, traps
+  and the release checklist. The guide, public API, architecture and dependency
+  facts live under [docs/](docs/).
+- Focused commits; keep `composer test` green on every commit and update the
+  affected docs, the [test catalog](docs/test-catalog.md) and
+  [CHANGELOG.md](CHANGELOG.md) in the same commit. Do not add status reports or
+  milestone journals: git history is the record.
+- Keep dependencies unchanged unless a concrete blocker requires a change, and
+  verify versions and signatures in the installed source
+  ([docs/dependencies.md](docs/dependencies.md)).
+- Report upstream friction separately with a minimal reproducer; avoid sneaking
+  upstream API redesign into this package.
+- Test real HTTP paths, browser interaction and direct forbidden requests.
+  JavaScript-disabled operation is not a test target.
+- Do not claim compatibility, performance or test success without evidence.
+  Distinguish implemented, proposed, deferred and blocked.
+- A small concrete function is better than a plugin system. No interface for
+  every class, no event bus for hypothetical hooks, no generic adapter factory
+  until a second real use demands it.
+- Do not publish, tag or push, and do not push upstream changes, without
+  maintainer approval.

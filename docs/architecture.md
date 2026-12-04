@@ -1,130 +1,184 @@
-# Architecture — compose, do not replace
+# Architecture: compose, do not replace
 
 ## Ownership
 
 | Concern | Owner |
 | --- | --- |
-| HTTP, DI, middleware, response, session integration | Kaly / application |
-| Principal, permissions, tenant scope | Application |
-| Form schema, binding, field rendering | kaly-forms |
-| Layout, controls, responsive shell | Actual CSS |
-| Enhanced data table | data-grid |
-| Templates and escaping | Existing Kaly template integration |
-| Guard, navigation, list query contract, flash, HTTP orchestration | kaly-admin |
-| Routing strategy, controllers, SQL, tenant scope, persistence, transactions, side effects | Application |
+| HTTP, DI, middleware, routing, sessions, CSRF, URL generation | Kaly |
+| Templates and escaping | kaly-tpl |
+| Visual vocabulary: layout, controls, menus, dialogs, status bar | Actual CSS |
+| List interaction: search, sort, filters, pagination | data-grid |
+| Field definitions, binding, form rendering | kaly-forms |
+| Guard, shell, navigation, list query contract, standard list, flash | **kaly-admin** |
+| Identity, permissions, tenant scope, controllers, SQL, transactions, business operations | Application |
 
 ```mermaid
 flowchart TD
-  HTTP[HTML or grid request] --> K[Kaly routing and middleware]
-  K --> A[Admin handler]
-  A --> P[Application access policy]
-  A --> Q[Application query or domain service]
-  A --> F[kaly-forms]
-  A --> V[Template / grid response mapping]
-  V --> UI[Actual CSS and data-grid]
+  HTTP[Page or data-grid request] --> K[Kaly routing + identity → CSRF → AdminGuard]
+  K --> C[Application controller]
+  C --> P[Application permission + tenant scope]
+  C --> Q[Application repository or service]
+  C --> F[kaly-forms]
+  C --> L[ListResponder / View]
+  L --> UI[@admin templates · Actual CSS · data-grid]
 ```
 
-A resource is a logical set of administrable records, not necessarily a model. A custom page is a normal Kaly handler using the shared shell. An action is a named operation bound to an application service. These are concepts, not a requirement for three class hierarchies.
+A resource is a logical set of administrable records: the application's
+controllers, repository and rows. It is a concept, not a class. A custom page is
+an ordinary Kaly controller that uses the shell. An action is an application
+service behind a confirmation GET and a POST.
 
-## Runtime: server-first, JavaScript-enabled
+## Runtime: server-first, JavaScript required
 
-Kaly Admin targets modern browsers with JavaScript enabled. Server-first means
-the server owns routing, data, authorization and the primary HTML; it does not
-mean the interface must work with JavaScript disabled. Enhanced lists use
-data-grid as their only presentation and interaction engine. The package does
-not ship a second, PHP-only list control path. Ordinary pages, forms and
-navigation stay server-rendered. Accessibility, keyboard operation, responsive
-layout and visible loading/failure states remain requirements; the
-`noscript` notice in the shell is the only no-JavaScript affordance.
+The server owns routing, data, authorization and the HTML. The supported
+browsers are modern ones with JavaScript enabled. Lists use data-grid as their
+only interaction engine, and there is no PHP search/sort/pagination path. The
+shell relies on Actual's runtime (flyout, drawer, dialogs, status bar) plus a
+small `admin.js` (theme, command palette, date localization). Pages, forms and
+navigation stay ordinary server-rendered links and forms. Accessibility,
+keyboard operation, responsive layout and visible loading or failure states
+are requirements. The `noscript` notice is the only no-JavaScript affordance.
 
-## Implemented package shape (P8)
+## Package shape
 
 ```text
 src/
-  Admin.php             # mount(): templates, Shell, guard, identity -> CSRF -> guard
-  AdminGuard.php        # deny-by-default permission on Kaly Authentication
-  Shell.php             # brand + explicit nav + optional logout destination
-  NavItem.php           # stable key, label, route/action destination, params, icon, permission, group
-  Flash.php             # one-shot messages on SessionInterface
+  Admin.php             mount(): templates, Shell, identity → CSRF → guard
+  AdminGuard.php        deny-by-default permission on Kaly authentication
+  Shell.php             brand, explicit nav, optional logout destination
+  NavItem.php           key, label, destination, params, icon, permission, group
+  Flash.php             one-shot messages on SessionInterface
   List/
-    ListSpec.php        # allowed sorts/filters/operators, page bounds
-    ListQuery.php       # validated data-grid query for HTML and JSON
-    ListPage.php        # projected rows + scoped total + grid response
-    ListSort.php
-    ListFilter.php
-    ListColumn.php      # explicit column/display declaration (+ data-grid format/align)
-    ListAction.php      # row action with application-resolved URL and default row click
-    ListDefinition.php  # one standard list: nav key, endpoint, columns/filters/actions
-    ListResponder.php   # HTML/JSON/data-grid boundary
-templates/
-  layout.phtml          # sidebar shell, drawer, account menu, palette, status bar
-  list.phtml            # standard list, local rows or remote state
-  _page-header.phtml    # title, lede, back link, actions
-  _icon.phtml           # sprite icon
-  _time.phtml           # localized <time>
-  _list-status.phtml
-  _nav.phtml            # grouped navigation
-assets/
-  admin.css             # shell composition + admin patterns on Actual tokens
-  admin.js              # theme, palette, status-bar flash, drawer close
-  vendor/actual-css/0.22.0/   # CSS + JS runtime
-  vendor/data-grid/3.12.0/
-  vendor/tabler-icons/3.55.0/ # outline subset sprite (tools/icons)
-examples/demo/          # one runnable app: routes, SQL, forms, actions
-tests/                  # HTTP integration + package parser tests
+    ListSpec.php        allowed sorts/filters/operators, page bounds
+    ListQuery.php       validated data-grid query for HTML and JSON
+    ListPage.php        projected rows, scoped total, JSON and initial state
+    ListSort.php, ListFilter.php
+    ListColumn.php      one column: field, label, filter, cell template, format, align
+    ListAction.php      one row action: application-resolved URL, visibility, default
+    ListDefinition.php  one standard list: nav key, endpoint, columns, filters, actions
+    ListResponder.php   HTML / JSON / local boundary
+templates/              layout, list, _page-header, _icon, _time, _nav, _list-status
+assets/                 admin.css, admin.js, vendored Actual CSS, data-grid, icon sprite
 ```
 
-The sketches for a `Resource`, `ResourceRegistry`, `Navigation`, `Query`,
-`PageResult` and `Action` class hierarchy were **not** implemented: routes, SQL
-and business operations stay in the application. The package list layer is a
-validated query/page contract plus one standard presentation boundary; it does
-not discover fields, build SQL or execute actions. No generic repository, query
-builder, field registry or transport-neutral command bus exists. Custom cell
-templates are app-owned. See `examples/demo/src/Customers`, `Tasks`, `Settings`
-and `docs/p7-productivity.md`.
+## Routing
 
-## Routing and transport
+Ordinary admin pages use Kaly's convention routing. A module named `Admin` maps
+`Admin\Controller\CustomersController::index` to `/admin/customers`, `data` to
+`/admin/customers/data` and `show(string $id)` to `/admin/customers/show/{id}`.
+Mutations use the HTTP verb suffix (`editPost`, `archivePost`), and bare actions
+answer GET/HEAD only.
 
-Ordinary admin pages use Kaly's native convention routing. A module named
-`Admin` maps `Admin\Controller\CustomersController::index` to
-`/admin/customers`, `data` to `/admin/customers/data`, and `show(string $id)`
-to `/admin/customers/show/{id}`. Mutations carry the HTTP verb suffix:
-`editPost`, `archivePost`, `deactivatePost`, `retryPost`. Bare actions answer
-GET/HEAD only.
-
-| Method | Path relative to configured admin prefix | Role |
+| Method | Path under the admin prefix | Role |
 | --- | --- | --- |
-| GET | `/` | Module index (`IndexController::index`) |
-| GET | `/{resource}` | HTML list |
-| GET | `/{resource}/data` | Internal grid endpoint |
-| GET | `/{resource}/show/{id}` | Record detail |
-| GET/POST | `/{resource}/edit/{id}` | Edit form / update |
-| GET/POST | `/{resource}/archive/{id}` | Confirmation / explicit action |
-| GET/POST | `/{resource}/create` | Create form / create |
+| GET | `/` | Admin home (`IndexController::index`) |
+| GET | `/{resource}` | List page |
+| GET | `/{resource}/data` | data-grid endpoint |
+| GET | `/{resource}/show/{id}` | Record |
+| GET/POST | `/{resource}/edit/{id}` | Form / update |
+| GET/POST | `/{resource}/{action}/{id}` | Confirmation / action |
+| GET/POST | `/{resource}/create` | Form / create |
 
-`Admin::mount()` does not choose the routing strategy. An application may keep
-explicit routes with `$module->routes(...)`, or opt out of convention routing
-with `$module->withoutConventionRouting()`. Explicit routing takes ownership of
-an action: Kaly then neither resolves nor generates its conventional URL.
+- `Admin::mount()` configures the admin scope, not the routing strategy. An
+  application may add explicit routes for an exceptional URL or route-specific
+  middleware, or call `$module->withoutConventionRouting()`.
+- Navigation keys (`NavItem::$key`, `ListDefinition::$nav`) are stable section
+  identities. Destinations (`NavItem::$route`, `Shell::$logoutRoute`,
+  `AdminGuard::$loginRoute`, `ListDefinition::$endpoint`) are a named route
+  (`string`) or a controller/action pair (`array`).
+- Public controller methods are reachable, so helpers must be private. No URL
+  value ever selects a class or method; the prefix is configurable, and
+  templates never hard-code `/admin`.
 
-Public controller methods are reachable actions; helpers must be private or
-protected. Identifier validation, permission checks and tenant scoping stay in
-the handlers and repositories. No destructive GET, no arbitrary class/method
-resolution from a URL. Support configurable prefix and safe ID encoding; no
-hardcoded `/admin` in templates.
+## List contract
 
-HTML and internal JSON share one validated query and access boundary. JSON is a grid transport, not a general-purpose admin API. Do not design a transport-neutral command bus just for a possible MCP adapter. When future transports arrive, they should call the same application services/policies and receive their own authentication/authorization boundary.
+```text
+page or data-grid request
+  → ListQuery::fromQuery($request->getQueryParams(), $spec)    400 on bad input
+  → application repository: tenant scope + allow-listed column mapping + bound values
+  → ListPage (projected rows + scoped total)
+  → ListDefinition (columns, filter options, real row-action URLs)
+  → ListResponder::view / data / local
+  → @admin/list + optional data-state   |   JSON {rows, total, hasMore, meta}
+```
 
-## Presentation
+- **Query shape:** `page`, `pageSize`, `search`, `sort[i][field|direction]`,
+  `filters[f][operator|value]`. Unknown keys, fields, operators and directions
+  are a 400, and `pageSize` is capped. A page beyond the end is a valid empty
+  page.
+- **SQL stays in the repository.** The repository, not the package, maps public
+  names to columns and puts the tenant in every `WHERE`, `COUNT(*)` included. No
+  client string ever becomes an identifier.
+- **One result, two transports.** HTML and JSON are built from the same
+  `ListPage`. Q04 asserts identical ids, order and total.
+- **Remote lists** render the data-grid column declarations and the endpoint.
+  They can embed the same query and page as a `data-state` block, so the first
+  render needs no fetch. **Local lists** render their rows once, and data-grid
+  uses them as its dataset.
+- **Row actions are links with real URLs.** The same `ListAction` declarations
+  feed local rows, `row.$actions` in JSON and data-grid's actions column. The
+  first `default: true` action is what a row click activates. The target
+  handler authorizes; the responder never executes anything.
 
-Start with Actual CSS's existing admin/app-shell recipes and current class names; no new design system. Navigation, page title, breadcrumbs where useful, toolbar, content and feedback. Keep custom pages unrestricted. Use the installed template engine's normal override mechanism if available; expose only a small documented set of slots. Use ordinary anchors and forms for navigation and mutations. Lists have one canonical query and one active UI controller: data-grid. Do not maintain a parallel PHP search/sort/pagination path.
+## Form and record contract
 
-Ship or reference version-matched upstream distribution assets according to ecosystem conventions; document license/notice obligations and explicit version updates. No mandatory external CDN, automatic production download, or Node pipeline for adopters. No inline arbitrary JavaScript from resource definitions. If a minimal bridge is required, keep it localized and compatible with the project's CSP strategy.
+```text
+GET  edit: permission → tenant-scoped lookup → kaly-forms → render
+POST edit: CSRF → permission → tenant-scoped lookup
+           → InputMapper → RequestInput DTO (allow-list) → validate
+           → invalid: 422 + field errors + safe submitted values
+           → valid:   application service → Flash → 303
+```
 
-## Lean review questions
+- The `RequestInput` DTO is both the allow-list and the business validation;
+  the form definition only owns presentation. `InputResult::values()` is never
+  persisted.
+- Authorization is explicit in each handler: permission first (403), then a
+  lookup scoped by tenant (a foreign or malformed id is a 404 and discloses
+  nothing).
+- Create reuses the same DTO, form and pipeline with an application create
+  service. There is no generic create or delete; archive and deactivate keep the
+  record.
+
+## Action contract
+
+An action is one confirmation GET with no side effect, plus one POST that
+checks CSRF, the permission, the scoped lookup and the transition. Success is a
+flash and a 303. An impossible transition is a 409 with no mutation. No action
+registry, no bulk actions, no delete without retention semantics.
+
+## Authorization
+
+The guard answers "is this an admin user?". The handlers decide list, view,
+update and named actions. Navigation, the command palette and the dashboard
+shortcuts hide what a user cannot use, but every direct request is checked.
+Rows, totals, record lookups and dashboard figures are scoped by tenant in SQL.
+
+## Extension seams
+
+1. A custom page: an ordinary controller and template on `@admin/layout`.
+2. A standard list: a `ListSpec` and repository, then a `ListDefinition`
+   rendered by `ListResponder`. Add a cell template only when escaped text is
+   not enough.
+3. Forms and actions: application services, composed with Kaly DI.
+4. Presentation: override one package template with
+   `ViewEngine::prependPath('admin', $dir)`, or point one list at its own
+   template with `ListDefinition::$template`. Theme through Actual tokens.
+
+## Non-goals
+
+No Resource/ORM/query-builder abstraction, reflection-driven CRUD, field
+registry, generic action executor, event lifecycle, plugin system or admin
+router. No delete without retention semantics, no mandatory Node build, no CDN,
+no SPA. Add a contract only when two real use cases demand it. The
+[candidates](../CONTRIBUTING.md#later-only-when-justified) are listed with
+their triggers.
+
+Lean review questions for any change:
 
 - Can an existing dependency already do this?
-- Is this abstraction required by at least two concrete cases, or by a necessary boundary (security, transport, ownership)?
-- Is this an application responsibility rather than admin behavior?
-- Can a custom controller or template solve it more simply?
-- Does it work without a frontend build, and can it be tested through ordinary HTTP?
+- Is the abstraction required by two concrete cases, or by a real boundary
+  (security, transport, ownership)?
+- Is this the application's responsibility rather than the admin's?
+- Would a custom controller or template solve it more simply?
+- Does it work without a frontend build, and can it be tested over HTTP?

@@ -1,8 +1,8 @@
 # Test catalog
 
 This catalog describes the expected behavior of Kaly Admin independently of its
-test implementations. It is the source of truth for the scenarios the spike
-intends to verify.
+test implementations. It is the source of truth for the scenarios the test
+suite verifies.
 
 ## Identifier conventions
 

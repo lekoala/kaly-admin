@@ -13,8 +13,9 @@ use PDOException;
 use RuntimeException;
 
 /**
- * The application-owned product read/write model. The shape is deliberately
- * close to CustomerRepository: this is the material for the P5 comparison.
+ * The application-owned product read/write model. Its shape deliberately
+ * mirrors CustomerRepository: a second ordinary resource needs no new package
+ * primitive.
  */
 final readonly class ProductRepository
 {

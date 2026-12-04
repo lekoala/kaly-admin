@@ -1,0 +1,111 @@
+# Dependencies
+
+The installed source is always authoritative. Check it, not memory, before you
+change an integration, and update this page in the same commit when you change
+a version.
+
+## Versions
+
+| Component | Version | Kind | Notes |
+| --- | --- | --- | --- |
+| lekoala/kaly | ^0.18.0 + `UrlView::for()` | runtime | The `UrlView::for()` addition is committed upstream but not released yet (see [release checklist](../CONTRIBUTING.md#releasing-010)) |
+| lekoala/kaly-di | ^0.6.1 | runtime | |
+| lekoala/kaly-contracts | ^1.2 | runtime | |
+| lekoala/kaly-tpl | ^0.7.0 | runtime | |
+| lekoala/kaly-forms | ^0.4 | runtime | Ships `ActualTheme` / `ActualProfile` |
+| Actual CSS | 0.22.0 | vendored asset, MIT | `actual.full.min.css` + `actual.full.js`, byte-identical to npm |
+| data-grid | 3.12.0 | vendored asset, MIT | `data-grid.min.js/css` + `theme-actual.css` |
+| Tabler Icons | 3.55.0 | vendored asset, MIT | Outline subset sprite, built by `tools/icons/build-sprite.php` |
+| lekoala/kaly-tests | ^0.8 | dev | Test runner and native Markdown catalog |
+| carthage-software/mago | 1.63.2 | dev | Format, lint, analyze, guard |
+| nyholm/psr7, psr7-server | ^1.8.3, ^1.1 | dev (demo) | 1.8.3 avoids a PHP 8.5 deprecation under `--prefer-lowest` |
+| Playwright | see `tools/browser/package.json` | dev, optional | Browser harness only |
+
+Vendored assets live under `assets/vendor/<name>/<version>/` with their
+license. To update one, replace the directory with the published files of the
+new version, update the paths in `templates/` and the version in this table,
+and run the browser harness.
+
+## Facts the package relies on
+
+### Kaly
+
+- Kaly never loads modules from `vendor/`: the application's
+  `modules/Admin/config.php` calls `Admin::mount()`.
+- Convention routing maps `<Module>\Controller\XController::action` to
+  `/<prefix>/x/action`; a `Post` suffix answers POST; bare actions answer
+  GET/HEAD. Explicit routing for an action removes its conventional URL.
+- URL generation: `$ctx->url()` / `$ctx->urlFor()` in PHP, `$url('name')` /
+  `$url->for([Controller::class, 'action'], $args)` in templates.
+- `App::addAssetSource()` contributes an asset namespace without replacing the
+  application's. Development serves `/_assets/…` through `AssetServer`.
+  Production serves `/assets/<version>/…` after `AssetPublisher::publish()`.
+- Auth: `Authentication::isAuthenticated()/principal()/allows()`, flat
+  permission strings, reached through `Kaly\Core\HttpContext::from($request)->auth()`.
+- CSRF: `CsrfMiddleware`, field `_csrf`, header `X-CSRF-Token`, 403 on failure.
+  Login and logout rotate the secret.
+- `RedirectException` defaults to 307. Use `OTHER_REDIRECT` (303), or
+  `redirectToRoute()`, which defaults to 303.
+- Template variables `url`, `asset`, `auth`, `csrf`, `csp`, `i18n` are reserved.
+  `$csp->nonce()` signs the shell's inline theme script.
+
+### kaly-tpl 0.7
+
+- There is no auto-escaping. Use `$v->e()`, `attr()` and `url()` (unsafe
+  schemes become `#`). Trusted markup goes only through `Kaly\Tpl\Html`.
+- Each namespace has an ordered list of paths. `prependPath()` overrides single
+  files; a file that is not overridden still comes from the package.
+  `addPath()` replaces the namespace, which is why `modules/Admin/templates/`
+  must not exist.
+- Blocks: `start()/end()/block()`. Stacks: `push()/end()/stack()`. Layouts do
+  not receive page data.
+- Formatters: `$v->datetime()`, `date()`, `number()`, `money()` (intl when
+  available).
+
+### kaly-forms 0.4
+
+- `FormFactory::create(name, action, method, children, actions, …)`, the
+  `Fields` facade, `FormState::from(values, errors)` and `Form::withState()`.
+  Render with `<?= $form ?>`.
+- No field allow-list: a `RequestInput` DTO mapped by
+  `InputMapper::mapResult()` is the allow-list. Missing fields come back as a
+  400 status; form controllers re-render them as a 422.
+- Flat field names only. An unchecked checkbox sends nothing, so declare it
+  `bool $x = false` in the DTO. CSRF is a hidden `_csrf` field filled from the
+  state.
+
+### data-grid 3.12
+
+- **Remote mode.** The `src` attribute makes a plain GET with `page`
+  (1-based), `pageSize`, `search`, `sort[i][field|direction]` and
+  `filters[field][operator|value]`.
+  - Operators: `eq neq contains notContains startsWith notStartsWith endsWith
+    notEndsWith lt lte gt gte between in empty notEmpty`.
+  - PHP's `$_GET` parses this shape natively.
+- **Response.** `{rows, total, hasMore?, meta?: {unfilteredTotal, filters,
+  actions}}`. The row key is `id`; per-row actions go in `row.$actions`. Any
+  non-2xx response sets `data-error`.
+- **Declarative table.** A child `<table>` with `th[data-field]` declares the
+  columns, together with `data-sortable`, `data-filter`, `data-format` (`date`,
+  `datetime`, `number`, `boolean`) and `data-align`. Local rows use
+  `tr[data-row-key]`, `td[data-value]` and `td[data-actions]`. Formats apply to
+  fetched rows only: local rows keep their server HTML.
+- **Initial state.** A direct child
+  `<script type="application/json" data-state>` with `initialQuery` and
+  `initialResult` is used once, for the first load. Encode it with
+  `JSON_HEX_TAG`.
+- **Safety.** Cells are rendered as text unless HTML is opted into, and
+  `javascript:`/`data:` action URLs are neutralized.
+
+### Actual CSS 0.22
+
+- Shell: `.sidebar-shell` (aside + content from 64rem), `.topbar`,
+  `dialog.drawer` and `dialog.modal` opened with `command="show-modal"
+  commandfor=…`, flyout menus with `data-enhance="flyout"`, and the status bar
+  `.status-bar[data-status]` driven by the `actual:status` event.
+- Components the package uses: `nav-link[aria-current]`, `card`, `list`,
+  `timeline`, `badge`, `alert`, `avatar`, `key`, `overline`, `sr-only`, and
+  `grid` with `--grid-min`.
+- Intent tokens (`--intent`, `--intent-fg`, `--intent-soft-fg`) colour
+  components. `data-theme="light|dark"` on `<html>` pins a theme.
+- Project-specific notes: [.agents/skills/actual-css/PROJECT.md](../.agents/skills/actual-css/PROJECT.md).

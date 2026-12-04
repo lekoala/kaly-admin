@@ -2,7 +2,7 @@
     "name": "lekoala/kaly-admin",
     "type": "library",
     "license": "MIT",
-    "description": "Lean, server-first administration layer for Kaly applications (spike, unreleased).",
+    "description": "Lean, server-first administration layer for Kaly applications.",
     "authors": [
         {
             "name": "Thomas",
