@@ -41,6 +41,23 @@ this file.
 - Treat the skill as guidance, not as a reason to add abstractions the spike
   does not need.
 
+## Kaly Tests skill
+
+For test design, resource composition, temporary probes, changed-file selection
+or reviewing validation output, load
+[.agents/skills/kaly-tests/SKILL.md](.agents/skills/kaly-tests/SKILL.md). Follow
+this repository's actual commands and conventions:
+
+- `composer test` is the full gate (Mago format/lint/analyze/guard plus the
+  suite); `composer test:suite` runs only kaly-tests.
+- Tests are `tests/*.test.php` files returning `[test(...)]`; one booted
+  `DemoApp` per test comes from `tests/resources.php`.
+- Scenario names are bare catalog IDs; `docs/test-catalog.md` owns titles and
+  behavior descriptions. `composer catalog` checks inventory presence;
+  `composer catalog:strict` treats the three intentional gaps as failures.
+- Keep resource setup and cleanup in the lifecycle, not in the test body; use
+  throw-away SQLite and the Kaly `TestClient` for real HTTP paths.
+
 ## Actual CSS skill
 
 Before changing UI markup or classes, load
