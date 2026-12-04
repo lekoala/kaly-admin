@@ -61,7 +61,7 @@ The package ships prebuilt CSS/JS; there is no Node step at any point.
 
   `AssetPublisher` hashes the sources (or takes `APP_ASSETS_VERSION`), writes `public/assets/.version`, and refuses symlinks/executable files. Call it from your own build/CI script and serve `public/assets` with the web server; do not publish during a request. A published version is immutable: deploy a new version and let the plain `public/assets` cache headers do their job. `AssetPublisher::prune()` optionally removes old versions.
 
-  The package only contributes the files it uses (Actual CSS, data-grid, `admin.css`); an adopter composes `AssetSources` explicitly because Kaly cannot discover vendor namespaces (see [SPIKE-REPORT.md](SPIKE-REPORT.md)).
+  The package only contributes the files it uses (Actual CSS, data-grid, `admin.css`); the app adds that namespace with `App::addAssetSource('admin', Admin::assetsDir())` instead of replacing the app/module namespaces.
 
 ## Status
 

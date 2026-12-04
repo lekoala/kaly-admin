@@ -2,6 +2,19 @@
 
 **P0 status (2026-12-03):** the inventory below was verified against Packagist releases and local checkouts; see [Verified inventory](#verified-inventory-p0-2026-12-03). The original preflight table is kept for reference. Pin only versions actually exercised. Inspect actual source, README, test examples, composer/package metadata and changelogs. Prefer tagged releases unless a specific unreleased fix is justified.
 
+## Dependency update (2026-12-04)
+
+| Component | P0 | Now | What changed for this repo |
+| --- | --- | --- | --- |
+| Kaly | 0.17.1 | **0.18.0** | `App::addAssetSource()` / `AssetSources::with()` contribute a namespace additively. The demo now calls `addAssetSource(Admin::NAMESPACE, Admin::assetsDir())` instead of rebinding the complete list. |
+| kaly-tpl | 0.6.2 | **0.7.0** | Ordered paths per namespace: `prependPath()` for application overrides, `appendPath()` for fallbacks; fallback applies only to missing files. The package keeps `setPath('admin', …)`; an app can now override one template without copying the namespace. |
+| kaly-forms | 0.3.0 | **0.4.0** | `Kaly\Forms\Theme\ActualTheme` and `ActualProfile` ship in the package. The demo binds `ActualProfile::create()` and the copied `Demo\Forms\ActualTheme` was deleted. |
+| kaly-tests | 0.6.0 | **0.7.0** | Evidence/observability options (`--events`, `--progress`, file dependencies, `--id`); the `test()`/`expect()` API used here is unchanged. |
+
+Still missing upstream: data-grid declarative initial result/query (see
+[upstream-issues.md](upstream-issues.md)). The `ListResponder` prototype stays
+deferred until that lands.
+
 | Component | Starting point | Verify before implementing |
 | --- | --- | --- |
 | Kaly | https://github.com/lekoala/kaly | Route groups, URL generation, middleware, request/response, authorization/session/CSRF facilities, module conventions |
@@ -54,6 +67,9 @@ Sources: Packagist/npm releases installed in this repo, local checkouts under `~
 
 ### Kaly 0.17.1 — facts that shape the package
 
+> Historical P0 baseline. 0.18.0 adds `App::addAssetSource()` /
+> `AssetSources::with()`; everything else below still applies.
+
 - **No package discovery.** `App` only loads `modules/*/config.php` of the application. The app enables admin through its own `modules/Admin/config.php`, which calls `Kaly\Admin\Admin::mount(...)` (templates, `Shell`, guard, middleware chain). Module `templatesDir()`/`assetsDir()` are fixed to the app folder.
 - **Routing** (`Kaly\Router\Routes`): `get/post/put/patch/delete/map`, `prefix()->middleware()->group()`; `RouteDefinition::name()/where()/priority()`. Names are module-qualified (`admin:dashboard`). URL generation: `$ctx->url()` / `RouterInterface::url()` / template `$url('name', $params)`. Ordering: priority, static segments, placeholder count, declaration. 405 with `Allow` is authoritative; GET implies HEAD. Use `withoutConventionRouting()` on admin modules (convention routing exposes every public controller method).
 - **Module middleware**: `$module->middleware(A::class, B::class)` covers routes, claims and convention; no `except()`, so the login lives in another module.
@@ -69,6 +85,10 @@ Sources: Packagist/npm releases installed in this repo, local checkouts under `~
 
 ### kaly-tpl 0.6.2
 
+> Superseded by 0.7.0: ordered paths per namespace with `prependPath()` /
+> `appendPath()`; the no-override limitation below no longer applies.
+
+
 - No auto-escape: `$v->e()`, `attr()`, `url()` (unsafe schemes → `#`), `attrs()`, `json()`; trusted markup only through `Kaly\Tpl\Html`.
 - One directory per namespace; `addPath()` **replaces**. No per-file override cascade → an app module named `Admin` must not have a `templates/` folder (it would replace `@admin`). Overriding a single package template is an open question.
 - `push('name')`/`end()` + `stack('name')` carry per-page `<head>`/script markup into the layout; the layout renders `$v->stack('head')` and `$v->stack('scripts')`. Exercised by the opt-in data-grid page.
@@ -76,6 +96,10 @@ Sources: Packagist/npm releases installed in this repo, local checkouts under `~
 - kaly-forms interop: `<?= $form ?>` works; `$v->e($form)` double-escapes; `$v->raw($form)` is a TypeError (`Kaly\Forms\Html` ≠ `Kaly\Tpl\Html`).
 
 ### kaly-forms 0.3.0 (P3, exercised)
+
+> Superseded in part by 0.4.0: `Kaly\Forms\Theme\ActualTheme` and
+> `ActualProfile` now ship in the package; `FormErrors` remains app code.
+
 
 - `FormFactory::create(name, action, method, children, actions, …)`, `Fields` facade (text, email, textarea, choice, checkbox, radio, numeric, date…, readonly, hidden), `FormState::from(values, errors)`, `FormError`, optional `StructuralValidator`. `Form::withState()`, `<?= $form ?>` rendering.
 - Renders via PHP string building; theming through `FormTheme` + `RenderProfile`. **No Actual CSS theme ships in the package**: the working one is app code in `kaly-demo-app/src/Forms/ActualTheme.php` (and `FormErrors.php` for validation → `FormError`). Copied into `examples/demo/src/Forms/`; do not depend on the reference app.

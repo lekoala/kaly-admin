@@ -8,9 +8,9 @@ primitive?
 `Resource` class, `src/` unchanged), but the **list layer** is now a credible
 productivity target (~236/242 lines per resource, 98 % similar controllers).
 A list responder and standard templates are worth prototyping **after** the
-upcoming kaly-tpl template fallback and data-grid SSR work; adding them now
-would likely generalize workarounds that are about to change. No third resource
-for now.
+upcoming data-grid SSR work (the kaly-tpl template fallback landed in 0.7.0);
+adding them now would likely generalize workarounds that are about to change.
+No third resource for now.
 
 ## What Products adds
 
@@ -142,6 +142,11 @@ tasks are the next real list implementations to test whether the helper is
 generic (one external source, one operation-heavy list) without adding a third
 resource.
 
+*Update 2026-12-04:* kaly-tpl 0.7.0 shipped ordered per-namespace paths
+(`prependPath()` / `appendPath()`), so template overrides are available. The
+data-grid initial-result/query gap is still open, so the prototype remains
+deferred.
+
 ## Three levels (target for 0.1)
 
 | Level | What the application writes | Status |
@@ -167,7 +172,7 @@ resource.
 - Keep the current package contracts; no `Resource` class. `src/` did not change
   for P5.
 - **List responder + standard templates: design captured, implementation
-  deferred** until upstream template fallback/data-grid SSR land. It is the
+  deferred** on data-grid SSR (kaly-tpl fallback landed in 0.7.0). It is the
   strongest productivity candidate (98 % controller duplication, ~236–242
   app lines per resource), not a speculative CRUD framework.
 - Create stays app-owned and demonstrated; delete stays absent.

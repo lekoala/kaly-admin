@@ -5,20 +5,17 @@ declare(strict_types=1);
 use Demo\Auth\DemoUsers;
 use Demo\Customers\CustomerRepository;
 use Demo\Database;
-use Demo\Forms\ActualTheme;
 use Demo\Invoices\FakeInvoiceSource;
 use Demo\Products\ProductRepository;
 use Demo\Settings\SettingsRepository;
 use Demo\Tasks\TaskRepository;
 use Kaly\Admin\Admin;
-use Kaly\Asset\AssetSources;
 use Kaly\Asset\Middleware\AssetServer;
 use Kaly\Core\App;
 use Kaly\Di\Definitions;
 use Kaly\Forms\Fields;
 use Kaly\Forms\FormFactory;
-use Kaly\Forms\Render\NodeRendererRegistry;
-use Kaly\Forms\Render\RenderProfile;
+use Kaly\Forms\Theme\ActualProfile;
 use Kaly\Http\Middleware\FileServer;
 use Kaly\Tpl\ViewEngine;
 use Kaly\View\Adapter\KalyTplRenderer;
@@ -31,17 +28,13 @@ use Kaly\View\RendererInterface;
  */
 $app = App::default(__DIR__);
 
+// Contribute the package assets without replacing the app/module namespaces
+// (Kaly 0.18 additive asset sources).
+$app->addAssetSource(Admin::NAMESPACE, Admin::assetsDir());
+
 $app->configure(static function (Definitions $di): void {
     $di->set(ViewEngine::class, new ViewEngine(__DIR__ . '/templates'));
     $di->bind(RendererInterface::class, KalyTplRenderer::class);
-
-    // Kaly only collects asset sources from the app `assets/` folder and from
-    // `modules/*/assets`. A vendor package cannot add itself, so the
-    // application composes the whole list explicitly (see SPIKE-REPORT.md).
-    $di->rebind(AssetSources::class, new AssetSources([
-        'app' => __DIR__ . '/assets',
-        Admin::NAMESPACE => Admin::assetsDir(),
-    ]));
 
     // Demo-only identity store: fixed principals, no passwords.
     $di->set(DemoUsers::class, DemoUsers::fixtures());
@@ -56,11 +49,8 @@ $app->configure(static function (Definitions $di): void {
     $di->set(SettingsRepository::class, new SettingsRepository($pdo));
 
     // Form presentation is an environment decision: Actual CSS is a theme,
-    // never a dependency of a form definition.
-    $di->set(
-        FormFactory::class,
-        new FormFactory(profile: new RenderProfile(new ActualTheme(), NodeRendererRegistry::defaults())),
-    );
+    // never a dependency of a form definition. kaly-forms ships the profile.
+    $di->set(FormFactory::class, new FormFactory(profile: ActualProfile::create()));
     $di->set(Fields::class, new Fields());
 
     // External-style fixture. DEMO_INVOICES_FAIL simulates the upstream

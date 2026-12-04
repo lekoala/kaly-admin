@@ -11,20 +11,19 @@ shell, a validated list query shared by HTML and JSON, and a one-shot flash.
 ## 1. Requirements and assets
 
 - PHP ≥ 8.3, `pdo_sqlite` for the demo fixtures, Composer. No Node.
-- Kaly 0.17.x, kaly-di 0.6.x, kaly-tpl 0.6.x, kaly-forms 0.3.x.
+- Kaly 0.18.x, kaly-di 0.6.x, kaly-tpl 0.7.x, kaly-forms 0.4.x.
 
-Kaly cannot discover vendor asset namespaces, so the application composes the
-complete `AssetSources` list (app + admin):
+The package contributes its asset namespace additively; the application keeps
+its own `assets/` and module namespaces:
 
 ```php
 use Kaly\Admin\Admin;
-use Kaly\Asset\AssetSources;
 
-$di->rebind(AssetSources::class, new AssetSources([
-    'app' => __DIR__ . '/assets',
-    Admin::NAMESPACE => Admin::assetsDir(),
-]));
+$app->addAssetSource(Admin::NAMESPACE, Admin::assetsDir());
 ```
+
+A fully custom `AssetSources` binding still works, but combining it with
+`addAssetSource()` fails explicitly.
 
 Development (`APP_DEBUG=true`) serves `/_assets/...` through `AssetServer`.
 Production (`APP_DEBUG=false`) requires a build step:
@@ -75,8 +74,11 @@ return static function (Module $module, Definitions $di): void {
 `path` only changes the URL segment; route names stay `admin:*`, so generated
 URLs follow a non-default prefix (R02).
 
-**Do not create `modules/Admin/templates/`**: kaly-tpl keeps one directory per
-namespace and `@admin` belongs to the package. Pages are app templates.
+**Do not create `modules/Admin/templates/`**: module template discovery
+registers the directory with `addPath()`, which replaces the `@admin` namespace.
+Pages are app templates. To override a single package template, register the
+directory explicitly with `ViewEngine::prependPath('admin', …)` (kaly-tpl 0.7):
+fallback applies only to missing files, so the package still serves the rest.
 
 ## 3. Add a custom page
 
@@ -196,8 +198,8 @@ final readonly class CustomerInput implements RequestInput, ValidatableInput
 }
 ```
 
-Build the form with kaly-forms (the demo copies the Actual CSS theme into
-`Demo\Forms\ActualTheme`):
+Build the form with kaly-forms (0.4 ships `Kaly\Forms\Theme\ActualProfile`;
+the demo binds it once with `new FormFactory(profile: ActualProfile::create())`):
 
 ```php
 $this->forms->create(
@@ -275,11 +277,12 @@ composer test:suite    # 44 tests
   semantics and is not part of 0.1.
 - No resource/ORM/query-builder abstraction: routes, SQL and tenant scope stay in
   the app. The package owns `ListQuery`/`ListSpec`/`ListPage` only. P5 measured
-  68 % controller / 78 % overall duplication between Customers and Products and
+  65 % controller / 75 % overall duplication between Customers and Products and
   deliberately added no primitive; see `docs/p5-productivity.md`.
 - data-grid is opt-in and browser JS is not automated; HTML is the supported
   baseline. No initial-result bridge.
-- kaly-forms ships no Actual theme; the demo copies one. No second form renderer.
+- kaly-forms ships the `ActualProfile`; the demo binds it. `FormErrors` stays
+  app code. No second form renderer.
 - Flash is a tiny package class on `SessionInterface`; there is no toast/JS
   system.
 - Custom error pages and a generic audit trail are not included.

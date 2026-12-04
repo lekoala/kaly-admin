@@ -58,8 +58,9 @@ Each phase is a reviewable increment, not a requirement to create a PR immediate
 
 - [x] Implement a second ordinary resource (Products) without changing the package abstractions: list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav and permissions. *(tests/Products.test.php)*
 - [x] Compare its structural duplication with Customers, and record absolute lines split by domain/orchestration/presentation. *(docs/p5-productivity.md: 1012 vs 1144 lines; list layer 236/242; 98 % list controller, 65 % controller orchestration, 75 % overall)*
-- [x] Decide whether a new primitive is justified. *(no Resource in P5; `ListResponder` + standard templates is a real candidate but **deferred** until kaly-tpl fallback and data-grid SSR land; no third resource)*
+- [x] Decide whether a new primitive is justified. *(no Resource in P5; `ListResponder` + standard templates is a real candidate but **deferred** until data-grid SSR lands; kaly-tpl fallback shipped in 0.7.0; no third resource)*
 - [x] Reintroduce create and prove it before freezing contracts. *(app-owned create + DB-enforced per-tenant SKU uniqueness, 422 on collision; separate create/update/deactivate permissions; delete stays absent)*
+- [x] Update to Kaly 0.18.0, kaly-tpl 0.7.0, kaly-forms 0.4.0, kaly-tests 0.7.0 and remove the workarounds they make unnecessary. *(additive asset source; shipped `ActualProfile`; per-file template overrides available)*
 
 **Gate:** another developer can install and configure the demo from the docs; all critical tests pass; no hidden build step or implicit record exposure. Unresolved contract/security issues block release, not necessarily the spike report.
 
