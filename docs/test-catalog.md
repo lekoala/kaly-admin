@@ -292,9 +292,13 @@ allow-list, so the two flows cannot drift.
 ### F07.context — A refused form keeps its destination and session
 
 A refused create, edit or settings submission re-renders a form that posts to
-the same action, under any mount prefix. Its CSRF token comes from the current
-session: it is accepted there and refused in another session. A submitted
-value outside the form's fields is never shown again.
+the same action. Its CSRF token comes from the current session: it is accepted
+there and refused in another session. A submitted value outside the form's
+fields is never shown again.
+
+### F07.prefix — A refused form follows the mount prefix
+
+Under another admin prefix, a refused form posts to the prefixed action.
 
 ### F08 — Unmapped input is a 400, refused input a 422
 
@@ -302,6 +306,15 @@ An input that cannot be mapped onto its DTO (a non-integer price) re-renders
 the form with 400, its error and the submitted text. A valid input that the
 application refuses, such as a duplicate SKU on edit, re-renders with 422 and
 the error on its field.
+
+### F09 — Refused values follow an explicit contract
+
+After a refused submission, `AdminForms` shows each form field as it was sent
+(an empty string, `"0"`, `false`, `0`, `null` or a list of choices), the
+declared absent value for a field the browser omitted (an unchecked checkbox,
+an empty multiple select), and the initial value otherwise or for a nested
+shape. Fields outside the form are dropped and the CSRF token is always the
+context's. Declaring an absent value for a field the form does not show fails.
 
 ## A — Actions and mutations
 

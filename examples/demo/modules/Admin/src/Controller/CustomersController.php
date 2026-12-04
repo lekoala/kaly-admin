@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Admin\Controller;
 
-use Demo\Auth\DemoUser;
 use Demo\Auth\Permission;
 use Demo\Customers\Customer;
 use Demo\Customers\CustomerForm;
 use Demo\Customers\CustomerInput;
 use Demo\Customers\CustomerRepository;
 use Demo\Http\ConflictException;
+use Demo\Http\DemoAdminController;
 use Demo\I18n\Feedback;
-use Kaly\Admin\AdminController;
 use Kaly\Admin\AdminServices;
 use Kaly\Admin\Form\FormContext;
 use Kaly\Admin\List\ListAction;
@@ -22,7 +21,6 @@ use Kaly\Admin\List\ListPage;
 use Kaly\Admin\List\ListQuery;
 use Kaly\Admin\List\ListResponder;
 use Kaly\Core\Feedback\Message;
-use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\Exception\NotFoundException;
 use Kaly\Http\JsonResult;
 use Kaly\View\View;
@@ -33,7 +31,7 @@ use Psr\Http\Message\ServerRequestInterface;
  * drive the HTML page and the data-grid endpoint; every handler re-checks the
  * permission and scopes the lookup by tenant.
  */
-final class CustomersController extends AdminController
+final class CustomersController extends DemoAdminController
 {
     public function __construct(
         ServerRequestInterface $request,
@@ -201,18 +199,5 @@ final class CustomersController extends AdminController
         }
 
         return $customer;
-    }
-
-    private function tenant(): string
-    {
-        $principal = $this->ctx()->auth()->principal();
-
-        // The guard has already authenticated; this keeps a misconfigured
-        // identity from silently listing another tenant's rows.
-        if (!$principal instanceof DemoUser) {
-            throw new ForbiddenException();
-        }
-
-        return $principal->tenant;
     }
 }

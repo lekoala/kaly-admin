@@ -10,7 +10,8 @@ without an explicit decision. This file is the working manual.
 | Install | `composer install` |
 | Run the demo | `composer serve` → http://127.0.0.1:8080/ |
 | Full gate (what CI runs) | `composer test` (Mago format/lint/analyze/guard + suite) |
-| Suite only / one scenario | `composer test:suite` / `vendor/bin/kaly-tests --bootstrap=tests/bootstrap.php --filter='Q04'` |
+| Suite only / one scenario | `composer test:suite` / `vendor/bin/kaly-tests --bootstrap=tests/bootstrap.php --id=tests/Forms.test.php::F09` (or `--filter='F0[78]'`) |
+| What a change affects | `vendor/bin/kaly-tests --bootstrap=tests/bootstrap.php --changed --plan`, then without `--plan` |
 | Catalog presence / strict | `composer catalog` / `composer catalog:strict` |
 | Cold install + external consumer | `composer verify:cold` |
 | Browser harness | see [tools/browser](tools/browser/README.md) |
@@ -30,6 +31,10 @@ U04) are covered by the browser harness and the cold-install script.
   Demo and consumer code never leaks into `src/`.
 - Tests are `tests/*.test.php` files returning `[test(...)]`. Each test gets one
   booted `DemoApp` from `tests/resources.php`, with a throw-away SQLite database.
+  Another configuration is another resource type (`StaffDemoApp`,
+  `FailingInvoicesDemoApp`), never a `bootWith()` inside a test. Test helpers
+  are `DemoApp` methods (`body()`, `formToken()`, `newSession()`), not global
+  functions.
   A test's name is a bare catalog ID, and [docs/test-catalog.md](docs/test-catalog.md)
   owns the titles and descriptions.
 - Routing: ordinary admin controllers live in `modules/<Module>/src/Controller`.
@@ -60,7 +65,8 @@ U04) are covered by the browser harness and the cold-install script.
   `withoutConventionRouting()`; an application can call it itself.
 - Public controller methods are reachable actions. Audit inherited public
   methods when you change a base controller: every `AdminController` helper
-  is protected.
+  is protected. An application base controller (the demo's
+  `DemoAdminController`) lives outside `modules/*/src/Controller`.
 - Never keep a `FormContext`, locale, session or CSRF token in a service. Form
   definitions are shared; the context is built per request.
 - Template data keys `url`, `asset`, `auth`, `csrf`, `csp`, `i18n` are

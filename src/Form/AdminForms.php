@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kaly\Admin\Form;
 
+use InvalidArgumentException;
 use Kaly\Core\HttpContext;
 use Kaly\Core\ViolationMessageResolver;
 use Kaly\Forms\Action\SubmitAction;
@@ -24,6 +25,8 @@ use Kaly\Validation\Violation;
  * refused submission, translated violations and a default submit button.
  *
  * Stateless: everything request-specific arrives in the FormContext.
+ *
+ * @psalm-type FieldValue = string|int|float|bool|null|array<array-key,string|int|float|bool>
  */
 final readonly class AdminForms
 {
@@ -52,13 +55,19 @@ final readonly class AdminForms
     /**
      * A POST form showing $values, or the refused submission of $context.
      *
-     * The keys of $values are the only submitted values shown again: pass
-     * exactly the form's fields. A field the submission omits keeps its
-     * initial value. The CSRF token always comes from the context, never from
-     * the submission.
+     * After a refused submission, the form shows what was submitted:
+     *
+     * - only the fields named in $values: anything else submitted is dropped;
+     * - a submitted value as it was sent (an empty string, "0", false, null or
+     *   a list of choices), unless it is nested deeper than one list, which
+     *   falls back to the initial value;
+     * - a field the browser does not send (an unchecked checkbox, an empty
+     *   multiple select) takes its $absent value, otherwise its initial value;
+     * - the CSRF token of the context, never the submitted one.
      *
      * @param list<FormNode> $children
-     * @param array<string,string|int|float|bool|null> $values Initial values, by field name
+     * @param array<string,FieldValue> $values Initial values, by field name
+     * @param array<string,FieldValue> $absent Values of fields a browser omits when empty, eg: ['enabled' => false, 'roles' => []]
      * @param string|null $submit Submit label; the catalog's "Save" by default
      */
     public function post(
@@ -66,23 +75,43 @@ final readonly class AdminForms
         string $name,
         array $children,
         array $values,
+        array $absent = [],
         ?string $submit = null,
     ): Form {
+        $unknown = array_diff_key($absent, $values);
+        if ($unknown !== []) {
+            throw new InvalidArgumentException(sprintf(
+                'Form "%s": absent values for fields it does not show: %s',
+                $name,
+                implode(', ', array_keys($unknown)),
+            ));
+        }
+
         return $this->forms->create(
             name: $name,
             action: $context->action,
             children: [...$children, $this->fields->hidden(Csrf::FIELD)],
             actions: [new SubmitAction('save', $submit ?? $context->i18n->translate('form.save', domain: 'admin'))],
-        )->withState($this->state($context, $values));
+        )->withState($this->state($context, $values, $absent));
     }
 
     /**
-     * @param array<string,string|int|float|bool|null> $values
+     * @param array<string,FieldValue> $values
+     * @param array<string,FieldValue> $absent
      */
-    private function state(FormContext $context, array $values): FormState
+    private function state(FormContext $context, array $values, array $absent): FormState
     {
-        foreach ($values as $field => $initial) {
-            $values[$field] = self::scalar($context->submitted[$field] ?? null) ?? $initial;
+        $submitted = $context->submitted;
+        if ($submitted !== null) {
+            foreach ($values as $field => $initial) {
+                $values[$field] = match (true) {
+                    !array_key_exists($field, $submitted) => array_key_exists($field, $absent)
+                        ? $absent[$field]
+                        : $initial,
+                    self::isFieldValue($submitted[$field]) => $submitted[$field],
+                    default => $initial,
+                };
+            }
         }
 
         $messages = new ViolationMessageResolver($context->i18n);
@@ -101,8 +130,15 @@ final readonly class AdminForms
         ]);
     }
 
-    private static function scalar(mixed $value): string|int|float|null
+    /**
+     * @psalm-assert-if-true FieldValue $value
+     */
+    private static function isFieldValue(mixed $value): bool
     {
-        return is_string($value) || is_int($value) || is_float($value) ? $value : null;
+        if ($value === null || is_scalar($value)) {
+            return true;
+        }
+
+        return is_array($value) && count(array_filter($value, is_scalar(...))) === count($value);
     }
 }

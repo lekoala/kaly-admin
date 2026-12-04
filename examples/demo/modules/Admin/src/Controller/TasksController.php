@@ -4,20 +4,18 @@ declare(strict_types=1);
 
 namespace Admin\Controller;
 
-use Demo\Auth\DemoUser;
 use Demo\Auth\Permission;
 use Demo\Http\ConflictException;
+use Demo\Http\DemoAdminController;
 use Demo\I18n\Feedback;
 use Demo\Tasks\Task;
 use Demo\Tasks\TaskRepository;
-use Kaly\Admin\AdminController;
 use Kaly\Admin\AdminServices;
 use Kaly\Admin\List\ListAction;
 use Kaly\Admin\List\ListColumn;
 use Kaly\Admin\List\ListDefinition;
 use Kaly\Admin\List\ListResponder;
 use Kaly\Core\Feedback\Message;
-use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\Exception\NotFoundException;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
@@ -27,7 +25,7 @@ use Psr\Http\Message\ServerRequestInterface;
  * The list is local: no JSON endpoint, no pagination service, no hidden
  * collection abstraction.
  */
-final class TasksController extends AdminController
+final class TasksController extends DemoAdminController
 {
     public function __construct(
         ServerRequestInterface $request,
@@ -116,15 +114,5 @@ final class TasksController extends AdminController
         }
 
         return $task;
-    }
-
-    private function tenant(): string
-    {
-        $principal = $this->ctx()->auth()->principal();
-        if (!$principal instanceof DemoUser) {
-            throw new ForbiddenException();
-        }
-
-        return $principal->tenant;
     }
 }

@@ -13,11 +13,6 @@ use function Kaly\Tests\test;
 
 const FRENCH = ['headers' => ['Accept-Language' => 'fr-BE,fr;q=0.9,en;q=0.5']];
 
-function frenchBody(DemoApp $demo, string $path): string
-{
-    return (string) $demo->client->get($path, FRENCH)->response()->getBody();
-}
-
 /**
  * @return array<string,mixed>
  */
@@ -40,7 +35,7 @@ return [
         $english = $demo->body('/admin/customers');
         expect($english)->toContain('<html lang="en">')->toContain('Sign out')->toContain('>Customers</span>');
 
-        $list = frenchBody($demo, '/admin/customers');
+        $list = $demo->body('/admin/customers', FRENCH);
         // Package text, navigation keys resolved per render and data-grid labels.
         expect($list)
             ->toContain('<html lang="fr">')
@@ -51,7 +46,7 @@ return [
             ->toContain('"search":"Rechercher"');
         // Application text declared in the controller.
         expect($list)->toContain('>Statut</th>')->toContain('no-data="Aucun client ne correspond à cette recherche."');
-        expect(frenchBody($demo, '/admin/customers/data'))->toContain('"label":"Voir"');
+        expect($demo->body('/admin/customers/data', FRENCH))->toContain('"label":"Voir"');
 
         // Validation errors come from the application's French catalogs.
         $token = $demo->csrfToken('/admin/customers/edit/c-1001');
@@ -74,7 +69,7 @@ return [
             'email' => 'ada@example.test',
             'status' => 'active',
         ]]);
-        expect(frenchBody($demo, '/admin/customers/show/c-1001'))
+        expect($demo->body('/admin/customers/show/c-1001', FRENCH))
             ->toContain('<template data-admin-toast="success">Client enregistré.</template>')
             ->toContain('>Actif</span>');
     }),
@@ -119,7 +114,7 @@ return [
         foreach (['en', 'fr'] as $locale) {
             $messages = catalog(dirname(__DIR__) . "/examples/demo/lang/messages.{$locale}.php");
             foreach ([...Nav::cases(), ...Feedback::cases()] as $key) {
-                expect(array_key_exists($key->id(), $messages))->toBeTrue();
+                expect($messages)->toHaveKey($key->id());
             }
         }
     }),

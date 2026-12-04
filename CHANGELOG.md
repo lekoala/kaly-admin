@@ -32,7 +32,9 @@ First release candidate. Not tagged or published; see the release checklist in
 - Forms and pages: `AdminForms` builds a kaly-forms POST form with the CSRF
   field and the current session's token, a default "Save" label, and, from a
   request-local `FormContext`, the refused submission limited to the form's
-  fields and its violations translated by Kaly. A refused form keeps Kaly's
+  fields and its violations translated by Kaly. Refused values are kept as
+  sent (`""`, `"0"`, `false`, `null`, lists); a field the browser omits, such
+  as an unchecked checkbox, takes its declared `absent` value. A refused form keeps Kaly's
   status: 400 when the input cannot be mapped, 422 when it is refused. The
   optional `AdminController` adds protected `view()`, `messages()`, `flash()`,
   `redirectFor()`, `requirePermission()`, `i18n()`, `input()` and

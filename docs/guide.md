@@ -136,6 +136,11 @@ dependency, `AdminServices`, groups the shared services, so a subclass passes
 one argument to its parent. A plain `AbstractController` that injects `Shell`
 works just as well.
 
+Application context stays in the application. The demo adds it with its own
+abstract `Demo\Http\DemoAdminController extends AdminController`, which adds
+`user()` and `tenant()`. Keep such a base class outside the controller
+directory, so convention routing never treats it as a page.
+
 | Helper | Does |
 | --- | --- |
 | `view($template, $data, $status)` | `View::of()` with the shell added |
@@ -342,9 +347,21 @@ final readonly class CustomerForm
 The definition keeps its own typed arguments. A `FormContext` carries what
 belongs to the request: the translator in its locale, the submission URL, the
 CSRF token of the current session and, after a refused POST, the submission.
-Never store one in a service. The keys of the initial values are the only
-submitted values shown again, so a field the DTO does not know never comes
-back.
+Never store one in a service.
+
+After a refused submission the form shows each of its fields as sent, an
+empty string, `"0"` or a list of choices included. Anything submitted outside
+the initial values' keys is dropped, and the CSRF token is always the
+session's. A browser does not send an unchecked checkbox or an empty multiple
+select: declare what those mean, otherwise the initial value is shown again.
+
+```php
+return $this->forms->post($context, 'user', $children, [
+    'name' => $user->name,
+    'enabled' => $user->enabled,
+    'roles' => $user->roles,
+], absent: ['enabled' => false, 'roles' => []]);
+```
 
 The handler then:
 

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Admin\Controller;
 
 use Demo\Auth\Permission;
+use Demo\Http\DemoAdminController;
 use Demo\I18n\Feedback;
 use Demo\Settings\SettingsForm;
 use Demo\Settings\SettingsInput;
 use Demo\Settings\SettingsRepository;
-use Kaly\Admin\AdminController;
 use Kaly\Admin\AdminServices;
 use Kaly\Admin\Form\FormContext;
 use Kaly\Core\Feedback\Message;
@@ -20,7 +20,7 @@ use Psr\Http\Message\ServerRequestInterface;
  * A custom settings page. It uses the shared shell and kaly-forms, with no
  * Resource subclass or admin-specific settings abstraction.
  */
-final class SettingsController extends AdminController
+final class SettingsController extends DemoAdminController
 {
     public function __construct(
         ServerRequestInterface $request,

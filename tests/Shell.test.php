@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Kaly\Admin\NavItem;
 use Kaly\Admin\Shell;
 use Kaly\Admin\Tests\DemoApp;
+use Kaly\Admin\Tests\StaffDemoApp;
 use Kaly\Tpl\ViewEngine;
 
 use function Kaly\Tests\expect;
@@ -62,26 +63,22 @@ return [
         expect($html)->toContain('href="/admin/settings" aria-current="page"');
     }),
 
-    test('R02', static function (): void {
-        $demo = DemoApp::bootWith(['DEMO_ADMIN_PREFIX' => 'staff']);
+    test('R02', static function (StaffDemoApp $staff): void {
+        $demo = $staff->demo;
 
-        try {
-            expectResponse($demo->client->get('/staff')->response(), 'anonymous staff')
-                ->toHaveStatus(303)
-                ->toHaveLocation('/');
-            expectResponse($demo->client->get('/admin')->response(), 'old prefix is gone')->toHaveStatus(404);
+        expectResponse($demo->client->get('/staff')->response(), 'anonymous staff')
+            ->toHaveStatus(303)
+            ->toHaveLocation('/');
+        expectResponse($demo->client->get('/admin')->response(), 'old prefix is gone')->toHaveStatus(404);
 
-            $demo->signInAs('alice');
-            $response = $demo->client->get('/staff/settings')->response();
-            expectResponse($response, 'staff settings')->toHaveStatus(200);
+        $demo->signInAs('alice');
+        $response = $demo->client->get('/staff/settings')->response();
+        expectResponse($response, 'staff settings')->toHaveStatus(200);
 
-            $html = (string) $response->getBody();
-            expect($html)->toContain('href="/staff"');
-            expect($html)->toContain('href="/staff/settings" aria-current="page"');
-            expect($html)->notToContain('href="/admin');
-        } finally {
-            $demo->shutdown();
-        }
+        $html = (string) $response->getBody();
+        expect($html)->toContain('href="/staff"');
+        expect($html)->toContain('href="/staff/settings" aria-current="page"');
+        expect($html)->notToContain('href="/admin');
     }),
 
     test('F04.login', static function (DemoApp $demo): void {

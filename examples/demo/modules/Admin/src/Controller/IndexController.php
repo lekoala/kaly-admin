@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Admin\Controller;
 
-use Demo\Auth\DemoUser;
 use Demo\Auth\Permission;
 use Demo\Dashboard\Overview;
-use Kaly\Admin\AdminController;
+use Demo\Http\DemoAdminController;
 use Kaly\Admin\AdminServices;
-use Kaly\Http\Exception\ForbiddenException;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -18,7 +16,7 @@ use Psr\Http\Message\ServerRequestInterface;
  * Convention routing mounts it at the admin module root. Every figure is
  * scoped to the principal's tenant.
  */
-final class IndexController extends AdminController
+final class IndexController extends DemoAdminController
 {
     public function __construct(
         ServerRequestInterface $request,
@@ -30,10 +28,7 @@ final class IndexController extends AdminController
 
     public function index(): View
     {
-        $principal = $this->ctx()->auth()->principal();
-        if (!$principal instanceof DemoUser) {
-            throw new ForbiddenException();
-        }
+        $principal = $this->user();
         $tenant = $principal->tenant;
 
         return $this->view('admin/dashboard', [

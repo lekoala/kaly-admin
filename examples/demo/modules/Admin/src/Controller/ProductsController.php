@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Admin\Controller;
 
-use Demo\Auth\DemoUser;
 use Demo\Auth\Permission;
+use Demo\Http\DemoAdminController;
 use Demo\Products\ProductRepository;
-use Kaly\Admin\AdminController;
 use Kaly\Admin\AdminServices;
 use Kaly\Admin\List\ListAction;
 use Kaly\Admin\List\ListColumn;
@@ -15,7 +14,6 @@ use Kaly\Admin\List\ListDefinition;
 use Kaly\Admin\List\ListPage;
 use Kaly\Admin\List\ListQuery;
 use Kaly\Admin\List\ListResponder;
-use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\JsonResult;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
@@ -25,7 +23,7 @@ use Psr\Http\Message\ServerRequestInterface;
  * in ProductController; both use convention routing and the same permission
  * checks.
  */
-final class ProductsController extends AdminController
+final class ProductsController extends DemoAdminController
 {
     public function __construct(
         ServerRequestInterface $request,
@@ -148,15 +146,5 @@ final class ProductsController extends AdminController
         $page = $this->products->list($this->tenant(), $query);
 
         return [$query, $page];
-    }
-
-    private function tenant(): string
-    {
-        $principal = $this->ctx()->auth()->principal();
-        if (!$principal instanceof DemoUser) {
-            throw new ForbiddenException();
-        }
-
-        return $principal->tenant;
     }
 }

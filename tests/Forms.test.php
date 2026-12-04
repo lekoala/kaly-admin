@@ -2,25 +2,20 @@
 
 declare(strict_types=1);
 
+use Kaly\Admin\Form\AdminForms;
+use Kaly\Admin\Form\FormContext;
 use Kaly\Admin\Tests\DemoApp;
-use Kaly\Test\TestClient;
+use Kaly\Admin\Tests\StaffDemoApp;
+use Kaly\Forms\Fields;
+use Kaly\Forms\FormError;
+use Kaly\Forms\FormFactory;
+use Kaly\Http\Csrf\Csrf;
+use Kaly\I18n\LocalizedTranslator;
+use Kaly\I18n\Translator;
 
 use function Kaly\Tests\expect;
 use function Kaly\Tests\expectResponse;
 use function Kaly\Tests\test;
-
-/**
- * The masked CSRF token of the first admin form in an HTML body.
- */
-function formToken(string $html): string
-{
-    $matches = [];
-    if (preg_match('/name="_csrf" value="([^"]*)"/', $html, $matches) !== 1) {
-        throw new RuntimeException('No CSRF field in the form');
-    }
-
-    return html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-}
 
 return [
     test('F07.context', static function (DemoApp $demo): void {
@@ -56,56 +51,34 @@ return [
             ->response()
             ->getBody();
         expect($refused)->notToContain('injected-tenant');
-        $token = formToken($refused);
+        $token = DemoApp::formToken($refused);
+        $valid = ['_csrf' => $token, 'name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'status' => 'active'];
 
-        $other = TestClient::for($demo->app);
-        $other->post('/', ['form' => [
-            '_csrf' => formToken((string) $other->get('/')->response()->getBody()),
-            'user' => 'alice',
-        ]]);
         expectResponse(
-            $other
-                ->post('/admin/customers/edit/c-1001', ['form' => [
-                    '_csrf' => $token,
-                    'name' => 'Other session',
-                    'email' => 'ada@example.test',
-                    'status' => 'active',
-                ]])
-                ->response(),
+            $demo->newSession('alice')->post('/admin/customers/edit/c-1001', ['form' => $valid])->response(),
             'token from another session',
         )->toHaveStatus(403);
-
         expectResponse(
-            $demo
-                ->client
-                ->post('/admin/customers/edit/c-1001', ['form' => [
-                    '_csrf' => $token,
-                    'name' => 'Ada Lovelace',
-                    'email' => 'ada@example.test',
-                    'status' => 'active',
-                ]])
-                ->response(),
+            $demo->client->post('/admin/customers/edit/c-1001', ['form' => $valid])->response(),
             'resubmitted with the re-rendered token',
         )->toHaveStatus(303);
+    }),
 
-        // Under another prefix the destination follows the mount.
-        $staff = DemoApp::bootWith(['DEMO_ADMIN_PREFIX' => 'staff']);
-        try {
-            $staff->signInAs('alice');
-            $response = $staff
-                ->client
-                ->post('/staff/customers/edit/c-1001', ['form' => [
-                    '_csrf' => $staff->csrfToken('/staff/customers/edit/c-1001'),
-                    'name' => '',
-                    'email' => 'ada@example.test',
-                    'status' => 'active',
-                ]])
-                ->response();
-            expectResponse($response, 'refused under /staff')->toHaveStatus(422);
-            expect((string) $response->getBody())->toContain('action="/staff/customers/edit/c-1001"');
-        } finally {
-            $staff->shutdown();
-        }
+    test('F07.prefix', static function (StaffDemoApp $staff): void {
+        $demo = $staff->demo;
+        $demo->signInAs('alice');
+
+        $response = $demo
+            ->client
+            ->post('/staff/customers/edit/c-1001', ['form' => [
+                '_csrf' => $demo->csrfToken('/staff/customers/edit/c-1001'),
+                'name' => '',
+                'email' => 'ada@example.test',
+                'status' => 'active',
+            ]])
+            ->response();
+        expectResponse($response, 'refused under /staff')->toHaveStatus(422);
+        expect((string) $response->getBody())->toContain('action="/staff/customers/edit/c-1001"');
     }),
 
     test('F08', static function (DemoApp $demo): void {
@@ -142,5 +115,86 @@ return [
             ->toContain('id="kf-product-sku-error-0"')
             ->toContain('action="/admin/product/edit/p-1003"')
             ->toContain('value="Duplicate"');
+    }),
+
+    test('F09', static function (): void {
+        $forms = new AdminForms(new FormFactory(), new Fields(), new Csrf(), new Translator());
+        $context = new FormContext(new LocalizedTranslator(new Translator(), 'en'), '/save', 'session-token');
+        $fields = new Fields();
+        $children = [
+            $fields->text('name', 'Name'),
+            $fields->text('code', 'Code'),
+            $fields->checkbox('enabled', 'Enabled'),
+            $fields->multipleSelect('roles', 'Roles', ['a' => 'A', 'b' => 'B']),
+            $fields->text('note', 'Note'),
+            $fields->text('limit', 'Limit'),
+        ];
+        $initial = [
+            'name' => 'Stored',
+            'code' => 'C-1',
+            'enabled' => true,
+            'roles' => ['a'],
+            'note' => 'kept',
+            'limit' => 10,
+        ];
+        $absent = ['enabled' => false, 'roles' => []];
+
+        // First display: the initial values and the context's token, absent values unused.
+        expect($forms->post($context, 'probe', $children, $initial, $absent)->state()->values())->toBe([
+            ...$initial,
+            '_csrf' => 'session-token',
+        ]);
+
+        // A refused submission: what was sent, empty or zero included; the
+        // declared value for what a browser omits; the initial value for a
+        // field without one or for a nested shape; nothing outside the form;
+        // the context's token, not the submitted one.
+        $refused = new FormContext(
+            $context->i18n,
+            '/save',
+            'session-token',
+            submitted: [
+                'name' => '',
+                'code' => '0',
+                'limit' => ['nested' => ['x']],
+                'tenant' => 'injected',
+                '_csrf' => 'submitted-token',
+            ],
+            errors: [new FormError('Taken', field: 'code')],
+            status: 422,
+        );
+        $state = $forms->post($refused, 'probe', $children, $initial, $absent)->state();
+        expect($state->values())->toBe([
+            'name' => '',
+            'code' => '0',
+            'enabled' => false,
+            'roles' => [],
+            'note' => 'kept',
+            'limit' => 10,
+            '_csrf' => 'session-token',
+        ]);
+        expect($state->errorsFor('code'))->toHaveCount(1);
+
+        // Values a decoded body can carry are kept as sent, null included.
+        $typed = new FormContext($context->i18n, '/save', 'session-token', submitted: [
+            'enabled' => false,
+            'roles' => ['b'],
+            'limit' => 0,
+            'note' => null,
+        ]);
+        expect($forms->post($typed, 'probe', $children, $initial, $absent)->state()->values())->toBe([
+            'name' => 'Stored',
+            'code' => 'C-1',
+            'enabled' => false,
+            'roles' => ['b'],
+            'note' => null,
+            'limit' => 0,
+            '_csrf' => 'session-token',
+        ]);
+
+        // An absent value for a field the form does not show is a programmer error.
+        expect(static fn() => $forms->post($context, 'probe', $children, $initial, [
+            'unknown' => false,
+        ]))->toThrow(InvalidArgumentException::class, 'absent values for fields it does not show: unknown');
     }),
 ];

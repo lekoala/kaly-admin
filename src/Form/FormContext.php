@@ -22,7 +22,7 @@ use Kaly\Validation\Violation;
 final readonly class FormContext
 {
     /**
-     * @param array<string,mixed> $submitted Raw submitted values, empty before a submission
+     * @param array<string,mixed>|null $submitted Raw submitted values; null until a submission is refused
      * @param list<Violation> $violations
      * @param list<FormError> $errors Errors the input DTO cannot know, such as a duplicate key
      */
@@ -31,7 +31,7 @@ final readonly class FormContext
         public string $action,
         #[\SensitiveParameter]
         public string $csrfToken,
-        public array $submitted = [],
+        public ?array $submitted = null,
         public array $violations = [],
         public array $errors = [],
         public int $status = 200,

@@ -92,9 +92,12 @@ final readonly class DemoApp
         }
     }
 
-    public function body(string $path): string
+    /**
+     * @param array{headers?: array<string,string>} $options TestClient options
+     */
+    public function body(string $path, array $options = []): string
     {
-        return (string) $this->client->get($path)->response()->getBody();
+        return (string) $this->client->get($path, $options)->response()->getBody();
     }
 
     /**
@@ -102,9 +105,17 @@ final readonly class DemoApp
      */
     public function csrfToken(string $path = '/'): string
     {
+        return self::formToken($this->body($path));
+    }
+
+    /**
+     * The masked CSRF token of the first form in an HTML body.
+     */
+    public static function formToken(string $html): string
+    {
         $matches = [];
-        if (preg_match('/name="_csrf" value="([^"]*)"/', $this->body($path), $matches) !== 1) {
-            throw new RuntimeException("No CSRF token found on {$path}");
+        if (preg_match('/name="_csrf" value="([^"]*)"/', $html, $matches) !== 1) {
+            throw new RuntimeException('No CSRF field in the page');
         }
 
         return html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -115,7 +126,25 @@ final readonly class DemoApp
      */
     public function signInAs(string $user): void
     {
-        $response = $this->client->post('/', ['form' => ['_csrf' => $this->csrfToken(), 'user' => $user]])->response();
+        self::signIn($this->client, $user);
+    }
+
+    /**
+     * A second browser on the same application and database: its own cookies
+     * and session, already signed in as $user.
+     */
+    public function newSession(string $user): TestClient
+    {
+        $client = TestClient::for($this->app);
+        self::signIn($client, $user);
+
+        return $client;
+    }
+
+    private static function signIn(TestClient $client, string $user): void
+    {
+        $token = self::formToken((string) $client->get('/')->response()->getBody());
+        $response = $client->post('/', ['form' => ['_csrf' => $token, 'user' => $user]])->response();
 
         if ($response->getStatusCode() !== 303) {
             throw new RuntimeException("Sign-in as {$user} failed with HTTP {$response->getStatusCode()}");

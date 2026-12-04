@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Kaly\Admin\Tests\DemoApp;
+use Kaly\Admin\Tests\FailingInvoicesDemoApp;
 
 use function Kaly\Tests\expect;
 use function Kaly\Tests\expectResponse;
@@ -61,25 +62,21 @@ return [
         )->toHaveStatus(400);
     }),
 
-    test('Q06', static function (): void {
-        $demo = DemoApp::bootWith(['DEMO_INVOICES_FAIL' => '1']);
+    test('Q06', static function (FailingInvoicesDemoApp $failing): void {
+        $demo = $failing->demo;
 
-        try {
-            $demo->signInAs('alice');
+        $demo->signInAs('alice');
 
-            $html = $demo->client->get('/admin/invoices')->response();
-            expectResponse($html, 'failed source html')->toHaveStatus(502);
-            $body = (string) $html->getBody();
-            expect($body)->toContain('The invoice source is temporarily unavailable.');
-            expect($body)->notToContain('Invoice upstream is unavailable');
-            expect($body)->notToContain('inv-1001');
+        $html = $demo->client->get('/admin/invoices')->response();
+        expectResponse($html, 'failed source html')->toHaveStatus(502);
+        $body = (string) $html->getBody();
+        expect($body)->toContain('The invoice source is temporarily unavailable.');
+        expect($body)->notToContain('Invoice upstream is unavailable');
+        expect($body)->notToContain('inv-1001');
 
-            $json = $demo->client->get('/admin/invoices/data')->response();
-            expectResponse($json, 'failed source json')->toHaveStatus(502);
-            $decoded = jsonBody((string) $json->getBody());
-            expect(jsonString($decoded, 'error'))->toBe('The invoice source is temporarily unavailable.');
-        } finally {
-            $demo->shutdown();
-        }
+        $json = $demo->client->get('/admin/invoices/data')->response();
+        expectResponse($json, 'failed source json')->toHaveStatus(502);
+        $decoded = jsonBody((string) $json->getBody());
+        expect(jsonString($decoded, 'error'))->toBe('The invoice source is temporarily unavailable.');
     }),
 ];

@@ -4,21 +4,19 @@ declare(strict_types=1);
 
 namespace Admin\Controller;
 
-use Demo\Auth\DemoUser;
 use Demo\Auth\Permission;
 use Demo\Http\ConflictException;
+use Demo\Http\DemoAdminController;
 use Demo\I18n\Feedback;
 use Demo\Products\DuplicateSkuException;
 use Demo\Products\Product;
 use Demo\Products\ProductForm;
 use Demo\Products\ProductInput;
 use Demo\Products\ProductRepository;
-use Kaly\Admin\AdminController;
 use Kaly\Admin\AdminServices;
 use Kaly\Admin\Form\FormContext;
 use Kaly\Core\Feedback\Message;
 use Kaly\Forms\FormError;
-use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\Exception\NotFoundException;
 use Kaly\Http\Input\InputResult;
 use Kaly\View\View;
@@ -29,7 +27,7 @@ use Psr\Http\Message\ServerRequestInterface;
  * list transports stay in ProductsController; this controller owns the record
  * operations and their permission checks.
  */
-final class ProductController extends AdminController
+final class ProductController extends DemoAdminController
 {
     public function __construct(
         ServerRequestInterface $request,
@@ -164,15 +162,5 @@ final class ProductController extends AdminController
         }
 
         return $product;
-    }
-
-    private function tenant(): string
-    {
-        $principal = $this->ctx()->auth()->principal();
-        if (!$principal instanceof DemoUser) {
-            throw new ForbiddenException();
-        }
-
-        return $principal->tenant;
     }
 }
