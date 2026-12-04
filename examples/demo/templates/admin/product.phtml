@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Admin\Controller\ProductController;
+use Admin\Controller\ProductsController;
+
 /**
  * @kaly-template
  * @var Kaly\Tpl\HtmlView $v
@@ -13,7 +16,7 @@ declare(strict_types=1);
  */
 $v->layout('@admin/layout', [
     'shell' => $shell,
-    'current' => 'admin:products',
+    'current' => 'products',
     'messages' => $messages,
 ]);
 $v->title($product->name);
@@ -44,12 +47,12 @@ $canDeactivate = $auth->allows(Demo\Auth\Permission::PRODUCTS_DEACTIVATE);
     </dl>
 
     <div class="cluster">
-        <a class="btn neutral outline" href="<?= $v->url($url('admin:products')) ?>">Back to products</a>
+        <a class="btn neutral outline" href="<?= $v->url($url->for([ProductsController::class, 'index'])) ?>">Back to products</a>
 <?php if ($canEdit): ?>
-        <a class="btn primary" href="<?= $v->url($url('admin:products:edit', ['id' => $product->id])) ?>">Edit</a>
+        <a class="btn primary" href="<?= $v->url($url->for([ProductController::class, 'edit'], [$product->id])) ?>">Edit</a>
 <?php endif ?>
 <?php if ($canDeactivate && $product->status !== 'inactive'): ?>
-        <a class="btn danger outline" href="<?= $v->url($url('admin:products:deactivate:confirm', ['id' => $product->id])) ?>">Deactivate</a>
+        <a class="btn danger outline" href="<?= $v->url($url->for([ProductController::class, 'deactivate'], [$product->id])) ?>">Deactivate</a>
 <?php endif ?>
     </div>
 </section>

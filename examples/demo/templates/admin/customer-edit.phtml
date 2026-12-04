@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Admin\Controller\CustomersController;
+
 /**
  * @kaly-template
  * @var Kaly\Tpl\HtmlView $v
@@ -10,7 +12,7 @@ declare(strict_types=1);
  * @var Kaly\Forms\Form $form
  * @var Kaly\Router\UrlView $url
  */
-$v->layout('@admin/layout', ['shell' => $shell, 'current' => 'admin:customers']);
+$v->layout('@admin/layout', ['shell' => $shell, 'current' => 'customers']);
 $v->title('Edit ' . $customer->name);
 ?>
 <hgroup>
@@ -22,4 +24,4 @@ $v->title('Edit ' . $customer->name);
 <?= $form ?>
 </section>
 
-<p><a class="btn neutral ghost" href="<?= $v->url($url('admin:customers:show', ['id' => $customer->id])) ?>">Cancel</a></p>
+<p><a class="btn neutral ghost" href="<?= $v->url($url->for([CustomersController::class, 'show'], [$customer->id])) ?>">Cancel</a></p>

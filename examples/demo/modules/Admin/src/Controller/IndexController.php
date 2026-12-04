@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Demo\Http;
+namespace Admin\Controller;
 
 use Kaly\Admin\Shell;
 use Kaly\Core\AbstractController;
@@ -10,9 +10,10 @@ use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * A custom admin page: an ordinary Kaly controller using the shared shell.
+ * The admin home page: an ordinary Kaly controller using the shared shell.
+ * Convention routing mounts it at the admin module root.
  */
-final class DashboardController extends AbstractController
+final class IndexController extends AbstractController
 {
     public function __construct(
         ServerRequestInterface $request,

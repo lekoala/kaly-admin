@@ -47,9 +47,9 @@ final class Admin
      *
      * Always installs, in this order: the application's identity middlewares,
      * CSRF and the guard. There is no way to mount the admin without them
-     * (deny by default); the application then declares its routes with
-     * `$module->routes(...)`. Convention routing is disabled so that only
-     * explicitly declared routes are reachable.
+     * (deny by default). Routing stays the application's choice: the module
+     * keeps Kaly's convention routing, and an application that wants only
+     * explicit routes calls `$module->withoutConventionRouting()` itself.
      *
      * The module folder must not contain a `templates/` directory: kaly-tpl
      * keeps one directory per namespace and `@admin` belongs to the package.
@@ -72,9 +72,6 @@ final class Admin
         $di->set(Shell::class, $shell);
         $di->set(AdminGuard::class, $guard);
 
-        return $module
-            ->mount($path)
-            ->withoutConventionRouting()
-            ->middleware(...$identity, ...[CsrfMiddleware::class, AdminGuard::class]);
+        return $module->mount($path)->middleware(...$identity, ...[CsrfMiddleware::class, AdminGuard::class]);
     }
 }

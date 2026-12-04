@@ -71,11 +71,11 @@ if (consumerUrl !== '') {
     const consumer = await context.newPage();
     const consumerRequests = [];
     consumer.on('request', (request) => {
-        if (request.url().includes('/admin/data')) {
+        if (request.url().includes('/admin/items/data')) {
             consumerRequests.push(request.url());
         }
     });
-    await consumer.goto(`${consumerUrl}/admin`);
+    await consumer.goto(`${consumerUrl}/admin/items`);
     await consumer.waitForSelector('data-grid.dg-initialized');
     await consumer.waitForTimeout(500);
     assert(consumerRequests.length === 1, 'AJAX-only consumer fetches data once on load');

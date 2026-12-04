@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Consumer\Http;
+namespace Admin\Controller;
 
 use Consumer\Items\InMemoryItems;
 use Kaly\Admin\List\ListColumn;
@@ -33,6 +33,7 @@ final class ItemsController extends AbstractController
         $definition = $this->definition();
 
         return $this->lists->view(
+            $this->ctx(),
             $definition,
             $this->query(),
             null,
@@ -54,10 +55,10 @@ final class ItemsController extends AbstractController
     private function definition(): ListDefinition
     {
         return new ListDefinition(
-            nav: 'admin:items',
+            nav: 'items',
             title: 'Items',
             description: 'AJAX-only remote list in a minimal external consumer.',
-            endpoint: 'admin:items:data',
+            endpoint: [self::class, 'data'],
             columns: [
                 new ListColumn('id', 'ID'),
                 new ListColumn('name', 'Name'),

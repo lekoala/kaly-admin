@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Admin\Controller\TasksController;
+
 /**
  * @kaly-template
  * @var Kaly\Tpl\HtmlView $v
@@ -13,7 +15,7 @@ declare(strict_types=1);
  */
 $v->layout('@admin/layout', [
     'shell' => $shell,
-    'current' => 'admin:tasks',
+    'current' => 'tasks',
     'messages' => $messages,
 ]);
 $v->title('Retry ' . $task->name);
@@ -34,13 +36,13 @@ $v->title('Retry ' . $task->name);
     </dl>
 <?php if ($task->status === 'failed'): ?>
     <p>This queues the task for another attempt and increments its attempt count.</p>
-    <form class="cluster" method="post" action="<?= $v->url($url('admin:tasks:retry', ['id' => $task->id])) ?>">
+    <form class="cluster" method="post" action="<?= $v->url($url->for([TasksController::class, 'retryPost'], [$task->id])) ?>">
         <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
         <button class="btn primary" type="submit">Retry task</button>
-        <a class="btn neutral ghost" href="<?= $v->url($url('admin:tasks')) ?>">Cancel</a>
+        <a class="btn neutral ghost" href="<?= $v->url($url->for([TasksController::class, 'index'])) ?>">Cancel</a>
     </form>
 <?php else: ?>
     <p class="alert warning">Only a failed task can be retried. Nothing was changed.</p>
-    <p><a class="btn neutral outline" href="<?= $v->url($url('admin:tasks')) ?>">Back to failed tasks</a></p>
+    <p><a class="btn neutral outline" href="<?= $v->url($url->for([TasksController::class, 'index'])) ?>">Back to failed tasks</a></p>
 <?php endif ?>
 </section>

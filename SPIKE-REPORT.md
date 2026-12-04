@@ -1,7 +1,8 @@
 # Spike report
 
-Status: **P0–P8 complete, including the pre-0.1 no-JavaScript simplification;
-candidate 0.1, not tagged or published.** Last update: 2026-12-04.
+Status: **P0–P8 complete, including the pre-0.1 no-JavaScript simplification
+and convention-first routing migration; candidate 0.1, not tagged or
+published.** Last update: 2026-12-04.
 
 ## Summary
 
@@ -11,11 +12,12 @@ query/page contract, a standard list responder, one-shot flash messages and
 optional assets. The application keeps identity, tenant scope, SQL, forms,
 permissions and business operations.
 
-- **Tests:** `composer test` green (47 tests / 342 assertions).
+- **Tests:** `composer test` green (47 tests / 349 assertions).
 - **Catalog:** 50 documented, 47 implemented, 3 missing (`U02`, `U03`, `U04`),
   0 unknown/duplicate/uncatalogued.
-- **Dependencies:** Kaly 0.18.0, kaly-tpl 0.7.0, kaly-forms 0.4.0,
-  kaly-tests 0.8.0, data-grid 3.12.0, Mago 1.63.2.
+- **Dependencies:** Kaly 0.18.0 plus the staged upstream `UrlView::for()`
+  addition, kaly-tpl 0.7.0, kaly-forms 0.4.0, kaly-tests 0.8.0, data-grid
+  3.12.0, Mago 1.63.2.
 - **Not done:** tag/publication (maintainer approval), delete semantics, custom
   error pages. `Flash` waits for Kaly's generic feedback primitive.
 
@@ -24,6 +26,7 @@ permissions and business operations.
 | Concern | Decision |
 | --- | --- |
 | Package shape | `Admin::mount()`, `AdminGuard`, `Shell`/`NavItem`, `Flash`, list query + standard list. No Resource/ORM/reflection/action executor. |
+| Routing | Kaly convention routing for ordinary admin pages; `Post` suffixes for mutations; explicit routes remain an escape hatch. Navigation keys are stable section identities. No admin router/resolver/CRUD generator. |
 | Runtime | Server-first; modern browsers with JavaScript enabled. No-JavaScript operation is a non-goal. |
 | Lists | One `ListDefinition`/`ListResponder`/`@admin/list`; remote and local lists; optional `data-state`; data-grid is the only list interaction engine. |
 | Forms | kaly-forms presentation with a `RequestInput` DTO allow-list; 422 on invalid input; never persist raw values. |
@@ -73,7 +76,7 @@ notice.
   published asset URL.
 - **External consumer:** `examples/external-consumer` imports no demo classes,
   installs with `--no-dev`, mounts a stub identity and one AJAX-only remote
-  list. Its HTML action does not load the source; `/admin/data` does.
+  list. Its HTML action does not load the source; `/admin/items/data` does.
 - **Browser harness:** `tools/browser` is dev-only (Playwright, not installed by
   Composer). It covers initial state without a refetch, sort, filter, row
   actions, local tasks, narrow viewport, keyboard focus and console errors. Run
@@ -94,9 +97,40 @@ notice.
   boundaries; reviewed, not suppressed. `@` error suppression was removed from
   the new template test.
 
+## Pre-0.1 convention routing migration
+
+The Kaly application-development skill exposed a real deviation: `Admin::mount()`
+unconditionally disabled Kaly's convention routing, and the demo duplicated
+every action in `modules/Admin/config.php`. The package now configures only the
+admin scope; routing stays the application's choice.
+
+- `Admin::mount()` no longer calls `withoutConventionRouting()`; an application
+  can still opt out with `$module->withoutConventionRouting()`.
+- Demo controllers moved to `examples/demo/modules/Admin/src/Controller` under
+  `Admin\Controller`; the external consumer moved to `Admin\Controller` too.
+- Mutations use `createPost`, `editPost`, `archivePost`, `deactivatePost` and
+  `retryPost`; GET confirmations keep the bare action name.
+- `NavItem` gained a stable `key`; `ListDefinition::$nav` is that key, not a
+  route name. Destinations accept a named route or a controller/action pair.
+- `ListDefinition::$endpoint` accepts both forms; `ListResponder::view/local`
+  take the request `HttpContext` to resolve the endpoint once.
+- Kaly upstream gained `UrlView::for()` so templates can generate conventional
+  URLs; `__invoke()` remains the named-route shorthand.
+
+Measurements (`wc -l`, comments included): demo admin config 110 → 54, admin
+controllers 1109 → 1099, package `src/` 991 → 1033; total 2210 → 2186 (-24,
+-1.1 %). The external consumer config + controller went from 116 to 114 lines.
+Adding a page is now a controller action plus a `NavItem`, not a route-table
+entry. Tests cover conventional URLs, active navigation on list/detail/edit/
+confirmation pages, alternate mount prefixes, GET/POST separation and the
+external consumer.
+
 ## Remaining questions before 0.1
 
 - Maintainer review of the candidate public API and 0.1 approval.
+- Release Kaly with `UrlView::for()`, then bump the package constraint and rerun
+  `composer verify:cold`; until then the external consumer needs the patched
+  local Kaly source.
 - Whether U02/U03 should ever become PHP-executable definitions, or remain
   browser-harness/manual evidence.
 - When Kaly accepts a generic feedback primitive, replace admin `Flash`.

@@ -17,15 +17,18 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * The application still owns identity (a middleware restoring the principal
  * before this one) and names the permission. Anonymous requests go to the
- * login route (303) when one is given, otherwise get a 403; authenticated
- * requests without the permission get a 403. Each handler still authorizes
- * its own operation and scopes its records.
+ * login destination (303) when one is given, otherwise get a 403;
+ * authenticated requests without the permission get a 403. Each handler still
+ * authorizes its own operation and scopes its records.
  */
 final readonly class AdminGuard implements MiddlewareInterface
 {
+    /**
+     * @param string|array<mixed>|null $loginRoute Named route or controller/action destination
+     */
     public function __construct(
         private string $permission,
-        private ?string $loginRoute = null,
+        private string|array|null $loginRoute = null,
     ) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -35,7 +38,8 @@ final readonly class AdminGuard implements MiddlewareInterface
 
         if (!$auth->isAuthenticated()) {
             if ($this->loginRoute !== null) {
-                throw new RedirectException($ctx->url($this->loginRoute), RedirectException::OTHER_REDIRECT);
+                $url = is_array($this->loginRoute) ? $ctx->urlFor($this->loginRoute) : $ctx->url($this->loginRoute);
+                throw new RedirectException($url, RedirectException::OTHER_REDIRECT);
             }
 
             throw new ForbiddenException();

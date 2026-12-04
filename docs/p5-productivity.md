@@ -2,8 +2,9 @@
 
 > **P7 follow-up:** the list responder was prototyped on four list surfaces and
 > promoted; see [p7-productivity.md](p7-productivity.md). The no-JS fallback
-> mentioned below was later removed before 0.1. The P5 measurements below are
-> kept as the historical baseline and are not rewritten.
+> mentioned below was later removed before 0.1, and the explicit route table was
+> replaced by Kaly's convention routing. The P5 measurements and URL examples
+> below are kept as the historical baseline and are not rewritten.
 
 **Question:** with a second, deliberately ordinary resource, what does it cost
 a developer to administer a new resource, and does that justify another package

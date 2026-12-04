@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Demo\Http;
+namespace Admin\Controller;
 
 use Demo\Auth\Permission;
 use Demo\Forms\FormErrors;
@@ -15,6 +15,7 @@ use Kaly\Core\AbstractController;
 use Kaly\Forms\FormState;
 use Kaly\Http\Csrf\Csrf;
 use Kaly\Http\Exception\ForbiddenException;
+use Kaly\Http\Exception\RedirectException;
 use Kaly\Http\Input\InputMapperInterface;
 use Kaly\Http\Input\InputResult;
 use Kaly\View\View;
@@ -45,7 +46,7 @@ final class SettingsController extends AbstractController
         return $this->renderForm($this->settings->all(), null, 200);
     }
 
-    public function save(): View
+    public function indexPost(): View
     {
         $this->requireUpdate();
         $result = $this->inputs->mapResult($this->request, SettingsInput::class);
@@ -68,7 +69,7 @@ final class SettingsController extends AbstractController
         $this->settings->set('itemsPerPage', (string) $input->itemsPerPage);
 
         $this->flash()->add('success', 'Settings saved.');
-        $this->redirectToRoute('admin:settings');
+        throw new RedirectException($this->ctx()->urlFor([self::class, 'index']), RedirectException::OTHER_REDIRECT);
     }
 
     /**
@@ -82,7 +83,12 @@ final class SettingsController extends AbstractController
             'admin/settings',
             [
                 'shell' => $this->shell,
-                'form' => $this->form->create($this->ctx()->url('admin:settings:save'), $token, $values, $state),
+                'form' => $this->form->create(
+                    $this->ctx()->urlFor([self::class, 'indexPost']),
+                    $token,
+                    $values,
+                    $state,
+                ),
                 'messages' => $this->flash()->take(),
             ],
             $status,

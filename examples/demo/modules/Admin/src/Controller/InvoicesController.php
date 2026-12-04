@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Demo\Http;
+namespace Admin\Controller;
 
 use Demo\Auth\DemoUser;
 use Demo\Invoices\FakeInvoiceSource;
@@ -43,10 +43,10 @@ final class InvoicesController extends AbstractController
         try {
             $page = $this->invoices->list($this->tenant(), $query);
         } catch (InvoiceSourceException) {
-            return $this->lists->view($definition, $query, null, $meta, self::UNAVAILABLE, status: 502);
+            return $this->lists->view($this->ctx(), $definition, $query, null, $meta, self::UNAVAILABLE, status: 502);
         }
 
-        return $this->lists->view($definition, $query, $page, $meta);
+        return $this->lists->view($this->ctx(), $definition, $query, $page, $meta);
     }
 
     public function data(): JsonResult
@@ -66,10 +66,10 @@ final class InvoicesController extends AbstractController
     private function definition(): ListDefinition
     {
         return new ListDefinition(
-            nav: 'admin:invoices',
+            nav: 'invoices',
             title: 'Invoices',
             description: 'Read-only external-style source. No edit or delete capability is exposed.',
-            endpoint: 'admin:invoices:data',
+            endpoint: [InvoicesController::class, 'data'],
             columns: [
                 new ListColumn('reference', 'Reference'),
                 new ListColumn('customer', 'Customer'),

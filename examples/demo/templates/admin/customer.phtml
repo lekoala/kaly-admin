@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Admin\Controller\CustomersController;
+
 /**
  * @kaly-template
  * @var Kaly\Tpl\HtmlView $v
@@ -13,7 +15,7 @@ declare(strict_types=1);
  */
 $v->layout('@admin/layout', [
     'shell' => $shell,
-    'current' => 'admin:customers',
+    'current' => 'customers',
     'messages' => $messages,
 ]);
 $v->title($customer->name);
@@ -41,11 +43,11 @@ $canUpdate = $auth->allows(Demo\Auth\Permission::CUSTOMERS_UPDATE);
     </dl>
 
     <div class="cluster">
-        <a class="btn neutral outline" href="<?= $v->url($url('admin:customers')) ?>">Back to customers</a>
+        <a class="btn neutral outline" href="<?= $v->url($url->for([CustomersController::class, 'index'])) ?>">Back to customers</a>
 <?php if ($canUpdate): ?>
-        <a class="btn primary" href="<?= $v->url($url('admin:customers:edit', ['id' => $customer->id])) ?>">Edit</a>
+        <a class="btn primary" href="<?= $v->url($url->for([CustomersController::class, 'edit'], [$customer->id])) ?>">Edit</a>
 <?php if ($customer->status !== 'archived'): ?>
-        <a class="btn danger outline" href="<?= $v->url($url('admin:customers:archive:confirm', ['id' => $customer->id])) ?>">Archive</a>
+        <a class="btn danger outline" href="<?= $v->url($url->for([CustomersController::class, 'archive'], [$customer->id])) ?>">Archive</a>
 <?php endif ?>
 <?php endif ?>
     </div>

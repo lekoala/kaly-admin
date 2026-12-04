@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Demo\Http;
+namespace Admin\Controller;
 
 use Demo\Auth\DemoUser;
 use Demo\Auth\Permission;
 use Demo\Forms\FormErrors;
+use Demo\Http\ConflictException;
 use Demo\Products\DuplicateSkuException;
 use Demo\Products\Product;
 use Demo\Products\ProductForm;
@@ -20,16 +21,16 @@ use Kaly\Forms\FormState;
 use Kaly\Http\Csrf\Csrf;
 use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\Exception\NotFoundException;
+use Kaly\Http\Exception\RedirectException;
 use Kaly\Http\Input\InputMapperInterface;
 use Kaly\Http\Input\InputResult;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Product detail, shared create/edit form, and explicit deactivation.
- *
- * This is intentionally a second ordinary resource, written before deciding
- * whether any orchestration deserves a package primitive.
+ * Product detail, shared create/edit form and explicit deactivation. Product
+ * list transports stay in ProductsController; this controller owns the record
+ * operations and their permission checks.
  */
 final class ProductController extends AbstractController
 {
@@ -56,7 +57,7 @@ final class ProductController extends AbstractController
         ]);
     }
 
-    public function createForm(): View
+    public function create(): View
     {
         $this->requirePermission(Permission::PRODUCTS_CREATE);
 
@@ -67,7 +68,7 @@ final class ProductController extends AbstractController
         ]);
     }
 
-    public function create(): View
+    public function createPost(): View
     {
         $this->requirePermission(Permission::PRODUCTS_CREATE);
         $result = $this->inputs->mapResult($this->request, ProductInput::class);
@@ -85,7 +86,10 @@ final class ProductController extends AbstractController
         }
 
         $this->flash()->add('success', 'Product created.');
-        $this->redirectToRoute('admin:products:show', ['id' => $product->id]);
+        throw new RedirectException(
+            $this->ctx()->urlFor([self::class, 'show'], [$product->id]),
+            RedirectException::OTHER_REDIRECT,
+        );
     }
 
     public function edit(string $id): View
@@ -96,11 +100,11 @@ final class ProductController extends AbstractController
         return View::of('admin/product-form', [
             'shell' => $this->shell,
             'product' => $product,
-            'form' => $this->form->build($this->updateUrl($id), $this->csrfToken(), $product),
+            'form' => $this->form->build($this->editUrl($id), $this->csrfToken(), $product),
         ]);
     }
 
-    public function update(string $id): View
+    public function editPost(string $id): View
     {
         $this->requirePermission(Permission::PRODUCTS_UPDATE);
         $product = $this->find($id);
@@ -122,10 +126,13 @@ final class ProductController extends AbstractController
         }
 
         $this->flash()->add('success', 'Product saved.');
-        $this->redirectToRoute('admin:products:show', ['id' => $id]);
+        throw new RedirectException(
+            $this->ctx()->urlFor([self::class, 'show'], [$id]),
+            RedirectException::OTHER_REDIRECT,
+        );
     }
 
-    public function confirmDeactivate(string $id): View
+    public function deactivate(string $id): View
     {
         $this->requirePermission(Permission::PRODUCTS_DEACTIVATE);
 
@@ -136,7 +143,7 @@ final class ProductController extends AbstractController
         ]);
     }
 
-    public function deactivate(string $id): never
+    public function deactivatePost(string $id): never
     {
         $this->requirePermission(Permission::PRODUCTS_DEACTIVATE);
         $product = $this->find($id);
@@ -149,7 +156,10 @@ final class ProductController extends AbstractController
         }
 
         $this->flash()->add('success', 'Product deactivated.');
-        $this->redirectToRoute('admin:products:show', ['id' => $id]);
+        throw new RedirectException(
+            $this->ctx()->urlFor([self::class, 'show'], [$id]),
+            RedirectException::OTHER_REDIRECT,
+        );
     }
 
     private function formError(
@@ -179,7 +189,7 @@ final class ProductController extends AbstractController
 
     private function renderForm(?Product $product, FormState $state, int $status): View
     {
-        $action = $product === null ? $this->createUrl() : $this->updateUrl($product->id);
+        $action = $product === null ? $this->createUrl() : $this->editUrl($product->id);
 
         return View::of(
             'admin/product-form',
@@ -221,12 +231,12 @@ final class ProductController extends AbstractController
 
     private function createUrl(): string
     {
-        return $this->ctx()->url('admin:products:create');
+        return $this->ctx()->urlFor([self::class, 'create']);
     }
 
-    private function updateUrl(string $id): string
+    private function editUrl(string $id): string
     {
-        return $this->ctx()->url('admin:products:update', ['id' => $id]);
+        return $this->ctx()->urlFor([self::class, 'edit'], [$id]);
     }
 
     private function csrfToken(): string

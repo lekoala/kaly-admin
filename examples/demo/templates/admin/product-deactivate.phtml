@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Admin\Controller\ProductController;
+
 /**
  * @kaly-template
  * @var Kaly\Tpl\HtmlView $v
@@ -13,7 +15,7 @@ declare(strict_types=1);
  */
 $v->layout('@admin/layout', [
     'shell' => $shell,
-    'current' => 'admin:products',
+    'current' => 'products',
     'messages' => $messages,
 ]);
 $v->title('Deactivate ' . $product->name);
@@ -27,13 +29,13 @@ $inactive = $product->status === 'inactive';
 <section class="card stack">
 <?php if ($inactive): ?>
     <p class="alert warning">This product is already inactive. Nothing was changed.</p>
-    <p><a class="btn neutral outline" href="<?= $v->url($url('admin:products:show', ['id' => $product->id])) ?>">Back to the product</a></p>
+    <p><a class="btn neutral outline" href="<?= $v->url($url->for([ProductController::class, 'show'], [$product->id])) ?>">Back to the product</a></p>
 <?php else: ?>
     <p>Deactivating keeps the product and its history; it is not a deletion.</p>
-    <form class="cluster" method="post" action="<?= $v->url($url('admin:products:deactivate', ['id' => $product->id])) ?>">
+    <form class="cluster" method="post" action="<?= $v->url($url->for([ProductController::class, 'deactivatePost'], [$product->id])) ?>">
         <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
         <button class="btn danger" type="submit">Deactivate product</button>
-        <a class="btn neutral ghost" href="<?= $v->url($url('admin:products:show', ['id' => $product->id])) ?>">Cancel</a>
+        <a class="btn neutral ghost" href="<?= $v->url($url->for([ProductController::class, 'show'], [$product->id])) ?>">Cancel</a>
     </form>
 <?php endif ?>
 </section>

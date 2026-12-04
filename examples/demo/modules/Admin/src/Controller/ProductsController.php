@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Demo\Http;
+namespace Admin\Controller;
 
 use Demo\Auth\DemoUser;
 use Demo\Auth\Permission;
@@ -20,8 +20,9 @@ use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Product list transports. The layout is the standard list responder; product
- * permissions, filters and row actions stay explicit application code.
+ * Product list and data-grid endpoint. Product detail, forms and actions stay
+ * in ProductController; both use convention routing and the same permission
+ * checks.
  */
 final class ProductsController extends AbstractController
 {
@@ -38,7 +39,7 @@ final class ProductsController extends AbstractController
         [$query, $page] = $this->page();
         $definition = $this->definition();
 
-        return $this->lists->view($definition, $query, $page, $this->meta($definition));
+        return $this->lists->view($this->ctx(), $definition, $query, $page, $this->meta($definition));
     }
 
     public function data(): JsonResult
@@ -52,21 +53,20 @@ final class ProductsController extends AbstractController
     private function definition(): ListDefinition
     {
         $actions = [
-            new ListAction(
-                name: 'view',
-                label: 'View',
-                href: fn(array $row): string => $this->ctx()->url('admin:products:show', [
-                    'id' => (string) ($row['id'] ?? ''),
-                ]),
-            ),
+            new ListAction(name: 'view', label: 'View', href: fn(array $row): string => $this->ctx()->urlFor([
+                ProductController::class,
+                'show',
+            ], [
+                (string) ($row['id'] ?? ''),
+            ])),
         ];
 
         if ($this->ctx()->auth()->allows(Permission::PRODUCTS_UPDATE)) {
             $actions[] = new ListAction(
                 name: 'edit',
                 label: 'Edit',
-                href: fn(array $row): string => $this->ctx()->url('admin:products:edit', [
-                    'id' => (string) ($row['id'] ?? ''),
+                href: fn(array $row): string => $this->ctx()->urlFor([ProductController::class, 'edit'], [
+                    (string) ($row['id'] ?? ''),
                 ]),
             );
         }
@@ -75,8 +75,8 @@ final class ProductsController extends AbstractController
             $actions[] = new ListAction(
                 name: 'deactivate',
                 label: 'Deactivate',
-                href: fn(array $row): string => $this->ctx()->url('admin:products:deactivate', [
-                    'id' => (string) ($row['id'] ?? ''),
+                href: fn(array $row): string => $this->ctx()->urlFor([ProductController::class, 'deactivate'], [
+                    (string) ($row['id'] ?? ''),
                 ]),
                 intent: 'danger',
                 visible: static fn(array $row): bool => ($row['status'] ?? null) === 'active',
@@ -87,16 +87,16 @@ final class ProductsController extends AbstractController
         if ($this->ctx()->auth()->allows(Permission::PRODUCTS_CREATE)) {
             $headerActions[] = [
                 'label' => 'New product',
-                'href' => $this->ctx()->url('admin:products:new'),
+                'href' => $this->ctx()->urlFor([ProductController::class, 'create']),
                 'intent' => 'primary',
             ];
         }
 
         return new ListDefinition(
-            nav: 'admin:products',
+            nav: 'products',
             title: 'Products',
             description: 'Tenant-scoped catalogue with the same list transport as customers.',
-            endpoint: 'admin:products:data',
+            endpoint: [self::class, 'data'],
             columns: [
                 new ListColumn('id', 'ID'),
                 new ListColumn('sku', 'SKU'),

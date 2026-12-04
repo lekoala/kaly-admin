@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Demo\Http;
 
+use Admin\Controller\IndexController;
 use Demo\Auth\DemoUsers;
 use Kaly\Auth\SessionAuthentication;
 use Kaly\Core\AbstractController;
+use Kaly\Http\Exception\RedirectException;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -41,7 +43,10 @@ final class LoginController extends AbstractController
         $ctx = $this->ctx();
         $this->sessionAuth->login($ctx->session(), $ctx->auth(), $user->id, $user, $user->permissions);
 
-        $this->redirectToRoute('admin:dashboard');
+        throw new RedirectException(
+            $this->ctx()->urlFor([IndexController::class, 'index']),
+            RedirectException::OTHER_REDIRECT,
+        );
     }
 
     public function logout(): never

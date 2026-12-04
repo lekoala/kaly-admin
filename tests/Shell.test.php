@@ -135,8 +135,8 @@ return [
     test('R01', static function (): void {
         expect(
             static fn() => new Shell('Admin', [
-                new NavItem('One', 'admin:dashboard'),
-                new NavItem('Two', 'admin:dashboard'),
+                new NavItem('dashboard', 'One', 'admin:dashboard'),
+                new NavItem('dashboard', 'Two', 'admin:dashboard'),
             ]),
         )
             ->toThrow(InvalidArgumentException::class);

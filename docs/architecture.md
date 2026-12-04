@@ -11,7 +11,7 @@
 | Enhanced data table | data-grid |
 | Templates and escaping | Existing Kaly template integration |
 | Guard, navigation, list query contract, flash, HTTP orchestration | kaly-admin |
-| Routes, SQL, tenant scope, persistence, transactions, side effects | Application |
+| Routing strategy, controllers, SQL, tenant scope, persistence, transactions, side effects | Application |
 
 ```mermaid
 flowchart TD
@@ -43,8 +43,8 @@ layout and visible loading/failure states remain requirements; the
 src/
   Admin.php             # mount(): templates, Shell, guard, identity -> CSRF -> guard
   AdminGuard.php        # deny-by-default permission on Kaly Authentication
-  Shell.php             # brand + explicit nav + optional logout route
-  NavItem.php           # label, route, params, icon, optional permission
+  Shell.php             # brand + explicit nav + optional logout destination
+  NavItem.php           # stable key, label, route/action destination, params, icon, permission
   Flash.php             # one-shot messages on SessionInterface
   List/
     ListSpec.php        # allowed sorts/filters/operators, page bounds
@@ -54,7 +54,7 @@ src/
     ListFilter.php
     ListColumn.php      # explicit column/display declaration
     ListAction.php      # row action with application-resolved URL
-    ListDefinition.php  # one standard list's columns/filters/actions
+    ListDefinition.php  # one standard list: nav key, endpoint, columns/filters/actions
     ListResponder.php   # HTML/JSON/data-grid boundary
 templates/
   layout.phtml          # Actual CSS sidebar shell, messages, head/scripts stacks
@@ -79,21 +79,35 @@ builder, field registry or transport-neutral command bus exists. Custom cell
 templates are app-owned. See `examples/demo/src/Customers`, `Tasks`, `Settings`
 and `docs/p7-productivity.md`.
 
-## Routes and transport
+## Routing and transport
 
-Illustrative route design (not a prescribed Kaly API):
+Ordinary admin pages use Kaly's native convention routing. A module named
+`Admin` maps `Admin\Controller\CustomersController::index` to
+`/admin/customers`, `data` to `/admin/customers/data`, and `show(string $id)`
+to `/admin/customers/show/{id}`. Mutations carry the HTTP verb suffix:
+`editPost`, `archivePost`, `deactivatePost`, `retryPost`. Bare actions answer
+GET/HEAD only.
 
 | Method | Path relative to configured admin prefix | Role |
 | --- | --- | --- |
-| GET | `/` | Landing or explicit custom page |
+| GET | `/` | Module index (`IndexController::index`) |
 | GET | `/{resource}` | HTML list |
 | GET | `/{resource}/data` | Internal grid endpoint |
-| GET | `/{resource}/{id}` | Record detail or edit form |
-| POST | `/{resource}/{id}` | Update, when explicitly enabled |
-| GET | `/{resource}/{id}/actions/{action}` | Optional confirmation/parameters, no side effects |
-| POST | `/{resource}/{id}/actions/{action}` | Execute explicit action |
+| GET | `/{resource}/show/{id}` | Record detail |
+| GET/POST | `/{resource}/edit/{id}` | Edit form / update |
+| GET/POST | `/{resource}/archive/{id}` | Confirmation / explicit action |
+| GET/POST | `/{resource}/create` | Create form / create |
 
-Resolve literal segments before record IDs or use separate unambiguous route namespaces, according to the actual router. Reserve slugs and reject duplicates at startup. No destructive GET, no arbitrary class/method resolution from a URL. Use named URL generation where supported. Support configurable prefix and safe ID encoding; no hardcoded `/admin` in templates. Creation is opt-in and may be added after the initial edit flow. Custom pages should not collide with resource routes.
+`Admin::mount()` does not choose the routing strategy. An application may keep
+explicit routes with `$module->routes(...)`, or opt out of convention routing
+with `$module->withoutConventionRouting()`. Explicit routing takes ownership of
+an action: Kaly then neither resolves nor generates its conventional URL.
+
+Public controller methods are reachable actions; helpers must be private or
+protected. Identifier validation, permission checks and tenant scoping stay in
+the handlers and repositories. No destructive GET, no arbitrary class/method
+resolution from a URL. Support configurable prefix and safe ID encoding; no
+hardcoded `/admin` in templates.
 
 HTML and internal JSON share one validated query and access boundary. JSON is a grid transport, not a general-purpose admin API. Do not design a transport-neutral command bus just for a possible MCP adapter. When future transports arrive, they should call the same application services/policies and receive their own authentication/authorization boundary.
 

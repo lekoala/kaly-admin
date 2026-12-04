@@ -1,6 +1,6 @@
 ---
 name: kaly
-description: Build, modify, debug, and review Kaly applications and the lekoala/kaly-admin package that serves them; excludes development of the Kaly framework itself.
+description: Build, modify, debug, and review PHP applications that depend on lekoala/kaly; excludes development of the framework itself.
 ---
 
 # Kaly application development
@@ -8,29 +8,6 @@ description: Build, modify, debug, and review Kaly applications and the lekoala/
 Use this skill for applications consuming `lekoala/kaly`. Inside the Kaly
 framework repository, follow its contributor documentation and repository
 instructions instead.
-
-## This repository
-
-`kaly-admin-starter` is a package consumed by Kaly applications, not a Kaly
-application itself. Its runnable applications live under `examples/demo` and
-`examples/external-consumer`; the package owns `src/`, `templates/` and
-`assets/`.
-
-- Read `AGENTS.md` and `HANDOFF.md` first. They carry repository-specific
-  decisions that this generic skill cannot override.
-- Treat `vendor/lekoala/kaly` as the installed source of truth. This bundle was
-  copied from the Kaly 0.18.0 skill and must be checked against the installed
-  package when Kaly is upgraded.
-- Keep `src/` a thin coordination layer. It may use Kaly's public APIs and
-  conventions, but must not reimplement routing, DI, views, authentication,
-  CSRF or URL generation.
-- When a package primitive needs a destination, follow Kaly's existing
-  `url()` / `urlFor()` semantics instead of inventing a parallel routing
-  concept.
-- Demo applications should model the recommended consumer setup, including
-  Kaly's native convention routing where it expresses the contract. The
-  pre-0.1 review is investigating that migration; do not add an admin-specific
-  router, resolver, CRUD route generator or `Resource` abstraction.
 
 ## Establish the application and version
 

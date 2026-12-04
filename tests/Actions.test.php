@@ -25,11 +25,11 @@ function findCustomerRow(DemoApp $demo, string $id): array
 return [
     test('F01', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
-        $token = $demo->csrfToken('/admin/customers/c-1001/edit');
+        $token = $demo->csrfToken('/admin/customers/edit/c-1001');
 
         $response = $demo
             ->client
-            ->post('/admin/customers/c-1001', ['form' => [
+            ->post('/admin/customers/edit/c-1001', ['form' => [
                 '_csrf' => $token,
                 'name' => 'Ada Lovelace Jr',
                 'email' => 'ada.jr@example.test',
@@ -37,20 +37,21 @@ return [
             ]])
             ->response();
 
-        expectResponse($response, 'update')->toHaveStatus(303)->toHaveLocation('/admin/customers/c-1001');
+        expectResponse($response, 'update')->toHaveStatus(303)->toHaveLocation('/admin/customers/show/c-1001');
 
-        $detail = $demo->body('/admin/customers/c-1001');
+        $detail = $demo->body('/admin/customers/show/c-1001');
         expect($detail)->toContain('Ada Lovelace Jr')->toContain('ada.jr@example.test');
+        expect($detail)->toContain('href="/admin/customers" aria-current="page"');
         expect($detail)->toContain('Customer saved.');
 
         // A flash is pulled once: the next render has no message.
-        expect($demo->body('/admin/customers/c-1001'))->notToContain('Customer saved.');
+        expect($demo->body('/admin/customers/show/c-1001'))->notToContain('Customer saved.');
 
         // The status field can archive through the same update service.
-        $archiveToken = $demo->csrfToken('/admin/customers/c-1001/edit');
+        $archiveToken = $demo->csrfToken('/admin/customers/edit/c-1001');
         $demo
             ->client
-            ->post('/admin/customers/c-1001', ['form' => [
+            ->post('/admin/customers/edit/c-1001', ['form' => [
                 '_csrf' => $archiveToken,
                 'name' => 'Ada Lovelace Jr',
                 'email' => 'ada.jr@example.test',
@@ -65,11 +66,11 @@ return [
     test('F02.update', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $before = findCustomerRow($demo, 'c-1002');
-        $token = $demo->csrfToken('/admin/customers/c-1002/edit');
+        $token = $demo->csrfToken('/admin/customers/edit/c-1002');
 
         $response = $demo
             ->client
-            ->post('/admin/customers/c-1002', ['form' => [
+            ->post('/admin/customers/edit/c-1002', ['form' => [
                 '_csrf' => $token,
                 'name' => '',
                 'email' => 'not-an-email',
@@ -89,11 +90,11 @@ return [
 
     test('F03', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
-        $token = $demo->csrfToken('/admin/customers/c-1001/edit');
+        $token = $demo->csrfToken('/admin/customers/edit/c-1001');
 
         $demo
             ->client
-            ->post('/admin/customers/c-1001', ['form' => [
+            ->post('/admin/customers/edit/c-1001', ['form' => [
                 '_csrf' => $token,
                 'name' => 'Scoped Name',
                 'email' => 'scoped@example.test',
@@ -118,7 +119,7 @@ return [
         expectResponse(
             $demo
                 ->client
-                ->post('/admin/customers/c-1001', ['form' => [
+                ->post('/admin/customers/edit/c-1001', ['form' => [
                     'name' => 'No Token',
                     'email' => 'no-token@example.test',
                     'status' => 'active',
@@ -128,12 +129,12 @@ return [
         )->toHaveStatus(403);
 
         expectResponse(
-            $demo->client->post('/admin/customers/c-1001/archive')->response(),
+            $demo->client->post('/admin/customers/archive/c-1001')->response(),
             'archive without CSRF',
         )->toHaveStatus(403);
 
         expectResponse(
-            $demo->client->post('/admin/tasks/task-1001/retry')->response(),
+            $demo->client->post('/admin/tasks/retry/task-1001')->response(),
             'retry without CSRF',
         )->toHaveStatus(403);
         expectResponse(
@@ -143,16 +144,27 @@ return [
 
         expect(findCustomerRow($demo, 'c-1001')['name'])->toBe('Ada Lovelace');
         expect($demo->body('/admin/settings'))->toContain('value="Kaly Admin demo"');
+
+        // GET-only actions reject a POST instead of falling through to a mutation.
+        expectResponse(
+            $demo->client->post('/admin/customers/show/c-1001')->response(),
+            'POST customer detail',
+        )->toHaveStatus(405);
+        expectResponse(
+            $demo->client->post('/admin/product/show/p-1001')->response(),
+            'POST product detail',
+        )->toHaveStatus(405);
+        expectResponse($demo->client->post('/admin/tasks')->response(), 'POST task list')->toHaveStatus(405);
     }),
 
     test('F05', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
-        $token = $demo->csrfToken('/admin/customers/c-1003/edit');
+        $token = $demo->csrfToken('/admin/customers/edit/c-1003');
         $markup = '<script>alert("pwn")</script>';
 
         $demo
             ->client
-            ->post('/admin/customers/c-1003', ['form' => [
+            ->post('/admin/customers/edit/c-1003', ['form' => [
                 '_csrf' => $token,
                 'name' => $markup,
                 'email' => 'alan@example.test',
@@ -160,7 +172,7 @@ return [
             ]])
             ->response();
 
-        foreach (['/admin/customers/c-1003', '/admin/customers/c-1003/edit'] as $path) {
+        foreach (['/admin/customers/show/c-1003', '/admin/customers/edit/c-1003'] as $path) {
             $html = $demo->body($path);
             expect($html)->toContain('&lt;script&gt;alert(&quot;pwn&quot;)&lt;/script&gt;');
             expect($html)->notToContain('<script>alert');
@@ -173,12 +185,12 @@ return [
 
     test('R05', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
-        $aliceToken = $demo->csrfToken('/admin/customers/c-1001/edit');
+        $aliceToken = $demo->csrfToken('/admin/customers/edit/c-1001');
 
         foreach ([
-            '/admin/customers/c-2001',
-            '/admin/customers/c-2001/edit',
-            '/admin/customers/c-2001/archive',
+            '/admin/customers/show/c-2001',
+            '/admin/customers/edit/c-2001',
+            '/admin/customers/archive/c-2001',
         ] as $path) {
             expectResponse($demo->client->get($path)->response(), $path)->toHaveStatus(404);
         }
@@ -186,7 +198,7 @@ return [
         expectResponse(
             $demo
                 ->client
-                ->post('/admin/customers/c-2001', ['form' => [
+                ->post('/admin/customers/edit/c-2001', ['form' => [
                     '_csrf' => $aliceToken,
                     'name' => 'Hijacked',
                     'email' => 'hijack@example.test',
@@ -196,11 +208,11 @@ return [
             'cross-tenant update',
         )->toHaveStatus(404);
         expectResponse(
-            $demo->client->post('/admin/customers/c-2001/archive', ['form' => ['_csrf' => $aliceToken]])->response(),
+            $demo->client->post('/admin/customers/archive/c-2001', ['form' => ['_csrf' => $aliceToken]])->response(),
             'cross-tenant archive',
         )->toHaveStatus(404);
         expectResponse(
-            $demo->client->post('/admin/tasks/task-2001/retry', ['form' => ['_csrf' => $aliceToken]])->response(),
+            $demo->client->post('/admin/tasks/retry/task-2001', ['form' => ['_csrf' => $aliceToken]])->response(),
             'cross-tenant retry',
         )->toHaveStatus(404);
 
@@ -212,26 +224,25 @@ return [
     test('A01', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
-        expectResponse(
-            $demo->client->get('/admin/customers/c-1001/archive')->response(),
-            'archive confirm',
-        )->toHaveStatus(200);
+        $archiveConfirm = $demo->client->get('/admin/customers/archive/c-1001')->response();
+        expectResponse($archiveConfirm, 'archive confirm')->toHaveStatus(200);
+        expect((string) $archiveConfirm->getBody())->toContain('href="/admin/customers" aria-current="page"');
         expect(findCustomerRow($demo, 'c-1001')['status'])->toBe('active');
 
-        expectResponse($demo->client->get('/admin/tasks/task-1001/retry')->response(), 'retry confirm')->toHaveStatus(
-            200,
-        );
+        $retryConfirm = $demo->client->get('/admin/tasks/retry/task-1001')->response();
+        expectResponse($retryConfirm, 'retry confirm')->toHaveStatus(200);
+        expect((string) $retryConfirm->getBody())->toContain('href="/admin/tasks" aria-current="page"');
         expect($demo->body('/admin/tasks'))->toContain('task-1001');
     }),
 
     test('A02.archive', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
-        $token = $demo->csrfToken('/admin/customers/c-1001/archive');
+        $token = $demo->csrfToken('/admin/customers/archive/c-1001');
 
-        $response = $demo->client->post('/admin/customers/c-1001/archive', ['form' => ['_csrf' => $token]])->response();
+        $response = $demo->client->post('/admin/customers/archive/c-1001', ['form' => ['_csrf' => $token]])->response();
 
-        expectResponse($response, 'archive')->toHaveStatus(303)->toHaveLocation('/admin/customers/c-1001');
-        expect($demo->body('/admin/customers/c-1001'))->toContain('Customer archived.');
+        expectResponse($response, 'archive')->toHaveStatus(303)->toHaveLocation('/admin/customers/show/c-1001');
+        expect($demo->body('/admin/customers/show/c-1001'))->toContain('Customer archived.');
         $row = findCustomerRow($demo, 'c-1001');
         expect($row['status'])->toBe('archived');
         expect($row['archivedAt'])->notToBeNull();
@@ -239,16 +250,16 @@ return [
 
     test('A03', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
-        $token = $demo->csrfToken('/admin/customers/c-1001/archive');
-        $demo->client->post('/admin/customers/c-1001/archive', ['form' => ['_csrf' => $token]])->response();
+        $token = $demo->csrfToken('/admin/customers/archive/c-1001');
+        $demo->client->post('/admin/customers/archive/c-1001', ['form' => ['_csrf' => $token]])->response();
 
-        $second = $demo->client->post('/admin/customers/c-1001/archive', ['form' => ['_csrf' => $token]])->response();
+        $second = $demo->client->post('/admin/customers/archive/c-1001', ['form' => ['_csrf' => $token]])->response();
         expectResponse($second, 'archive twice')->toHaveStatus(409);
         expect(findCustomerRow($demo, 'c-1001')['status'])->toBe('archived');
 
-        $retryToken = $demo->csrfToken('/admin/tasks/task-1002/retry');
+        $retryToken = $demo->csrfToken('/admin/tasks/retry/task-1002');
         expectResponse(
-            $demo->client->post('/admin/tasks/task-1002/retry', ['form' => ['_csrf' => $retryToken]])->response(),
+            $demo->client->post('/admin/tasks/retry/task-1002', ['form' => ['_csrf' => $retryToken]])->response(),
             'retry a queued task',
         )->toHaveStatus(409);
     }),
@@ -259,8 +270,8 @@ return [
         expect($list)->toContain('task-1001')->toContain('<data-grid')->toContain('data-action="retry"');
         expectResponse($demo->client->get('/admin/tasks/data')->response(), 'no task JSON endpoint')->toHaveStatus(404);
 
-        $token = $demo->csrfToken('/admin/tasks/task-1001/retry');
-        $response = $demo->client->post('/admin/tasks/task-1001/retry', ['form' => ['_csrf' => $token]])->response();
+        $token = $demo->csrfToken('/admin/tasks/retry/task-1001');
+        $response = $demo->client->post('/admin/tasks/retry/task-1001', ['form' => ['_csrf' => $token]])->response();
 
         expectResponse($response, 'retry')->toHaveStatus(303)->toHaveLocation('/admin/tasks');
         $html = $demo->body('/admin/tasks');
@@ -271,17 +282,19 @@ return [
     test('R04', static function (DemoApp $demo): void {
         $demo->signInAs('rita');
 
-        expectResponse($demo->client->get('/admin/customers/c-1001')->response(), 'reader detail')->toHaveStatus(200);
-        expect($demo->body('/admin/customers/c-1001'))->notToContain('/admin/customers/c-1001/edit');
-        expectResponse($demo->client->get('/admin/customers/c-1001/edit')->response(), 'reader edit')->toHaveStatus(
+        expectResponse($demo->client->get('/admin/customers/show/c-1001')->response(), 'reader detail')->toHaveStatus(
+            200,
+        );
+        expect($demo->body('/admin/customers/show/c-1001'))->notToContain('/admin/customers/edit/c-1001');
+        expectResponse($demo->client->get('/admin/customers/edit/c-1001')->response(), 'reader edit')->toHaveStatus(
             403,
         );
         expectResponse(
-            $demo->client->get('/admin/customers/c-1001/archive')->response(),
+            $demo->client->get('/admin/customers/archive/c-1001')->response(),
             'reader archive confirm',
         )->toHaveStatus(403);
         expectResponse(
-            $demo->client->get('/admin/tasks/task-1001/retry')->response(),
+            $demo->client->get('/admin/tasks/retry/task-1001')->response(),
             'reader retry confirm',
         )->toHaveStatus(403);
         expectResponse($demo->client->get('/admin/settings')->response(), 'reader settings')->toHaveStatus(403);
@@ -332,11 +345,11 @@ return [
 
     test('A04', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
-        $token = $demo->csrfToken('/admin/customers/c-1001/edit');
+        $token = $demo->csrfToken('/admin/customers/edit/c-1001');
 
         $response = $demo
             ->client
-            ->post('/admin/customers/c-1001?return=https%3A%2F%2Fevil.test%2F', ['form' => [
+            ->post('/admin/customers/edit/c-1001?return=https%3A%2F%2Fevil.test%2F', ['form' => [
                 '_csrf' => $token,
                 'name' => 'Still Local',
                 'email' => 'local@example.test',
@@ -346,6 +359,8 @@ return [
             ]])
             ->response();
 
-        expectResponse($response, 'return URL input')->toHaveStatus(303)->toHaveLocation('/admin/customers/c-1001');
+        expectResponse($response, 'return URL input')
+            ->toHaveStatus(303)
+            ->toHaveLocation('/admin/customers/show/c-1001');
     }),
 ];

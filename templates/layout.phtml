@@ -7,12 +7,12 @@ declare(strict_types=1);
  * lists need JavaScript; the noscript notice is the only no-JS affordance.
  *
  * Page templates opt in with:
- *   $v->layout('@admin/layout', ['shell' => $shell, 'current' => 'admin:dashboard']);
+ *   $v->layout('@admin/layout', ['shell' => $shell, 'current' => 'dashboard']);
  *
  * @kaly-template
  * @var Kaly\Tpl\HtmlView $v
  * @var Kaly\Admin\Shell $shell
- * @var string $current Route name of the active menu entry
+ * @var string $current Stable navigation key of the active menu entry
  * @var list<array{type:string,message:string}>|null $messages Flash messages, pulled by the page
  * @var Kaly\Router\UrlView $url
  * @var Kaly\Asset\AssetView $asset
@@ -51,7 +51,8 @@ $nav = $v->inc('@admin/_nav', ['shell' => $shell, 'current' => $current]);
                 <span class="muted"><?= $v->e((string) $principal) ?></span>
 <?php endif ?>
 <?php if ($shell->logoutRoute !== null): ?>
-                <form method="post" action="<?= $v->url($url($shell->logoutRoute)) ?>">
+<?php $logoutHref = is_array($shell->logoutRoute) ? $url->for($shell->logoutRoute) : $url($shell->logoutRoute); ?>
+                <form method="post" action="<?= $v->url($logoutHref) ?>">
                     <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
                     <button class="btn neutral outline sm" type="submit">Sign out</button>
                 </form>

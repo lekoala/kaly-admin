@@ -13,7 +13,9 @@ shell, a validated list query shared by HTML and JSON, and a one-shot flash.
 - PHP ≥ 8.3, `pdo_sqlite` for the demo fixtures, Composer. No Node.
 - A modern browser with JavaScript enabled. Full no-JavaScript operation is a
   non-goal; the shell only shows a `noscript` notice.
-- Kaly 0.18.x, kaly-di 0.6.x, kaly-tpl 0.7.x, kaly-forms 0.4.x.
+- Kaly 0.18.x with the `UrlView::for()` addition (staged upstream; required for
+  controller/action destinations in templates), kaly-di 0.6.x, kaly-tpl 0.7.x,
+  kaly-forms 0.4.x.
 
 The package contributes its asset namespace additively; the application keeps
 its own `assets/` and module namespaces:
@@ -42,9 +44,10 @@ An application module named `Admin` enables the package. Kaly never loads
 modules from `vendor/`, so this explicit stub is required:
 
 ```php
-use Demo\Auth\Permission;
-use Demo\Auth\ResolveUser;
-use Demo\Http\DashboardController;
+use Admin\Controller\DashboardController;
+use Admin\Controller\SettingsController;
+use App\Auth\Permission;
+use App\Auth\ResolveUser;
 use Kaly\Admin\Admin;
 use Kaly\Admin\AdminGuard;
 use Kaly\Admin\NavItem;
@@ -57,24 +60,34 @@ return static function (Module $module, Definitions $di): void {
         shell: new Shell(
             brand: 'My admin',
             nav: [
-                new NavItem('Dashboard', 'admin:dashboard'),
-                new NavItem('Settings', 'admin:settings', permission: 'settings.update'),
+                new NavItem('dashboard', 'Dashboard', [DashboardController::class, 'index']),
+                new NavItem(
+                    'settings',
+                    'Settings',
+                    [SettingsController::class, 'index'],
+                    permission: Permission::SETTINGS_UPDATE,
+                ),
             ],
             logoutRoute: 'login:logout',
         ),
         guard: new AdminGuard('admin.access', loginRoute: 'login:form'),
         identity: [ResolveUser::class],   // your identity middleware
         path: 'admin',                    // configurable URL segment
-    )->routes(static function (Routes $routes): void {
-        $routes->get('/', [DashboardController::class, 'index'])->name('dashboard');
-    });
+    );
 };
 ```
 
 `Admin::mount()` always installs, in order: identity middleware → Kaly's
 `CsrfMiddleware` → `AdminGuard`. There is no way to mount without the guard.
-`path` only changes the URL segment; route names stay `admin:*`, so generated
-URLs follow a non-default prefix (R02).
+It does not choose the routing strategy: Kaly's convention routing stays
+enabled, and an application that wants only explicit routes calls
+`$module->withoutConventionRouting()` itself. `path` only changes the URL
+segment; all generated URLs follow a non-default prefix (R02).
+
+Ordinary controllers live in the module's `Controller` namespace. A module
+named `Admin` maps `Admin\Controller\SettingsController::index` to
+`/admin/settings`; `SettingsController::indexPost` answers POST on the same
+path. Public methods are actions, so keep helpers private or protected.
 
 **Do not create `modules/Admin/templates/`**: module template discovery
 registers the directory with `addPath()`, which replaces the `@admin` namespace.
@@ -88,6 +101,8 @@ A page is an ordinary Kaly controller returning a `View`, plus a template that
 opts into the shell:
 
 ```php
+namespace Admin\Controller;
+
 final class DashboardController extends AbstractController
 {
     public function __construct(ServerRequestInterface $request, private readonly Shell $shell)
@@ -103,7 +118,7 @@ final class DashboardController extends AbstractController
 ```
 
 ```php
-$v->layout('@admin/layout', ['shell' => $shell, 'current' => 'admin:dashboard']);
+$v->layout('@admin/layout', ['shell' => $shell, 'current' => 'dashboard']);
 $v->title('Dashboard');
 ?>
 <h1>Dashboard</h1>
@@ -120,7 +135,7 @@ $v->push('scripts'); ?> <script type="module" src="<?= $v->url($asset('@admin/ve
 ## 4. Add a read-only list
 
 There is deliberately **no Resource class**. The application declares the
-routes, owns the SQL and tenant scope, and passes a `ListSpec`:
+controller actions, owns the SQL and tenant scope, and passes a `ListSpec`:
 
 ```php
 $spec = new ListSpec(
@@ -150,10 +165,10 @@ One controller then serves both with a `ListDefinition` and `ListResponder`:
 
 ```php
 $definition = new ListDefinition(
-    nav: 'admin:customers',
+    nav: 'customers',
     title: 'Customers',
     description: 'Tenant-scoped customer list.',
-    endpoint: 'admin:customers:data',
+    endpoint: [CustomersController::class, 'data'],
     columns: [
         new ListColumn('id', 'ID'),
         new ListColumn('name', 'Name'),
@@ -161,11 +176,24 @@ $definition = new ListDefinition(
     ],
     filterOptions: ['status' => [['value' => 'active', 'text' => 'Active']]],
     rowActions: [
-        new ListAction('view', 'View', fn(array $row): string => $this->ctx()->url('admin:customers:show', ['id' => $row['id']])),
+        new ListAction(
+            'view',
+            'View',
+            fn(array $row): string => $this->ctx()->urlFor(
+                [CustomersController::class, 'show'],
+                [$row['id']],
+            ),
+        ),
     ],
 );
 
-return $this->lists->view($definition, $query, $page, $this->lists->meta($total, $definition->filterOptions));
+return $this->lists->view(
+    $this->ctx(),
+    $definition,
+    $query,
+    $page,
+    $this->lists->meta($total, $definition->filterOptions),
+);
 ```
 
 The JSON action returns `$this->lists->data($definition, $page, $meta)`, which
@@ -209,7 +237,7 @@ the demo binds it once with `new FormFactory(profile: ActualProfile::create())`)
 ```php
 $this->forms->create(
     name: 'customer',
-    action: $this->ctx()->url('admin:customers:update', ['id' => $id]),
+    action: $this->ctx()->urlFor([CustomersController::class, 'editPost'], [$id]),
     children: [
         $this->fields->text('name', 'Name', required: true, maxLength: 120),
         $this->fields->email('email', 'Email', required: true),
@@ -281,9 +309,10 @@ composer test:suite    # 47 tests
 - No generic create/delete. Create is demonstrated as an app-owned flow
   (Products); archive/deactivate preserve records. Delete needs retention
   semantics and is not part of 0.1.
-- No resource/ORM/query-builder abstraction: routes, SQL, tenant scope and
-  business operations stay in the app. The package owns the list query, the
-  standard `ListDefinition`/`ListResponder` boundary and the templates. P7
+- No resource/ORM/query-builder abstraction: controller actions, SQL, tenant
+  scope and business operations stay in the app. The package owns the list
+  query, the standard `ListDefinition`/`ListResponder` boundary and the
+  templates. P7
   measured the tradeoff honestly: P7 was 1024 total list lines; the
   JavaScript-enabled simplification brought it to 910 (-11.1 %); see
   `docs/p7-productivity.md`.

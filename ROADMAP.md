@@ -18,6 +18,11 @@ not push, tag or publish without maintainer approval.
 - **Pre-0.1:** server-first, JavaScript-enabled runtime decision. Removed the
   no-JS fallback template, fallback-only query helpers and remote server rows;
   added one global `noscript` notice. List code 1024 → 910 lines (-11.1 %).
+- **Pre-0.1 routing:** `Admin::mount()` no longer disables Kaly's convention
+  routing. Demo/consumer controllers moved to `Controller` namespaces; mutations
+  use HTTP verb suffixes; navigation keys are decoupled from route names;
+  destinations accept named routes or controller/action pairs. Demo admin config
+  110 → 54 lines. Requires Kaly's staged `UrlView::for()` addition.
 
 ## P8 — Release validation
 
@@ -32,6 +37,9 @@ not push, tag or publish without maintainer approval.
 - [x] Public API inventory ([public-api.md](docs/public-api.md)) and minimal
   getting-started recipe ([getting-started.md](docs/getting-started.md)).
 - [x] JavaScript-enabled runtime simplification and LOC re-measurement.
+- [x] Convention-first routing migration and LOC re-measurement.
+- [ ] Release Kaly with `UrlView::for()`, then bump the constraint and rerun
+  `composer verify:cold`.
 - [ ] Maintainer review and explicit approval for the 0.1 tag/publication.
 
 ## Later, only when justified

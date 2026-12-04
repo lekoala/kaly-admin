@@ -88,22 +88,23 @@ return [
     test('F06.shared', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
-        $create = $demo->body('/admin/products/new');
-        $edit = $demo->body('/admin/products/p-1001/edit');
+        $create = $demo->body('/admin/product/create');
+        $edit = $demo->body('/admin/product/edit/p-1001');
         foreach (['name="product"', 'name="sku"', 'name="name"', 'name="priceCents"', 'name="_csrf"'] as $needle) {
             expect($create)->toContain($needle);
             expect($edit)->toContain($needle);
         }
         expect($edit)->toContain('value="KALY-MUG"')->toContain('value="Kaly Mug"')->toContain('value="1500"');
+        expect($edit)->toContain('href="/admin/products" aria-current="page"');
     }),
 
     test('A05.create', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
-        $token = $demo->csrfToken('/admin/products/new');
+        $token = $demo->csrfToken('/admin/product/create');
 
         $created = $demo
             ->client
-            ->post('/admin/products', ['form' => [
+            ->post('/admin/product/create', ['form' => [
                 '_csrf' => $token,
                 'sku' => 'P5-NEW',
                 'name' => 'P5 Created',
@@ -113,17 +114,17 @@ return [
             ->response();
         expectResponse($created, 'create')->toHaveStatus(303);
         $location = $created->getHeaderLine('Location');
-        expect($location)->toContain('/admin/products/p-');
+        expect($location)->toContain('/admin/product/show/p-');
 
         $id = basename($location);
         $detail = $demo->body($location);
         expect($detail)->toContain('Product created.')->toContain('P5 Created')->toContain('12.34 EUR');
         expect(jsonInt(findProductRow($demo, $id), 'priceCents'))->toBe(1234);
 
-        $duplicateToken = $demo->csrfToken('/admin/products/new');
+        $duplicateToken = $demo->csrfToken('/admin/product/create');
         $duplicate = $demo
             ->client
-            ->post('/admin/products', ['form' => [
+            ->post('/admin/product/create', ['form' => [
                 '_csrf' => $duplicateToken,
                 'sku' => 'KALY-MUG',
                 'name' => 'Duplicate',
@@ -133,10 +134,10 @@ return [
         expectResponse($duplicate, 'duplicate sku')->toHaveStatus(422);
         expect((string) $duplicate->getBody())->toContain('This SKU already exists for this tenant.');
 
-        $invalidToken = $demo->csrfToken('/admin/products/new');
+        $invalidToken = $demo->csrfToken('/admin/product/create');
         $invalid = $demo
             ->client
-            ->post('/admin/products', ['form' => [
+            ->post('/admin/product/create', ['form' => [
                 '_csrf' => $invalidToken,
                 'sku' => 'BAD SKU',
                 'name' => '',
@@ -157,26 +158,24 @@ return [
         $demo->signInAs('nina');
 
         expectResponse($demo->client->get('/admin/products')->response(), 'creator list')->toHaveStatus(200);
-        expect($demo->body('/admin/products'))->toContain('href="/admin/products/new"');
+        expect($demo->body('/admin/products'))->toContain('href="/admin/product/create"');
         $creatorRow = findProductRow($demo, 'p-1001');
         $creatorActions = array_map(
             static fn(array $action): string => (string) ($action['name'] ?? ''),
             is_array($creatorRow['$actions'] ?? null) ? $creatorRow['$actions'] : [],
         );
         expect($creatorActions)->toBe(['view']);
-        expectResponse($demo->client->get('/admin/products/new')->response(), 'creator form')->toHaveStatus(200);
-        expectResponse($demo->client->get('/admin/products/p-1001/edit')->response(), 'creator edit')->toHaveStatus(
-            403,
-        );
+        expectResponse($demo->client->get('/admin/product/create')->response(), 'creator form')->toHaveStatus(200);
+        expectResponse($demo->client->get('/admin/product/edit/p-1001')->response(), 'creator edit')->toHaveStatus(403);
         expectResponse(
-            $demo->client->get('/admin/products/p-1001/deactivate')->response(),
+            $demo->client->get('/admin/product/deactivate/p-1001')->response(),
             'creator deactivate',
         )->toHaveStatus(403);
 
-        $token = $demo->csrfToken('/admin/products/new');
+        $token = $demo->csrfToken('/admin/product/create');
         $created = $demo
             ->client
-            ->post('/admin/products', ['form' => [
+            ->post('/admin/product/create', ['form' => [
                 '_csrf' => $token,
                 'sku' => 'NINA-1',
                 'name' => 'Nina Product',
@@ -191,12 +190,12 @@ return [
 
     test('P05.escape', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
-        $token = $demo->csrfToken('/admin/products/new');
+        $token = $demo->csrfToken('/admin/product/create');
         $markup = '<script>alert("p5")</script>';
 
         $created = $demo
             ->client
-            ->post('/admin/products', ['form' => [
+            ->post('/admin/product/create', ['form' => [
                 '_csrf' => $token,
                 'sku' => 'P5-XSS',
                 'name' => $markup,
@@ -206,7 +205,8 @@ return [
         $location = $created->getHeaderLine('Location');
         expectResponse($created, 'escaping create')->toHaveStatus(303);
 
-        foreach ([$location, $location . '/edit'] as $path) {
+        $id = basename($location);
+        foreach ([$location, '/admin/product/edit/' . $id] as $path) {
             $html = $demo->body($path);
             expect($html)->toContain('&lt;script&gt;alert(&quot;p5&quot;)&lt;/script&gt;');
             expect($html)->notToContain('<script>alert');
@@ -219,11 +219,11 @@ return [
 
     test('A06.edit', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
-        $token = $demo->csrfToken('/admin/products/p-1001/edit');
+        $token = $demo->csrfToken('/admin/product/edit/p-1001');
 
         $duplicate = $demo
             ->client
-            ->post('/admin/products/p-1001', ['form' => [
+            ->post('/admin/product/edit/p-1001', ['form' => [
                 '_csrf' => $token,
                 'sku' => 'KALY-TEE',
                 'name' => 'Should Not Stick',
@@ -233,18 +233,18 @@ return [
         expectResponse($duplicate, 'duplicate edit')->toHaveStatus(422);
         expect(findProductRow($demo, 'p-1001')['name'])->toBe('Kaly Mug');
 
-        $token = $demo->csrfToken('/admin/products/p-1001/edit');
+        $token = $demo->csrfToken('/admin/product/edit/p-1001');
         $updated = $demo
             ->client
-            ->post('/admin/products/p-1001', ['form' => [
+            ->post('/admin/product/edit/p-1001', ['form' => [
                 '_csrf' => $token,
                 'sku' => 'KALY-MUG-2',
                 'name' => 'Kaly Mug Updated',
                 'priceCents' => '1800',
             ]])
             ->response();
-        expectResponse($updated, 'update')->toHaveStatus(303)->toHaveLocation('/admin/products/p-1001');
-        $detail = $demo->body('/admin/products/p-1001');
+        expectResponse($updated, 'update')->toHaveStatus(303)->toHaveLocation('/admin/product/show/p-1001');
+        $detail = $demo->body('/admin/product/show/p-1001');
         expect($detail)->toContain('Product saved.')->toContain('Kaly Mug Updated')->toContain('18.00 EUR');
         expect(findProductRow($demo, 'p-1001')['sku'])->toBe('KALY-MUG-2');
     }),
@@ -252,35 +252,35 @@ return [
     test('A07.deactivate', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
-        expectResponse($demo->client->get('/admin/products/p-1001/deactivate')->response(), 'confirm')->toHaveStatus(
+        expectResponse($demo->client->get('/admin/product/deactivate/p-1001')->response(), 'confirm')->toHaveStatus(
             200,
         );
         expect(findProductRow($demo, 'p-1001')['status'])->toBe('active');
 
-        $token = $demo->csrfToken('/admin/products/p-1001/deactivate');
+        $token = $demo->csrfToken('/admin/product/deactivate/p-1001');
         $deactivated = $demo
             ->client
-            ->post('/admin/products/p-1001/deactivate', ['form' => ['_csrf' => $token]])
+            ->post('/admin/product/deactivate/p-1001', ['form' => ['_csrf' => $token]])
             ->response();
-        expectResponse($deactivated, 'deactivate')->toHaveStatus(303)->toHaveLocation('/admin/products/p-1001');
-        $detail = $demo->body('/admin/products/p-1001');
+        expectResponse($deactivated, 'deactivate')->toHaveStatus(303)->toHaveLocation('/admin/product/show/p-1001');
+        $detail = $demo->body('/admin/product/show/p-1001');
         expect($detail)->toContain('Product deactivated.')->toContain('inactive');
         $row = findProductRow($demo, 'p-1001');
         expect($row['status'])->toBe('inactive');
         expect($row['deactivatedAt'])->notToBeNull();
 
-        $second = $demo->client->post('/admin/products/p-1001/deactivate', ['form' => ['_csrf' => $token]])->response();
+        $second = $demo->client->post('/admin/product/deactivate/p-1001', ['form' => ['_csrf' => $token]])->response();
         expectResponse($second, 'deactivate twice')->toHaveStatus(409);
     }),
 
     test('R09.security', static function (DemoApp $demo): void {
         $demo->signInAs('rita');
         expectResponse($demo->client->get('/admin/products')->response(), 'reader list')->toHaveStatus(200);
-        expect($demo->body('/admin/products'))->notToContain('href="/admin/products/new"');
-        expectResponse($demo->client->get('/admin/products/new')->response(), 'reader create')->toHaveStatus(403);
-        expectResponse($demo->client->get('/admin/products/p-1001/edit')->response(), 'reader edit')->toHaveStatus(403);
+        expect($demo->body('/admin/products'))->notToContain('href="/admin/product/create"');
+        expectResponse($demo->client->get('/admin/product/create')->response(), 'reader create')->toHaveStatus(403);
+        expectResponse($demo->client->get('/admin/product/edit/p-1001')->response(), 'reader edit')->toHaveStatus(403);
         expectResponse(
-            $demo->client->get('/admin/products/p-1001/deactivate')->response(),
+            $demo->client->get('/admin/product/deactivate/p-1001')->response(),
             'reader deactivate',
         )->toHaveStatus(403);
 
@@ -288,7 +288,7 @@ return [
         expectResponse(
             $demo
                 ->client
-                ->post('/admin/products', ['form' => [
+                ->post('/admin/product/create', ['form' => [
                     'sku' => 'NO-CSRF',
                     'name' => 'No CSRF',
                     'priceCents' => '1',
@@ -299,7 +299,7 @@ return [
         expectResponse(
             $demo
                 ->client
-                ->post('/admin/products/p-1001', ['form' => [
+                ->post('/admin/product/edit/p-1001', ['form' => [
                     'sku' => 'NO-CSRF',
                     'name' => 'No CSRF',
                     'priceCents' => '1',
@@ -308,18 +308,19 @@ return [
             'update without CSRF',
         )->toHaveStatus(403);
         expectResponse(
-            $demo->client->post('/admin/products/p-1001/deactivate')->response(),
+            $demo->client->post('/admin/product/deactivate/p-1001')->response(),
             'deactivate without CSRF',
         )->toHaveStatus(403);
 
-        $token = $demo->csrfToken('/admin/products/p-1001/edit');
-        expectResponse($demo->client->get('/admin/products/p-2001')->response(), 'cross-tenant detail')->toHaveStatus(
-            404,
-        );
+        $token = $demo->csrfToken('/admin/product/edit/p-1001');
+        expectResponse(
+            $demo->client->get('/admin/product/show/p-2001')->response(),
+            'cross-tenant detail',
+        )->toHaveStatus(404);
         expectResponse(
             $demo
                 ->client
-                ->post('/admin/products/p-2001', ['form' => [
+                ->post('/admin/product/edit/p-2001', ['form' => [
                     '_csrf' => $token,
                     'sku' => 'HIJACK',
                     'name' => 'Hijack',
@@ -329,7 +330,7 @@ return [
             'cross-tenant update',
         )->toHaveStatus(404);
         expectResponse(
-            $demo->client->post('/admin/products/p-2001/deactivate', ['form' => ['_csrf' => $token]])->response(),
+            $demo->client->post('/admin/product/deactivate/p-2001', ['form' => ['_csrf' => $token]])->response(),
             'cross-tenant deactivate',
         )->toHaveStatus(404);
 

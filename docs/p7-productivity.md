@@ -51,6 +51,29 @@ now render only data-grid column declarations, an endpoint and optional
 `data-state`; local lists still render their rows as data-grid's dataset. One
 `noscript` notice in the shell replaces the degraded controls.
 
+## Pre-0.1 convention routing
+
+The admin demo declared every action in `modules/Admin/config.php`. Kaly's
+native convention routing already expresses the same information through
+controller/action URLs and HTTP verb suffixes, so the migration removed the
+route table, moved controllers to `modules/Admin/src/Controller`
+(`Admin\Controller`), and made navigation keys independent from route names.
+
+| Concern (`wc -l`, comments included) | Before | After |
+| --- | ---: | ---: |
+| Demo admin `config.php` | 110 | 54 |
+| Demo admin controllers | 1109 | 1099 |
+| Package `src/` | 991 | 1033 |
+| **Total measured** | **2210** | **2186 (-24, -1.1 %)** |
+| External consumer config + controller | 116 | 114 |
+
+The config shrinks by 56 lines; controllers stay roughly flat because the
+detail/list split is kept for readability and Mago's method threshold. The
+package grows by 42 lines for destination unions, the endpoint resolver and
+navigation-key validation. The real gain is declarative: adding a page is a
+controller action plus a `NavItem`, not a route-table entry. The full
+controller/action table is in [architecture.md](architecture.md#routing-and-transport).
+
 ## Decision
 
 Promote `ListResponder`, `ListColumn`, `ListAction`, `ListDefinition` and the

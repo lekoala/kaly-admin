@@ -1,7 +1,7 @@
 # Contracts — implemented in the spike
 
-**Status after P8 and the JavaScript-enabled simplification:** the contracts
-below are the ones exercised by the demo and the tests. The package still has no
+**Status after P8, the JavaScript-enabled simplification and convention-first
+routing:** the contracts below are the ones exercised by the demo and the tests. The package still has no
 released public API; everything may change before 0.1. The original "Resource/DataSource/Action class" sketches were not
 implemented and are kept here only as rejected design directions.
 
@@ -9,24 +9,42 @@ implemented and are kept here only as rejected design directions.
 
 | Contract | Purpose | Evidence |
 | --- | --- | --- |
-| `Admin::mount(Module, Definitions, Shell, AdminGuard, identity, path)` | Installs the template namespace, `Shell`, guard and the identity → CSRF → guard middleware chain. | R02, R03, R07 |
-| `AdminGuard(permission, ?loginRoute)` | Anonymous → 303 login or 403; missing permission → 403. | R03 |
-| `Shell(brand, nav, ?logoutRoute)` + `NavItem(label, route, params, icon, permission)` | Explicit menu with duplicate detection. | R01 |
+| `Admin::mount(Module, Definitions, Shell, AdminGuard, identity, path)` | Installs the template namespace, `Shell`, guard and the identity → CSRF → guard middleware chain. Leaves Kaly's routing strategy to the application. | R02, R03, R07 |
+| `AdminGuard(permission, ?loginRoute)` | Anonymous → 303 login or 403; missing permission → 403. Login may be a named route or controller/action destination. | R03 |
+| `Shell(brand, nav, ?logoutRoute)` + `NavItem(key, label, route, params, icon, permission)` | Explicit menu with stable section keys and duplicate-key detection. `route` is a named route or controller/action destination. | R01 |
 | `ListSpec(sortable, filters, defaultSort, defaultDirection, defaultPageSize, maxPageSize)` | Per-resource allow-list of public sort/filter names and bounds. | Q02 |
 | `ListQuery::fromQuery(array, ListSpec)` | Validated data-grid query for HTML and JSON; 400 on unknown/invalid input. | Q01, Q02, Q04 |
 | `ListPage(rows, total, query)` | Projected rows + scoped total + `{rows,total,hasMore,meta}`. | Q04, R06 |
 | `ListSort`, `ListFilter` | One requested sort/filter value. | Q01 |
 | `ListColumn(field, label, ?filter, ?cellTemplate)` | One explicit list column and optional cell presentation. | P02, P05.list |
 | `ListAction(name, label, href, intent, confirm, visible)` | One row action with an application-resolved URL and visibility predicate. | P02, P05.list, A02.retry |
-| `ListDefinition(nav, title, description, columns, endpoint, filters, actions, template, ...)` | Application-owned description of one standard list; `template` can point at an app override. | P02, P05.list, Q06 |
+| `ListDefinition(nav, title, description, columns, endpoint, filters, actions, template, ...)` | Application-owned description of one standard list. `nav` is a stable section key; `endpoint` is a named route or controller/action destination. `template` can point at an app override. | P02, P05.list, Q06 |
 | `ListResponder::view/data/local/meta` | Shared HTML/JSON/data-grid boundary, optional state, action decoration and filter metadata. | P02, P05.list, Q06, U01.* |
 | `Flash::add()` / `Flash::take()` | One-shot messages on Kaly's `SessionInterface`. | F01, P03.settings |
 
 There is **no** `Resource`, `ResourceRegistry`, `Navigation`, `Query`,
 `PageResult`, `DataSource` or generic `Action` class. `ListColumn`/`ListAction`/
 `ListDefinition` describe one list; they do not create or mutate resources. A
-resource is still the application's controller + routes + repository + rows;
-the package supplies the query, the standard list boundary and the shell.
+resource is still the application's controller + actions + repository + rows;
+ordinary actions use Kaly's convention routing, and the package supplies the
+query, the standard list boundary and the shell.
+
+## Routing contract
+
+- `Admin::mount()` configures the admin scope, not the routing strategy. The
+  module keeps Kaly's convention routing; an application that wants only
+  explicit routes calls `$module->withoutConventionRouting()` itself.
+- Ordinary admin controllers live in `<Module>\Controller` and use Kaly's
+  controller/action convention. Public methods are actions; mutations use the
+  HTTP verb suffix (`editPost`, `archivePost`, `retryPost`). Explicit routes
+  remain available for exceptional URL layouts or route-specific middleware.
+- `NavItem::$key` and `ListDefinition::$nav` are stable section identities.
+  `NavItem::$route`, `Shell::$logoutRoute`, `AdminGuard::$loginRoute` and
+  `ListDefinition::$endpoint` accept a named route (`string`) or a
+  controller/action destination (`array`).
+- Templates generate named routes with `$url('name', $params)` and
+  conventional actions with `$url->for([Controller::class, 'action'], $args)`.
+  Both use the locale captured for the render.
 
 ## List contract
 
@@ -84,10 +102,10 @@ POST edit: CSRF -> permission -> tenant-scoped lookup
 - The same IDs are used in detail, edit and action routes; no arbitrary class or
   method name is accepted from the URL.
 - **Create** reuses the same DTO/form/input pipeline with an empty initial state
-  and an application create service. Products demonstrate it (`GET
-  /products/new` + `POST /products`, per-tenant unique SKU → 422 `FormError`).
-  Create, update and deactivate are separate permissions in the demo. There is
-  no generic create contract.
+  and an application create service. Products demonstrate it (`GET` and `POST`
+  `/product/create`, per-tenant unique SKU → 422 `FormError`). Create, update
+  and deactivate are separate permissions in the demo. There is no generic
+  create contract.
 
 ## Action contract
 

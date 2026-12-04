@@ -3,7 +3,7 @@
 > A lean, server-first admin toolkit for Kaly applications.
 > Assemble existing components. Keep business logic in the application.
 
-**Status:** P0–P8 done; the pre-0.1 simplification made JavaScript-enabled browsers the supported environment. Candidate 0.1, not a released package. Implemented contracts are in [docs/contracts.md](docs/contracts.md) and the candidate surface is in [docs/public-api.md](docs/public-api.md). Date: 2026-12-04.
+**Status:** P0–P8 done; the pre-0.1 simplification made JavaScript-enabled browsers the supported environment, and admin pages now use Kaly's native convention routing. Candidate 0.1, not a released package. Implemented contracts are in [docs/contracts.md](docs/contracts.md) and the candidate surface is in [docs/public-api.md](docs/public-api.md). Date: 2026-12-04.
 
 Kaly Admin aims to bring the productivity of SilverStripe ModelAdmin to Kaly without requiring an ORM, a CMS, an SPA, a frontend build or a second form system. It is an optional application-level composition package, not an expansion of Kaly core.
 
@@ -21,9 +21,9 @@ Server-first is the rule; JavaScript-free operation is not a goal. The server ow
 
 ## Target experience
 
-An application with existing authentication, repositories and forms registers a resource, adds it to the navigation and gets a usable list with links to record pages and allowed actions. A custom administration page is just a normal application page using the admin shell. Existing services remain usable outside admin.
+An application with existing authentication, repositories and forms adds a controller action, adds a navigation entry and gets a usable list with links to record pages and allowed actions. Ordinary admin URLs follow Kaly's controller/action convention, so a new page does not require a central route-table entry. A custom administration page is just a normal application page using the admin shell. Existing services remain usable outside admin.
 
-The first successful implementation should be boring: small PHP contracts, existing routing, templates, Actual CSS, data-grid and kaly-forms. No new framework within the framework.
+The first successful implementation should be boring: small PHP contracts, native Kaly routing, templates, Actual CSS, data-grid and kaly-forms. No new framework within the framework.
 
 ## Quick start
 
@@ -38,7 +38,9 @@ composer catalog:strict # same report, but fail on missing scenarios
 composer verify:cold    # cold install, production assets, external consumer
 ```
 
-The demo seeds `examples/demo/temp/demo.sqlite` on first boot (delete that file to reseed). Customers are tenant-scoped and support edit/archive; products support list/create/edit/deactivate; failed tasks support retry; settings has a form. Invoices use an in-memory external-style fake, so no credentials are needed. Sign in as `alice` (editor), `rita` (reader) or `bob` (editor, tenant B) from the login page.
+`composer verify:cold` currently requires a Kaly release containing
+`UrlView::for()`; see [HANDOFF.md](HANDOFF.md). The demo seeds
+`examples/demo/temp/demo.sqlite` on first boot (delete that file to reseed). Customers are tenant-scoped and support edit/archive; products support list/create/edit/deactivate; failed tasks support retry; settings has a form. Invoices use an in-memory external-style fake, so no credentials are needed. Sign in as `alice` (editor), `rita` (reader) or `bob` (editor, tenant B) from the login page.
 
 ## Layout
 
@@ -46,7 +48,7 @@ The demo seeds `examples/demo/temp/demo.sqlite` on first boot (delete that file 
 src/            package code (Kaly\Admin\): Admin::mount(), AdminGuard, Shell, NavItem, Flash, List\* query + standard list responder
 templates/      package templates, registered as @admin (kaly-tpl)
 assets/         prebuilt files served as @admin (no Node): Actual CSS 0.22.0, data-grid 3.12.0, admin.css
-examples/demo/  the single runnable demo app (Demo\): modules/Login, modules/Admin, SQLite + invoice fakes, Products
+examples/demo/  the single runnable demo app: modules/Login, modules/Admin (Admin\Controller), SQLite + invoice fakes, Products
 examples/external-consumer/  minimal consumer: no demo classes, --no-dev install
 tools/          cold-install and dev-only browser harness
 tests/          kaly-tests suites driving the demo through Kaly's TestClient
@@ -83,4 +85,4 @@ This is traceability, not a measure of assertion quality.
 
 ## Status
 
-P0–P8 are done, including the explicit pre-0.1 simplification that removed no-JavaScript list fallbacks. Candidate 0.1 is **not tagged or published**; maintainer approval is the remaining gate. See [SPIKE-REPORT.md](SPIKE-REPORT.md), [docs/p7-productivity.md](docs/p7-productivity.md), [docs/public-api.md](docs/public-api.md) and [HANDOFF.md](HANDOFF.md). API and directory names may still change; the constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.
+P0–P8 are done, including the explicit pre-0.1 simplification that removed no-JavaScript list fallbacks and the convention-first routing migration. Candidate 0.1 is **not tagged or published**; maintainer approval and a Kaly release containing `UrlView::for()` are the remaining gates. See [SPIKE-REPORT.md](SPIKE-REPORT.md), [docs/p7-productivity.md](docs/p7-productivity.md), [docs/public-api.md](docs/public-api.md) and [HANDOFF.md](HANDOFF.md). API and directory names may still change; the constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.

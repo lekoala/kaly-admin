@@ -8,10 +8,11 @@ use InvalidArgumentException;
 
 /**
  * What the shared admin layout needs from the application: a brand label,
- * the explicit menu and, optionally, the named route of a POST logout.
+ * the explicit menu and, optionally, a logout destination.
  *
  * Built once by the application composition root; never derived from scanning.
- * Duplicate menu routes fail at composition time (acceptance R01).
+ * Navigation keys are stable section identities, not route names, and must be
+ * unique (acceptance R01).
  */
 final readonly class Shell
 {
@@ -22,19 +23,22 @@ final readonly class Shell
 
     /**
      * @param list<NavItem> $nav
+     * @param string|array<mixed>|null $logoutRoute Named route or controller/action destination
      */
     public function __construct(
         public string $brand,
         array $nav,
-        public ?string $logoutRoute = null,
+        public string|array|null $logoutRoute = null,
     ) {
         $seen = [];
         foreach ($nav as $item) {
-            $key = $item->route . '?' . http_build_query($item->params);
-            if (array_key_exists($key, $seen)) {
-                throw new InvalidArgumentException("Duplicate admin navigation entry '{$item->route}'");
+            if ($item->key === '') {
+                throw new InvalidArgumentException('Admin navigation keys must not be empty');
             }
-            $seen[$key] = true;
+            if (array_key_exists($item->key, $seen)) {
+                throw new InvalidArgumentException("Duplicate admin navigation key '{$item->key}'");
+            }
+            $seen[$item->key] = true;
         }
         $this->nav = array_values($nav);
     }

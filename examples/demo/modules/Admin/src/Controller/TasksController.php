@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Demo\Http;
+namespace Admin\Controller;
 
 use Demo\Auth\DemoUser;
 use Demo\Auth\Permission;
+use Demo\Http\ConflictException;
 use Demo\Tasks\Task;
 use Demo\Tasks\TaskRepository;
 use Kaly\Admin\Flash;
@@ -17,6 +18,7 @@ use Kaly\Admin\Shell;
 use Kaly\Core\AbstractController;
 use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\Exception\NotFoundException;
+use Kaly\Http\Exception\RedirectException;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -46,10 +48,10 @@ final class TasksController extends AbstractController
             'updatedAt' => $task->updatedAt,
         ], $this->tasks->failedFor($this->tenant()));
 
-        return $this->lists->local($this->definition(), $rows, messages: $this->flash()->take());
+        return $this->lists->local($this->ctx(), $this->definition(), $rows, messages: $this->flash()->take());
     }
 
-    public function confirmRetry(string $id): View
+    public function retry(string $id): View
     {
         $this->requireRetry();
 
@@ -60,7 +62,7 @@ final class TasksController extends AbstractController
         ]);
     }
 
-    public function retry(string $id): never
+    public function retryPost(string $id): never
     {
         $this->requireRetry();
         $task = $this->find($id);
@@ -73,7 +75,7 @@ final class TasksController extends AbstractController
         }
 
         $this->flash()->add('success', 'Task queued for retry.');
-        $this->redirectToRoute('admin:tasks');
+        throw new RedirectException($this->ctx()->urlFor([self::class, 'index']), RedirectException::OTHER_REDIRECT);
     }
 
     private function definition(): ListDefinition
@@ -83,14 +85,14 @@ final class TasksController extends AbstractController
             $actions[] = new ListAction(
                 name: 'retry',
                 label: 'Retry',
-                href: fn(array $row): string => $this->ctx()->url('admin:tasks:retry:confirm', [
-                    'id' => (string) ($row['id'] ?? ''),
+                href: fn(array $row): string => $this->ctx()->urlFor([self::class, 'retry'], [
+                    (string) ($row['id'] ?? ''),
                 ]),
             );
         }
 
         return new ListDefinition(
-            nav: 'admin:tasks',
+            nav: 'tasks',
             title: 'Failed tasks',
             description: 'Only failed tasks are listed. Retry queues one task; no generic task manager is exposed.',
             columns: [

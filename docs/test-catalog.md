@@ -163,8 +163,9 @@ lists rather than maintaining a second query protocol.
 
 ### R01 — Duplicate navigation entries fail explicitly
 
-Two navigation entries with the same resource key or route are a configuration
-error, not a silently deduplicated menu.
+Two navigation entries with the same stable section key are a configuration
+error, not a silently deduplicated menu. A destination may be a named route or
+a controller/action pair.
 
 ### R02 — Mounted at a non-default prefix
 

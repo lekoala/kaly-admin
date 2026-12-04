@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Demo\Http;
+namespace Admin\Controller;
 
 use Demo\Auth\DemoUser;
 use Demo\Auth\Permission;
@@ -11,35 +11,61 @@ use Demo\Customers\CustomerForm;
 use Demo\Customers\CustomerInput;
 use Demo\Customers\CustomerRepository;
 use Demo\Forms\FormErrors;
+use Demo\Http\ConflictException;
 use Kaly\Admin\Flash;
+use Kaly\Admin\List\ListAction;
+use Kaly\Admin\List\ListColumn;
+use Kaly\Admin\List\ListDefinition;
+use Kaly\Admin\List\ListPage;
+use Kaly\Admin\List\ListQuery;
+use Kaly\Admin\List\ListResponder;
 use Kaly\Admin\Shell;
 use Kaly\Core\AbstractController;
 use Kaly\Forms\FormState;
 use Kaly\Http\Csrf\Csrf;
 use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\Exception\NotFoundException;
+use Kaly\Http\Exception\RedirectException;
 use Kaly\Http\Input\InputMapperInterface;
 use Kaly\Http\Input\InputResult;
+use Kaly\Http\JsonResult;
 use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Customer detail, edit and archive. Every handler re-checks the permission
- * and scopes the lookup by tenant; a direct request is denied, not just the
- * button.
+ * Customer list, detail, edit and archive. The same query and row actions
+ * drive the HTML page and the data-grid endpoint; every handler re-checks the
+ * permission and scopes the lookup by tenant.
  */
-final class CustomerController extends AbstractController
+final class CustomersController extends AbstractController
 {
     public function __construct(
         ServerRequestInterface $request,
         private readonly Shell $shell,
         private readonly CustomerRepository $customers,
         private readonly CustomerForm $form,
+        private readonly ListResponder $lists,
         private readonly InputMapperInterface $inputs,
         private readonly FormErrors $formErrors,
         private readonly Csrf $csrf,
     ) {
         parent::__construct($request);
+    }
+
+    public function index(): View
+    {
+        [$query, $page] = $this->page();
+        $definition = $this->definition();
+
+        return $this->lists->view($this->ctx(), $definition, $query, $page, $this->meta($definition));
+    }
+
+    public function data(): JsonResult
+    {
+        [, $page] = $this->page();
+        $definition = $this->definition();
+
+        return $this->lists->data($definition, $page, $this->meta($definition));
     }
 
     public function show(string $id): View
@@ -59,11 +85,11 @@ final class CustomerController extends AbstractController
         return View::of('admin/customer-edit', [
             'shell' => $this->shell,
             'customer' => $customer,
-            'form' => $this->form->create($this->updateUrl($id), $this->csrfToken(), $customer),
+            'form' => $this->form->create($this->editUrl($id), $this->csrfToken(), $customer),
         ]);
     }
 
-    public function update(string $id): View
+    public function editPost(string $id): View
     {
         $this->requireUpdate();
         $customer = $this->find($id);
@@ -81,7 +107,7 @@ final class CustomerController extends AbstractController
                 [
                     'shell' => $this->shell,
                     'customer' => $customer,
-                    'form' => $this->form->create($this->updateUrl($id), $token, $customer, $state),
+                    'form' => $this->form->create($this->editUrl($id), $token, $customer, $state),
                 ],
                 422,
             );
@@ -94,10 +120,13 @@ final class CustomerController extends AbstractController
         }
 
         $this->flash()->add('success', 'Customer saved.');
-        $this->redirectToRoute('admin:customers:show', ['id' => $id]);
+        throw new RedirectException(
+            $this->ctx()->urlFor([self::class, 'show'], [$id]),
+            RedirectException::OTHER_REDIRECT,
+        );
     }
 
-    public function confirmArchive(string $id): View
+    public function archive(string $id): View
     {
         $this->requireUpdate();
 
@@ -108,7 +137,7 @@ final class CustomerController extends AbstractController
         ]);
     }
 
-    public function archive(string $id): never
+    public function archivePost(string $id): never
     {
         $this->requireUpdate();
         $customer = $this->find($id);
@@ -121,7 +150,61 @@ final class CustomerController extends AbstractController
         }
 
         $this->flash()->add('success', 'Customer archived.');
-        $this->redirectToRoute('admin:customers:show', ['id' => $id]);
+        throw new RedirectException(
+            $this->ctx()->urlFor([self::class, 'show'], [$id]),
+            RedirectException::OTHER_REDIRECT,
+        );
+    }
+
+    private function definition(): ListDefinition
+    {
+        return new ListDefinition(
+            nav: 'customers',
+            title: 'Customers',
+            description: 'Tenant-scoped customer list. The same query feeds the HTML state and the JSON endpoint.',
+            endpoint: [self::class, 'data'],
+            columns: [
+                new ListColumn('id', 'ID'),
+                new ListColumn('name', 'Name'),
+                new ListColumn('email', 'Email'),
+                new ListColumn('status', 'Status', filter: 'select', cellTemplate: '@admin/_list-status'),
+                new ListColumn('updatedAt', 'Updated', cellTemplate: '@admin/_list-time'),
+            ],
+            filterOptions: [
+                'status' => [
+                    ['value' => 'active', 'text' => 'Active'],
+                    ['value' => 'archived', 'text' => 'Archived'],
+                ],
+            ],
+            rowActions: [
+                new ListAction(name: 'view', label: 'View', href: fn(array $row): string => $this->ctx()->urlFor([
+                    self::class,
+                    'show',
+                ], [
+                    (string) ($row['id'] ?? ''),
+                ])),
+            ],
+            emptyText: 'No customers match this query.',
+        );
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    private function meta(ListDefinition $definition): array
+    {
+        return $this->lists->meta($this->customers->countAll($this->tenant()), $definition->filterOptions);
+    }
+
+    /**
+     * @return array{0:ListQuery,1:ListPage}
+     */
+    private function page(): array
+    {
+        $query = ListQuery::fromQuery($this->request->getQueryParams(), CustomerRepository::listSpec());
+        $page = $this->customers->list($this->tenant(), $query);
+
+        return [$query, $page];
     }
 
     private function find(string $id): Customer
@@ -144,6 +227,9 @@ final class CustomerController extends AbstractController
     private function tenant(): string
     {
         $principal = $this->ctx()->auth()->principal();
+
+        // The guard has already authenticated; this keeps a misconfigured
+        // identity from silently listing another tenant's rows.
         if (!$principal instanceof DemoUser) {
             throw new ForbiddenException();
         }
@@ -151,9 +237,9 @@ final class CustomerController extends AbstractController
         return $principal->tenant;
     }
 
-    private function updateUrl(string $id): string
+    private function editUrl(string $id): string
     {
-        return $this->ctx()->url('admin:customers:update', ['id' => $id]);
+        return $this->ctx()->urlFor([self::class, 'edit'], [$id]);
     }
 
     private function csrfToken(): string

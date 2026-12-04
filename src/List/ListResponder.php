@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaly\Admin\List;
 
 use Kaly\Admin\Shell;
+use Kaly\Core\HttpContext;
 use Kaly\Http\JsonResult;
 use Kaly\View\View;
 
@@ -24,6 +25,7 @@ final readonly class ListResponder
      * @param list<array{type:string,message:string}> $messages
      */
     public function view(
+        HttpContext $ctx,
         ListDefinition $definition,
         ListQuery $query,
         ?ListPage $page,
@@ -41,6 +43,7 @@ final readonly class ListResponder
             [
                 'shell' => $this->shell,
                 'definition' => $definition,
+                'endpoint' => $definition->endpointUrl($ctx),
                 'query' => $query,
                 'page' => $page,
                 'meta' => $meta,
@@ -69,11 +72,23 @@ final readonly class ListResponder
      * @param array<string,mixed> $meta
      * @param list<array{type:string,message:string}> $messages
      */
-    public function local(ListDefinition $definition, array $rows, array $meta = [], array $messages = []): View
-    {
+    public function local(
+        HttpContext $ctx,
+        ListDefinition $definition,
+        array $rows,
+        array $meta = [],
+        array $messages = [],
+    ): View {
         $query = new ListQuery(1, 25, '', [], []);
 
-        return $this->view($definition, $query, new ListPage($rows, count($rows), $query), $meta, messages: $messages);
+        return $this->view(
+            $ctx,
+            $definition,
+            $query,
+            new ListPage($rows, count($rows), $query),
+            $meta,
+            messages: $messages,
+        );
     }
 
     /**

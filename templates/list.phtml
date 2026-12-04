@@ -11,12 +11,12 @@ declare(strict_types=1);
  * @var Kaly\Tpl\HtmlView $v
  * @var Kaly\Admin\Shell $shell
  * @var Kaly\Admin\List\ListDefinition $definition
+ * @var string|null $endpoint Data-grid URL for this request
  * @var Kaly\Admin\List\ListQuery $query
  * @var Kaly\Admin\List\ListPage|null $page
  * @var array<string,mixed> $meta
  * @var string|null $error
  * @var list<array{type:string,message:string}> $messages
- * @var Kaly\Router\UrlView $url
  * @var Kaly\Asset\AssetView $asset
  */
 $v->layout('@admin/layout', [
@@ -60,8 +60,8 @@ $v->end();
 
 <?php if ($page !== null || ($definition->remote && $error === null)): ?>
 <data-grid
-<?php if ($definition->remote && $definition->endpoint !== null): ?>
-    src="<?= $v->url($url($definition->endpoint)) ?>"
+<?php if ($definition->remote && $endpoint !== null): ?>
+    src="<?= $v->url($endpoint) ?>"
 <?php endif ?>
 <?php if ($definition->searchable): ?>
     searchable

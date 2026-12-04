@@ -47,6 +47,8 @@ cd "$TMP"
 
 echo "Installing the demo workspace (the demo is an example and uses its autoload-dev)"
 composer update --no-interaction --no-progress --prefer-dist >/dev/null
+grep -q 'public function for' vendor/lekoala/kaly/src/Router/UrlView.php \
+    || fail 'Kaly with UrlView::for() is required for convention-routed admin URLs'
 
 echo "Publishing production assets"
 APP_DEBUG=false APP_ASSETS_VERSION=cold-verify composer demo:publish >/dev/null
@@ -66,15 +68,17 @@ echo "Installing the external consumer without development dependencies"
 cd examples/external-consumer
 rm -rf vendor composer.lock
 composer install --no-dev --no-interaction --no-progress --prefer-dist >/dev/null
+grep -q 'public function for' vendor/lekoala/kaly/src/Router/UrlView.php \
+    || fail 'external consumer installed a Kaly without UrlView::for()'
 [ -d vendor/lekoala/kaly-admin ] || fail 'external consumer did not install kaly-admin'
 [ ! -d vendor/lekoala/kaly-tests ] || fail 'kaly-tests leaked into the consumer install'
 [ ! -d vendor/carthage-software/mago ] || fail 'Mago leaked into the consumer install'
 
 php -S "127.0.0.1:${CONSUMER_PORT}" -t public public/router.php >/dev/null 2>&1 &
 CONSUMER_PID=$!
-wait_for "http://127.0.0.1:${CONSUMER_PORT}/admin"
-[ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${CONSUMER_PORT}/admin")" = '200' ] || fail 'consumer admin did not render'
-curl -fsS "http://127.0.0.1:${CONSUMER_PORT}/admin/data" | grep -q 'item-1' || fail 'consumer data endpoint did not return its fixture row'
+wait_for "http://127.0.0.1:${CONSUMER_PORT}/admin/items"
+[ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${CONSUMER_PORT}/admin/items")" = '200' ] || fail 'consumer admin did not render'
+curl -fsS "http://127.0.0.1:${CONSUMER_PORT}/admin/items/data" | grep -q 'item-1' || fail 'consumer data endpoint did not return its fixture row'
 kill "$CONSUMER_PID" 2>/dev/null || true
 CONSUMER_PID=""
 

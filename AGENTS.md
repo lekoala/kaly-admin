@@ -7,6 +7,8 @@ Build the smallest useful administration layer for Kaly. Prefer reuse, compositi
 ## Non-negotiable direction
 
 - Kaly owns request handling, DI and application integration. Use existing public APIs; do not fork or duplicate its infrastructure.
+- Use Kaly's native convention routing for ordinary administrative pages and HTTP verb suffixes for mutations. Explicit routes remain an escape hatch for exceptional URL layouts or route-specific policy; never add an admin-specific router, resolver, CRUD route generator or Resource abstraction.
+- Navigation identity is a stable section key, not a route name. Destinations may be a named route or a controller/action pair; reuse `url()` / `urlFor()` and the template `$url` capability.
 - Actual CSS owns the visual vocabulary. data-grid owns enhanced data tables. kaly-forms owns field definitions, binding and form rendering. Use the existing template integration and its escaping rules.
 - The application owns identity, authorization decisions, repositories, query semantics, transactions, validation of business invariants and domain operations. Admin coordinates them; it does not invent an ORM or domain layer.
 - Server-first HTML, normal links and forms, POST for mutations, no mandatory Node/build pipeline or SPA. JavaScript is required for enhanced admin lists; no parallel frontend application.
@@ -19,11 +21,25 @@ Build the smallest useful administration layer for Kaly. Prefer reuse, compositi
 
 Before any framework-facing change, load the repository copy of Kaly's official
 application-development skill: [.agents/skills/kaly/SKILL.md](.agents/skills/kaly/SKILL.md)
-and the relevant files under `.agents/skills/kaly/references/`. It was copied
-from `vendor/lekoala/kaly/skills/kaly` for the installed Kaly version; the
-installed source remains authoritative. Use it to check module structure,
-native convention routing, URL generation, DI, views and security. Treat it as
-guidance, not as a reason to add abstractions the spike does not need.
+and the relevant files under `.agents/skills/kaly/references/`. It is a faithful
+copy of Kaly's `skills/kaly` bundle for the installed/target Kaly version; the
+installed source remains authoritative. Replace the whole bundle when Kaly is
+upgraded rather than adapting it locally. Keep kaly-admin-specific guidance in
+this file.
+
+- `kaly-admin-starter` is a package consumed by Kaly applications, not a Kaly
+  application itself. Its runnable applications live under `examples/`; the
+  package owns `src/`, `templates/` and `assets/`.
+- Keep `src/` a thin coordination layer. It may use Kaly's public APIs and
+  conventions, but must not reimplement routing, DI, views, authentication,
+  CSRF or URL generation.
+- When a package primitive needs a destination, follow Kaly's existing `url()` /
+  `urlFor()` semantics instead of inventing a parallel routing concept.
+- Demo applications should model the recommended consumer setup, including
+  Kaly's native convention routing. Do not add an admin-specific router,
+  resolver, CRUD route generator or `Resource` abstraction.
+- Treat the skill as guidance, not as a reason to add abstractions the spike
+  does not need.
 
 ## Server-first, JavaScript-enabled
 
@@ -75,4 +91,4 @@ A working local spike, runnable demo, tests, concise README and filled SPIKE-REP
 
 ## Current state
 
-P0–P8 are done, including the pre-0.1 JavaScript-enabled simplification: start with [HANDOFF.md](HANDOFF.md) (commands, conventions, traps, next steps). Keep `composer test` green on every commit.
+P0–P8 are done, including the pre-0.1 JavaScript-enabled simplification and convention-first routing migration: start with [HANDOFF.md](HANDOFF.md) (commands, conventions, traps, next steps). Keep `composer test` green on every commit.

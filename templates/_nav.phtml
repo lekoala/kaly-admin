@@ -6,7 +6,7 @@ declare(strict_types=1);
  * @kaly-template
  * @var Kaly\Tpl\HtmlView $v
  * @var Kaly\Admin\Shell $shell
- * @var string $current Route name of the active entry
+ * @var string $current Stable navigation key of the active entry
  * @var Kaly\Router\UrlView $url
  * @var Kaly\Auth\AuthView $auth
  */
@@ -16,6 +16,19 @@ declare(strict_types=1);
 <?php if ($item->permission !== null && !$auth->allows($item->permission)) {
     continue;
 } ?>
-    <li><a class="nav-link" href="<?= $v->url($url($item->route, $item->params)) ?>"<?= $item->route === $current ? ' aria-current="page"' : '' ?>><?php if ($item->icon !== null): ?><i class="ti ti-<?= $v->attr($item->icon) ?>" aria-hidden="true"></i> <?php endif ?><?= $v->e($item->label) ?></a></li>
+<?php
+if (is_array($item->route)) {
+    $href = $url->for($item->route, $item->params);
+} else {
+    $namedParams = [];
+    foreach ($item->params as $key => $value) {
+        if (is_string($key)) {
+            $namedParams[$key] = $value;
+        }
+    }
+    $href = $url($item->route, $namedParams);
+}
+?>
+    <li><a class="nav-link" href="<?= $v->url($href) ?>"<?= $item->key === $current ? ' aria-current="page"' : '' ?>><?php if ($item->icon !== null): ?><i class="ti ti-<?= $v->attr($item->icon) ?>" aria-hidden="true"></i> <?php endif ?><?= $v->e($item->label) ?></a></li>
 <?php endforeach ?>
 </ul>

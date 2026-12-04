@@ -55,6 +55,11 @@ permit = ["@self", "@layer:kaly-foundations"]
 reason = "The package depends on Kaly and PSR contracts only, never on the demo application."
 
 [[guard.perimeter.rules]]
+namespace = "Admin\\"
+permit = ["@self", "@layer:kaly-foundations", "Demo\\**"]
+reason = "The demo's conventional admin module composes the package and the demo domain."
+
+[[guard.perimeter.rules]]
 namespace = "Demo\\"
-permit = ["@self", "@layer:kaly-foundations"]
-reason = "The demo application composes the package like any adopter would."
+permit = ["@self", "@layer:kaly-foundations", "Admin\\**"]
+reason = "The demo application composes the admin module and the package like any adopter would."

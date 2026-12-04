@@ -13,12 +13,16 @@ Use synthetic data only. Keep the demo runnable locally without external credent
 
 | Case | Demo route | Status / evidence |
 | --- | --- | --- |
-| Customers | `/admin/customers`, `/admin/customers/{id}`, `/edit`, `/archive`, `/data` | List/detail/edit/archive implemented; P02.customers, Q04, R06, F01–F05, A01–A03, R05, U01.script, U01.grid |
-| Products | `/admin/products`, `/new`, `/{id}`, `/edit`, `/{id}/deactivate`, `/data` | Second ordinary resource, shared create/edit, deactivate; P05.list, P05.escape, F06.shared, A05.create, A06.edit, A07.deactivate, R08.permissions, R09.security; duplicate analysis in docs/p5-productivity.md |
+| Customers | `/admin/customers`, `/data`, `/show/{id}`, `/edit/{id}`, `/archive/{id}` | List/detail/edit/archive implemented; P02.customers, Q04, R06, F01–F05, A01–A03, R05, U01.script, U01.grid |
+| Products | `/admin/products`, `/data`; `/admin/product/create`, `/show/{id}`, `/edit/{id}`, `/deactivate/{id}` | Second ordinary resource, shared create/edit, deactivate; P05.list, P05.escape, F06.shared, A05.create, A06.edit, A07.deactivate, R08.permissions, R09.security; duplicate analysis in docs/p5-productivity.md |
 | Invoices | `/admin/invoices`, `/admin/invoices/data` | Read-only fake, tenant-scoped, safe 502 on upstream failure; P02.invoices, Q07.source, Q06 |
-| Failed tasks | `/admin/tasks`, `/admin/tasks/{id}/retry` | One explicit retry action, confirmation + POST, tenant-scoped; A02.retry, A03 |
+| Failed tasks | `/admin/tasks`, `/admin/tasks/retry/{id}` | One explicit retry action, confirmation + POST, tenant-scoped; A02.retry, A03 |
 | Settings | `/admin/settings` | kaly-forms on the shared shell, validation + persistence; P03.settings, P01.shell, P01.nav |
 
+The admin controllers live in `examples/demo/modules/Admin/src/Controller` under
+`Admin\Controller`; `modules/Admin/config.php` declares the shell, guard and
+identity middleware but no route table. Mutations use HTTP verb suffixes, and
+navigation keys (`customers`, `products`, …) are independent from route names.
 The four cases are covered by HTTP tests, a cold-install/consumer check and the
 dev-only Playwright harness (`tools/browser`). U02/U03 remain browser-harness
 evidence rather than PHP catalog definitions.

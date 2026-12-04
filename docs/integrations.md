@@ -6,16 +6,21 @@
 
 | Component | P0 | Now | What changed for this repo |
 | --- | --- | --- | --- |
-| Kaly | 0.17.1 | **0.18.0** | `App::addAssetSource()` / `AssetSources::with()` contribute a namespace additively. The demo now calls `addAssetSource(Admin::NAMESPACE, Admin::assetsDir())` instead of rebinding the complete list. |
+| Kaly | 0.17.1 | **0.18.0 + staged `UrlView::for()`** | `App::addAssetSource()` / `AssetSources::with()` contribute a namespace additively. The demo calls `addAssetSource(Admin::NAMESPACE, Admin::assetsDir())` instead of rebinding the complete list. The convention-routing migration additionally requires the additive `UrlView::for()` method (committed upstream locally; release pending). |
 | kaly-tpl | 0.6.2 | **0.7.0** | Ordered paths per namespace: `prependPath()` for application overrides, `appendPath()` for fallbacks; fallback applies only to missing files. The package keeps `setPath('admin', …)`; an app can now override one template without copying the namespace. |
 | kaly-forms | 0.3.0 | **0.4.0** | `Kaly\Forms\Theme\ActualTheme` and `ActualProfile` ship in the package. The demo binds `ActualProfile::create()` and the copied `Demo\Forms\ActualTheme` was deleted. |
 | kaly-tests | 0.6.0 | **0.8.0** | Evidence/observability options (`--events`, `--progress`, file dependencies, `--id`) plus optional Markdown catalogs: `--catalog=FILE`, `--catalog-check`, `--require-complete`, canonical titles in text/plan/run JSON and a `kind: "catalog"` report. The `test()`/`expect()` API used here is unchanged; the app comparator was removed. |
 | data-grid | 3.11.0 | **3.12.0** | Declarative `<table>` drives columns/cells/actions; `<script type="application/json" data-state>` declares `initialQuery`/`initialResult` and skips the first fetch; server `row.$actions` and `meta.actions` are supported. The standard list template uses all four. |
 | mago | 1.62.0 | **1.63.2** | Config version 1.63; the analyzer's new error code is fixed and `prefer-static-closure` is enforced at warning level. |
 
-No known upstream blocker remains. A dev-only Playwright harness now covers the
-data-grid interactions, narrow viewport and keyboard focus; U02/U03 remain
-browser-harness evidence rather than PHP catalog definitions.
+One upstream dependency is staged rather than released: `UrlView::for()` is
+committed in the local Kaly checkout and is required for controller/action
+destinations in templates. Until a Kaly release includes it, `composer
+verify:cold` installs 0.18.0 and the external consumer fails at runtime; the
+demo and consumer pass locally with the patched Kaly source. A dev-only
+Playwright harness covers the data-grid interactions, narrow viewport and
+keyboard focus; U02/U03 remain browser-harness evidence rather than PHP catalog
+definitions.
 
 | Component | Starting point | Verify before implementing |
 | --- | --- | --- |
@@ -73,7 +78,7 @@ Sources: Packagist/npm releases installed in this repo, local checkouts under `~
 > `AssetSources::with()`; everything else below still applies.
 
 - **No package discovery.** `App` only loads `modules/*/config.php` of the application. The app enables admin through its own `modules/Admin/config.php`, which calls `Kaly\Admin\Admin::mount(...)` (templates, `Shell`, guard, middleware chain). Module `templatesDir()`/`assetsDir()` are fixed to the app folder.
-- **Routing** (`Kaly\Router\Routes`): `get/post/put/patch/delete/map`, `prefix()->middleware()->group()`; `RouteDefinition::name()/where()/priority()`. Names are module-qualified (`admin:dashboard`). URL generation: `$ctx->url()` / `RouterInterface::url()` / template `$url('name', $params)`. Ordering: priority, static segments, placeholder count, declaration. 405 with `Allow` is authoritative; GET implies HEAD. Use `withoutConventionRouting()` on admin modules (convention routing exposes every public controller method).
+- **Routing**: Kaly's native convention routing maps `<Module>\Controller\CustomersController::index` to `/customers`, `show(string $id)` to `/customers/show/{id}`, and `editPost`/`archivePost` to POST on the bare action URL. Bare actions answer GET/HEAD only. Explicit routes (`get/post/put/patch/delete/map`, `prefix()->middleware()->group()`, `RouteDefinition::name()/where()/priority()`) remain an escape hatch; explicit routing owns the action and disables its conventional URL. `Admin::mount()` leaves the choice to the application. URL generation: `$ctx->url()` / `$ctx->urlFor()`, template `$url('name', $params)` / `$url->for([Controller::class, 'action'], $args)`. `UrlView::for()` is the staged upstream addition this package requires. Ordering: priority, static segments, placeholder count, declaration. 405 with `Allow` is authoritative; GET implies HEAD.
 - **Module middleware**: `$module->middleware(A::class, B::class)` covers routes, claims and convention; no `except()`, so the login lives in another module.
 - **Auth** (`Kaly\Auth`): `Authentication` (`isAuthenticated/principal/allows/authenticate`), `SessionAuthentication::login/logout/identifier`, `PermissionSet` (flat strings/enums, no roles). The handler gets it via `Kaly\Core\HttpContext::from($request)->auth()` (namespace is **Core**, not Http). No `RequireAuthenticated`: the app writes `ResolveUser` + guard (docs/auth.md).
 - **CSRF**: `Kaly\Http\Csrf\Csrf` + `Kaly\Core\Middleware\CsrfMiddleware` (field `_csrf`, header `X-CSRF-Token`, 403 `InvalidCsrfTokenException`). Template `$csrf->token()/fieldName()`. Login/logout rotate the secret.
