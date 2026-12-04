@@ -89,6 +89,10 @@ U04) are covered by the browser harness and the cold-install script.
   classes.
 - The browser harness clicks hidden radio inputs (demo sign-in) through their
   label.
+- Git does not track empty directories. A directory an example needs at boot,
+  such as the external consumer's `templates/`, has a `.gitkeep`.
+  `verify:cold` copies only what a clone would contain, and it prints the
+  server logs and the failing response.
 - PDO/JSON return `mixed`, so Mago needs local assertions or `@var`
   annotations. The remaining warnings are reviewed, not suppressed.
 

@@ -8,6 +8,9 @@ CONSUMER_PORT="${CONSUMER_PORT:-8094}"
 DEMO_PID=""
 CONSUMER_PID=""
 
+LOGS="$TMP/server-logs"
+mkdir -p "$LOGS"
+
 cleanup() {
     [ -n "$DEMO_PID" ] && kill "$DEMO_PID" 2>/dev/null || true
     [ -n "$CONSUMER_PID" ] && kill "$CONSUMER_PID" 2>/dev/null || true
@@ -15,33 +18,39 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Print the PHP server logs and the application logs before the temporary
+# tree is removed, so a CI failure shows its cause.
 fail() {
     echo "FAIL: $*" >&2
+    for log in "$LOGS"/*.log "$TMP"/examples/*/temp/logs/*; do
+        [ -s "$log" ] || continue
+        echo "--- $log" >&2
+        tail -n 80 "$log" >&2
+    done
     exit 1
 }
 
 wait_for() {
     local url="$1"
+    local status=""
     for _ in $(seq 1 100); do
-        if curl -fsS "$url" >/dev/null 2>&1; then
-            return 0
-        fi
+        status="$(curl -s -o "$LOGS/response.log" -w '%{http_code}' "$url" 2>/dev/null || true)"
+        case "$status" in
+            2??|3??) return 0 ;;
+            000) ;;
+            *) fail "server answered $status: $url" ;;
+        esac
         sleep 0.2
     done
     fail "server did not answer: $url"
 }
 
-echo "Copying the working tree to $TMP"
-rsync -a \
-    --exclude '.git' \
-    --exclude 'vendor' \
-    --exclude 'composer.lock' \
-    --exclude 'examples/demo/temp' \
-    --exclude 'examples/demo/public/assets' \
-    --exclude 'examples/external-consumer/vendor' \
-    --exclude 'examples/external-consumer/composer.lock' \
-    --exclude 'tools/browser/node_modules' \
-    "$ROOT/" "$TMP/"
+echo "Copying the checkout to $TMP"
+# Copy what a fresh clone would contain (tracked files plus uncommitted ones),
+# not the working directory: an empty or ignored local directory must not make
+# the check pass where CI fails.
+(cd "$ROOT" && git ls-files --cached --others --exclude-standard -z) \
+    | rsync -a --from0 --files-from=- "$ROOT/" "$TMP/"
 
 cd "$TMP"
 
@@ -54,7 +63,7 @@ APP_DEBUG=false APP_ASSETS_VERSION=cold-verify composer demo:publish >/dev/null
 VERSION="$(cat examples/demo/public/assets/.version)"
 [ -n "$VERSION" ] || fail 'asset publication wrote an empty version'
 
-php -S "127.0.0.1:${DEMO_PORT}" -t examples/demo/public examples/demo/public/router.php >/dev/null 2>&1 &
+php -S "127.0.0.1:${DEMO_PORT}" -t examples/demo/public examples/demo/public/router.php >"$LOGS/demo.log" 2>&1 &
 DEMO_PID=$!
 wait_for "http://127.0.0.1:${DEMO_PORT}/"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${DEMO_PORT}/admin")" = '303' ] || fail 'demo admin did not redirect anonymous users'
@@ -70,7 +79,7 @@ composer install --no-dev --no-interaction --no-progress --prefer-dist >/dev/nul
 [ ! -d vendor/lekoala/kaly-tests ] || fail 'kaly-tests leaked into the consumer install'
 [ ! -d vendor/carthage-software/mago ] || fail 'Mago leaked into the consumer install'
 
-php -S "127.0.0.1:${CONSUMER_PORT}" -t public public/router.php >/dev/null 2>&1 &
+php -S "127.0.0.1:${CONSUMER_PORT}" -t public public/router.php >"$LOGS/consumer.log" 2>&1 &
 CONSUMER_PID=$!
 wait_for "http://127.0.0.1:${CONSUMER_PORT}/admin/items"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${CONSUMER_PORT}/admin/items")" = '200' ] || fail 'consumer admin did not render'
