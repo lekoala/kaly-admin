@@ -50,9 +50,13 @@ $v->end();
     <p class="muted"><?= $v->e($definition->description) ?></p>
 </hgroup>
 
+<?php if ($definition->headerActions !== []): ?>
+<div class="cluster">
 <?php foreach ($definition->headerActions as $action): ?>
     <a class="btn <?= $v->attr(($action['intent'] ?? 'neutral') === 'primary' ? 'primary' : 'neutral outline') ?>" href="<?= $v->attr($action['href']) ?>"><?= $v->e($action['label']) ?></a>
 <?php endforeach ?>
+</div>
+<?php endif ?>
 
 <?php if ($error !== null): ?>
 <section class="alert danger" role="alert"><?= $v->e($error) ?></section>

@@ -41,6 +41,17 @@ this file.
 - Treat the skill as guidance, not as a reason to add abstractions the spike
   does not need.
 
+## Actual CSS skill
+
+Before changing UI markup or classes, load
+[.agents/skills/actual-css/SKILL.md](.agents/skills/actual-css/SKILL.md), its
+relevant references and the local
+[PROJECT.md](.agents/skills/actual-css/PROJECT.md). The bundle is a faithful copy
+of Actual CSS's own skill; project choices stay in `PROJECT.md` and this file.
+Prefer existing Actual components (`data-list` for one record's properties,
+`table` inside data-grid for cross-record comparison, `cluster`/`stack`/`card`
+for layout) before adding application CSS or new classes.
+
 ## Server-first, JavaScript-enabled
 
 Kaly Admin is a server-first administration toolkit targeting modern browsers
