@@ -23,6 +23,8 @@ $v->title($product->name);
 $canEdit = $auth->allows(Demo\Auth\Permission::PRODUCTS_UPDATE);
 $canDeactivate = $auth->allows(Demo\Auth\Permission::PRODUCTS_DEACTIVATE);
 ?>
+<p><a class="btn neutral ghost sm" href="<?= $v->url($url->for([ProductsController::class, 'index'])) ?>">← Back to products</a></p>
+
 <hgroup>
     <h1><?= $v->e($product->name) ?></h1>
     <p class="muted">Product <?= $v->e($product->id) ?> · <?= $v->e($product->sku) ?></p>
@@ -46,8 +48,8 @@ $canDeactivate = $auth->allows(Demo\Auth\Permission::PRODUCTS_DEACTIVATE);
 <?php endif ?>
     </dl>
 
+<?php if ($canEdit || ($canDeactivate && $product->status !== 'inactive')): ?>
     <div class="cluster">
-        <a class="btn neutral outline" href="<?= $v->url($url->for([ProductsController::class, 'index'])) ?>">Back to products</a>
 <?php if ($canEdit): ?>
         <a class="btn primary" href="<?= $v->url($url->for([ProductController::class, 'edit'], [$product->id])) ?>">Edit</a>
 <?php endif ?>
@@ -55,4 +57,5 @@ $canDeactivate = $auth->allows(Demo\Auth\Permission::PRODUCTS_DEACTIVATE);
         <a class="btn danger outline" href="<?= $v->url($url->for([ProductController::class, 'deactivate'], [$product->id])) ?>">Deactivate</a>
 <?php endif ?>
     </div>
+<?php endif ?>
 </section>

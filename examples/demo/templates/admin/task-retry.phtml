@@ -20,6 +20,8 @@ $v->layout('@admin/layout', [
 ]);
 $v->title('Retry ' . $task->name);
 ?>
+<p><a class="btn neutral ghost sm" href="<?= $v->url($url->for([TasksController::class, 'index'])) ?>">← Back to failed tasks</a></p>
+
 <hgroup>
     <h1>Retry task</h1>
     <p class="muted"><?= $v->e($task->name) ?> · <?= $v->e($task->id) ?></p>
@@ -43,6 +45,5 @@ $v->title('Retry ' . $task->name);
     </form>
 <?php else: ?>
     <p class="alert warning">Only a failed task can be retried. Nothing was changed.</p>
-    <p><a class="btn neutral outline" href="<?= $v->url($url->for([TasksController::class, 'index'])) ?>">Back to failed tasks</a></p>
 <?php endif ?>
 </section>

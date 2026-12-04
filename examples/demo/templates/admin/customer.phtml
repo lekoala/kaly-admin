@@ -21,6 +21,8 @@ $v->layout('@admin/layout', [
 $v->title($customer->name);
 $canUpdate = $auth->allows(Demo\Auth\Permission::CUSTOMERS_UPDATE);
 ?>
+<p><a class="btn neutral ghost sm" href="<?= $v->url($url->for([CustomersController::class, 'index'])) ?>">← Back to customers</a></p>
+
 <hgroup>
     <h1><?= $v->e($customer->name) ?></h1>
     <p class="muted">Customer <?= $v->e($customer->id) ?></p>
@@ -42,13 +44,12 @@ $canUpdate = $auth->allows(Demo\Auth\Permission::CUSTOMERS_UPDATE);
 <?php endif ?>
     </dl>
 
-    <div class="cluster">
-        <a class="btn neutral outline" href="<?= $v->url($url->for([CustomersController::class, 'index'])) ?>">Back to customers</a>
 <?php if ($canUpdate): ?>
+    <div class="cluster">
         <a class="btn primary" href="<?= $v->url($url->for([CustomersController::class, 'edit'], [$customer->id])) ?>">Edit</a>
 <?php if ($customer->status !== 'archived'): ?>
         <a class="btn danger outline" href="<?= $v->url($url->for([CustomersController::class, 'archive'], [$customer->id])) ?>">Archive</a>
 <?php endif ?>
-<?php endif ?>
     </div>
+<?php endif ?>
 </section>
