@@ -110,6 +110,9 @@ final class TasksController extends AbstractController
 
     private function find(string $id): Task
     {
+        if (preg_match('/^[A-Za-z0-9-]+$/', $id) !== 1) {
+            throw new NotFoundException();
+        }
         $task = $this->tasks->find($id, $this->tenant());
         if ($task === null) {
             throw new NotFoundException();

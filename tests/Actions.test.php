@@ -191,6 +191,7 @@ return [
             '/admin/customers/show/c-2001',
             '/admin/customers/edit/c-2001',
             '/admin/customers/archive/c-2001',
+            '/admin/customers/show/bad_id',
         ] as $path) {
             expectResponse($demo->client->get($path)->response(), $path)->toHaveStatus(404);
         }
@@ -269,6 +270,10 @@ return [
         $list = $demo->body('/admin/tasks');
         expect($list)->toContain('task-1001')->toContain('<data-grid')->toContain('data-action="retry"');
         expectResponse($demo->client->get('/admin/tasks/data')->response(), 'no task JSON endpoint')->toHaveStatus(404);
+        expectResponse(
+            $demo->client->get('/admin/tasks/retry/task_1001')->response(),
+            'malformed task id',
+        )->toHaveStatus(404);
 
         $token = $demo->csrfToken('/admin/tasks/retry/task-1001');
         $response = $demo->client->post('/admin/tasks/retry/task-1001', ['form' => ['_csrf' => $token]])->response();

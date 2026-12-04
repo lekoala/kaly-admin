@@ -12,7 +12,7 @@ query/page contract, a standard list responder, one-shot flash messages and
 optional assets. The application keeps identity, tenant scope, SQL, forms,
 permissions and business operations.
 
-- **Tests:** `composer test` green (47 tests / 349 assertions).
+- **Tests:** `composer test` green (47 tests / 352 assertions).
 - **Catalog:** 50 documented, 47 implemented, 3 missing (`U02`, `U03`, `U04`),
   0 unknown/duplicate/uncatalogued.
 - **Dependencies:** Kaly 0.18.0 plus the staged upstream `UrlView::for()`

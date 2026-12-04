@@ -25,7 +25,7 @@ Read [AGENTS.md](AGENTS.md), then this file, [SPIKE-REPORT.md](SPIKE-REPORT.md),
   route or a controller/action pair.
 - Identity, tenant scope, permissions, SQL, forms and business actions stay in
   the application. There is no Resource/ORM/reflection/action executor.
-- `composer test` is green: **47 tests / 349 assertions**.
+- `composer test` is green: **47 tests / 352 assertions**.
 - `composer catalog`: **50 documented, 47 implemented, 3 missing**
   (`U02`, `U03`, `U04`), 0 unknown/duplicate/uncatalogued.
 - Dependencies: Kaly 0.18.0 plus the staged upstream `UrlView::for()` addition,

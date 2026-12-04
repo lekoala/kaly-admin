@@ -209,6 +209,9 @@ final class CustomersController extends AbstractController
 
     private function find(string $id): Customer
     {
+        if (preg_match('/^[A-Za-z0-9-]+$/', $id) !== 1) {
+            throw new NotFoundException();
+        }
         $customer = $this->customers->find($id, $this->tenant());
         if ($customer === null) {
             throw new NotFoundException();

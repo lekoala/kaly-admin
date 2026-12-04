@@ -318,6 +318,10 @@ return [
             'cross-tenant detail',
         )->toHaveStatus(404);
         expectResponse(
+            $demo->client->get('/admin/product/show/p_1001')->response(),
+            'malformed product id',
+        )->toHaveStatus(404);
+        expectResponse(
             $demo
                 ->client
                 ->post('/admin/product/edit/p-2001', ['form' => [

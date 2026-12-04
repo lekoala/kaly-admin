@@ -204,6 +204,9 @@ final class ProductController extends AbstractController
 
     private function find(string $id): Product
     {
+        if (preg_match('/^[A-Za-z0-9-]+$/', $id) !== 1) {
+            throw new NotFoundException();
+        }
         $product = $this->products->find($id, $this->tenant());
         if ($product === null) {
             throw new NotFoundException();

@@ -194,8 +194,9 @@ mutations are denied. Button visibility is not the authorization boundary.
 
 ### R05 — Cross-tenant record identifiers
 
-A record identifier from another tenant returns 404 for detail, edit and every
-action, without disclosing existence or mutating the foreign record.
+A record identifier from another tenant, or a malformed identifier, returns
+404 for detail, edit and every action, without disclosing existence or
+mutating the foreign record.
 
 ### R06 — Cross-tenant list rows and totals
 
