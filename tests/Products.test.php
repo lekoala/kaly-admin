@@ -31,19 +31,20 @@ return [
         $html = (string) $response->getBody();
         expect($html)->toContain('<title>Products · Kaly Admin demo</title>');
         expect($html)->toContain('href="/admin/products" aria-current="page"');
-        expect($html)->toContain('data-total="3"');
-        expect(htmlRowIds($html))->toBe(['p-1001', 'p-1002', 'p-1003']);
+        expect(htmlInitialTotal($html))->toBe(3);
+        expect(htmlInitialRowIds($html))->toBe(['p-1001', 'p-1002', 'p-1003']);
         expect($html)->notToContain('p-2001');
 
-        expect($demo->body('/admin/products?search=KALY'))->toContain('data-total="2"');
-        expect($demo->body('/admin/products?search=' . rawurlencode('%')))->toContain('data-total="0"');
-        expect($demo->body('/admin/products?filters[status][operator]=eq&filters[status][value]=inactive'))
-            ->toContain('data-total="1"');
-        expect($demo->body('/admin/products?filters[sku][operator]=contains&filters[sku][value]=MUG'))
-            ->toContain('data-total="1"');
-        expect($demo->body('/admin/products?sort[0][field]=price&sort[0][direction]=desc'))
-            ->toContain('data-total="3"');
-        expect(htmlRowIds($demo->body('/admin/products?sort[0][field]=price&sort[0][direction]=desc')))->toBe([
+        expect(htmlInitialTotal($demo->body('/admin/products?search=KALY')))->toBe(2);
+        expect(htmlInitialTotal($demo->body('/admin/products?search=' . rawurlencode('%'))))->toBe(0);
+        expect(htmlInitialTotal($demo->body(
+            '/admin/products?filters[status][operator]=eq&filters[status][value]=inactive',
+        )))
+            ->toBe(1);
+        expect(htmlInitialTotal($demo->body('/admin/products?filters[sku][operator]=contains&filters[sku][value]=MUG')))
+            ->toBe(1);
+        expect(htmlInitialTotal($demo->body('/admin/products?sort[0][field]=price&sort[0][direction]=desc')))->toBe(3);
+        expect(htmlInitialRowIds($demo->body('/admin/products?sort[0][field]=price&sort[0][direction]=desc')))->toBe([
             'p-1002',
             'p-1001',
             'p-1003',
@@ -51,7 +52,7 @@ return [
 
         $sameQuery = '/admin/products?sort[0][field]=price&sort[0][direction]=desc&pageSize=2';
         $json = jsonBody($demo->body('/admin/products/data?sort[0][field]=price&sort[0][direction]=desc&pageSize=2'));
-        expect(htmlRowIds($demo->body($sameQuery)))->toBe(['p-1002', 'p-1001']);
+        expect(htmlInitialRowIds($demo->body($sameQuery)))->toBe(['p-1002', 'p-1001']);
         expect(array_map(jsonRowId(...), jsonRows($json)))->toBe(['p-1002', 'p-1001']);
         expect(jsonInt($json, 'total'))->toBe(3);
         expect(jsonInt(jsonMeta($json), 'pageSize'))->toBe(2);
@@ -75,10 +76,13 @@ return [
         expect($initialResult)->toBeArray();
         /** @var array<string,mixed> $initialResult */
         expect($initialResult)->toBe(jsonBody($demo->body('/admin/products/data' . $gridQuery)));
-        expect(htmlRowIds($grid))->toBe(['p-1003']);
+        expect(htmlInitialRowIds($grid))->toBe(['p-1003']);
+        expect(htmlRowIds($grid))->toBe([]);
 
         $demo->signInAs('bob');
-        expect($demo->body('/admin/products'))->toContain('data-total="2"')->notToContain('p-1001');
+        $bob = $demo->body('/admin/products');
+        expect(htmlInitialTotal($bob))->toBe(2);
+        expect($bob)->notToContain('p-1001');
     }),
 
     test('F06.shared', static function (DemoApp $demo): void {
@@ -142,9 +146,11 @@ return [
         expectResponse($invalid, 'invalid product')->toHaveStatus(422);
         expect((string) $invalid->getBody())->toContain('field-error');
 
-        expect($demo->body('/admin/products'))->toContain('data-total="4"');
+        expect(htmlInitialTotal($demo->body('/admin/products')))->toBe(4);
         $demo->signInAs('bob');
-        expect($demo->body('/admin/products'))->toContain('data-total="2"')->notToContain('P5 Created');
+        $bob = $demo->body('/admin/products');
+        expect(htmlInitialTotal($bob))->toBe(2);
+        expect($bob)->notToContain('P5 Created');
     }),
 
     test('R08.permissions', static function (DemoApp $demo): void {
@@ -200,11 +206,15 @@ return [
         $location = $created->getHeaderLine('Location');
         expectResponse($created, 'escaping create')->toHaveStatus(303);
 
-        foreach ([$location, '/admin/products', $location . '/edit'] as $path) {
+        foreach ([$location, $location . '/edit'] as $path) {
             $html = $demo->body($path);
             expect($html)->toContain('&lt;script&gt;alert(&quot;p5&quot;)&lt;/script&gt;');
             expect($html)->notToContain('<script>alert');
         }
+
+        $list = $demo->body('/admin/products');
+        expect($list)->toContain('\u003Cscript\u003Ealert');
+        expect($list)->notToContain('<script>alert');
     }),
 
     test('A06.edit', static function (DemoApp $demo): void {

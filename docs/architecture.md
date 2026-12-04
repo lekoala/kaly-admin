@@ -26,6 +26,17 @@ flowchart TD
 
 A resource is a logical set of administrable records, not necessarily a model. A custom page is a normal Kaly handler using the shared shell. An action is a named operation bound to an application service. These are concepts, not a requirement for three class hierarchies.
 
+## Runtime: server-first, JavaScript-enabled
+
+Kaly Admin targets modern browsers with JavaScript enabled. Server-first means
+the server owns routing, data, authorization and the primary HTML; it does not
+mean the interface must work with JavaScript disabled. Enhanced lists use
+data-grid as their only presentation and interaction engine. The package does
+not ship a second, PHP-only list control path. Ordinary pages, forms and
+navigation stay server-rendered. Accessibility, keyboard operation, responsive
+layout and visible loading/failure states remain requirements; the
+`noscript` notice in the shell is the only no-JavaScript affordance.
+
 ## Implemented package shape (P8)
 
 ```text
@@ -43,11 +54,11 @@ src/
     ListFilter.php
     ListColumn.php      # explicit column/display declaration
     ListAction.php      # row action with application-resolved URL
-    ListDefinition.php  # one standard list's columns/filters/routes
+    ListDefinition.php  # one standard list's columns/filters/actions
     ListResponder.php   # HTML/JSON/data-grid boundary
 templates/
   layout.phtml          # Actual CSS sidebar shell, messages, head/scripts stacks
-  list.phtml            # standard list, fallback, optional state
+  list.phtml            # standard list, local rows or remote state
   _list-status.phtml
   _list-time.phtml
   _nav.phtml
@@ -88,7 +99,7 @@ HTML and internal JSON share one validated query and access boundary. JSON is a 
 
 ## Presentation
 
-Start with Actual CSS's existing admin/app-shell recipes and current class names; no new design system. Navigation, page title, breadcrumbs where useful, toolbar, content and feedback. Keep custom pages unrestricted. Use the installed template engine's normal override mechanism if available; expose only a small documented set of slots. Use ordinary anchors and forms; enhance only when there is a measured UX benefit. Avoid dual owners of table filters/pagination: one canonical query, one active controller of UI state, fallback markup retained where technically viable.
+Start with Actual CSS's existing admin/app-shell recipes and current class names; no new design system. Navigation, page title, breadcrumbs where useful, toolbar, content and feedback. Keep custom pages unrestricted. Use the installed template engine's normal override mechanism if available; expose only a small documented set of slots. Use ordinary anchors and forms for navigation and mutations. Lists have one canonical query and one active UI controller: data-grid. Do not maintain a parallel PHP search/sort/pagination path.
 
 Ship or reference version-matched upstream distribution assets according to ecosystem conventions; document license/notice obligations and explicit version updates. No mandatory external CDN, automatic production download, or Node pipeline for adopters. No inline arbitrary JavaScript from resource definitions. If a minimal bridge is required, keep it localized and compatible with the project's CSP strategy.
 

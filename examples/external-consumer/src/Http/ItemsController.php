@@ -57,7 +57,6 @@ final class ItemsController extends AbstractController
             nav: 'admin:items',
             title: 'Items',
             description: 'AJAX-only remote list in a minimal external consumer.',
-            route: 'admin:items',
             endpoint: 'admin:items:data',
             columns: [
                 new ListColumn('id', 'ID'),

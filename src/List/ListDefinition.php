@@ -6,7 +6,7 @@ namespace Kaly\Admin\List;
 
 /**
  * Application-owned description of one standard list page. Columns, filters,
- * actions, routes and text are explicit; the responder never discovers them.
+ * actions and text are explicit; the responder never discovers them.
  */
 final readonly class ListDefinition
 {
@@ -20,7 +20,6 @@ final readonly class ListDefinition
         public string $nav,
         public string $title,
         public string $description,
-        public string $route,
         public array $columns,
         public ?string $endpoint = null,
         public array $filterOptions = [],

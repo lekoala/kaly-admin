@@ -65,13 +65,6 @@ return [
         expect(array_map(static fn($sort): string => $sort->field, $query->sort))->toBe(['status', 'name']);
         expect($query->sort[1]->direction)->toBe('asc');
 
-        $toggled = $query->withSort('name');
-        expect($toggled->sort[0]->field)->toBe('name');
-        expect($toggled->sort)->toHaveCount(1);
-        $toggledAgain = $toggled->withSort('name');
-        expect($toggledAgain->sort[0]->direction)->toBe('desc');
-        expect($toggledAgain->withPage(4)->page)->toBe(4);
-
         $filters = ListQuery::fromQuery([
             'filters' => [
                 'status' => ['operator' => 'in', 'value' => ['active', 'archived']],

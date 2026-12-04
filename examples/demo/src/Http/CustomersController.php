@@ -20,7 +20,7 @@ use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * One explicit read model and one standard list. The same query and row
- * actions drive the server-rendered fallback and the data-grid endpoint.
+ * actions drive the HTML page and the data-grid endpoint.
  */
 final class CustomersController extends AbstractController
 {
@@ -53,8 +53,7 @@ final class CustomersController extends AbstractController
         return new ListDefinition(
             nav: 'admin:customers',
             title: 'Customers',
-            description: 'Tenant-scoped customer list. The same query feeds the server-rendered table and the JSON endpoint.',
-            route: 'admin:customers',
+            description: 'Tenant-scoped customer list. The same query feeds the HTML state and the JSON endpoint.',
             endpoint: 'admin:customers:data',
             columns: [
                 new ListColumn('id', 'ID'),

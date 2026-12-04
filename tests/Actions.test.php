@@ -108,7 +108,7 @@ return [
 
         $demo->signInAs('bob');
         expect(findCustomerRow($demo, 'c-2001')['name'])->toBe('Bob Target');
-        expect($demo->body('/admin/customers?search=Scoped'))->toContain('data-total="0"');
+        expect(htmlInitialTotal($demo->body('/admin/customers?search=Scoped')))->toBe(0);
         expect($demo->body('/admin/customers'))->notToContain('Scoped Name');
     }),
 
@@ -160,11 +160,15 @@ return [
             ]])
             ->response();
 
-        foreach (['/admin/customers/c-1003', '/admin/customers', '/admin/customers/c-1003/edit'] as $path) {
+        foreach (['/admin/customers/c-1003', '/admin/customers/c-1003/edit'] as $path) {
             $html = $demo->body($path);
             expect($html)->toContain('&lt;script&gt;alert(&quot;pwn&quot;)&lt;/script&gt;');
             expect($html)->notToContain('<script>alert');
         }
+
+        $list = $demo->body('/admin/customers');
+        expect($list)->toContain('\u003Cscript\u003Ealert');
+        expect($list)->notToContain('<script>alert');
     }),
 
     test('R05', static function (DemoApp $demo): void {

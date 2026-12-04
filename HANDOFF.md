@@ -5,12 +5,16 @@ Read [AGENTS.md](AGENTS.md), then this file, [SPIKE-REPORT.md](SPIKE-REPORT.md),
 
 ## Current state (2026-12-04)
 
-- P0–P7 are complete. Candidate 0.1 is **not tagged or published**; P8 evidence
-  is in place and final maintainer review remains.
+- P0–P8 are complete, including the pre-0.1 simplification that removed
+  no-JavaScript list fallbacks. Candidate 0.1 is **not tagged or published**;
+  final maintainer review remains.
+- Supported runtime: modern browsers with JavaScript enabled. Server-first, not
+  JavaScript-free. The shell has one global `noscript` notice.
 - Standard list: `ListDefinition` + `ListResponder` + `@admin/list` serve
   Customers, Products, Invoices and failed Tasks. Customers/Products/Invoices
-  are remote paginated lists; Tasks is a local data-grid list. No `/grid` routes
-  and no resource-specific list templates remain.
+  are remote paginated lists; Tasks is a local data-grid list. Remote lists
+  render columns/endpoint/optional state; local lists render their rows. No
+  `/grid` routes and no resource-specific list templates remain.
 - Identity, tenant scope, permissions, SQL, forms and business actions stay in
   the application. There is no Resource/ORM/reflection/action executor.
 - `composer test` is green: **47 tests / 342 assertions**.
@@ -46,7 +50,8 @@ Read [AGENTS.md](AGENTS.md), then this file, [SPIKE-REPORT.md](SPIKE-REPORT.md),
   Catalog scenario names are bare IDs; the catalog owns titles.
 - Standard lists: define columns, filter options and row actions in the
   controller; use `ListDefinition`/`ListResponder`. Do not add a per-resource
-  list page/table/grid template for an ordinary list.
+  list page/table/grid template for an ordinary list, and do not add PHP
+  search/sort/pagination controls: data-grid is the only list interaction path.
 - List queries use data-grid's shape (`page`, `pageSize`, `search`,
   `sort[i][field|direction]`, `filters[f][operator|value]`). Never accept a
   client field as an SQL identifier.
@@ -70,7 +75,9 @@ Read [AGENTS.md](AGENTS.md), then this file, [SPIKE-REPORT.md](SPIKE-REPORT.md),
 - data-grid: after initialization authored `th[data-field]` becomes
   `th[data-column-id]`; the internal table does not keep `data-row-key`. Browser
   assertions must use column ids, cell content and action labels.
-- The no-JS controls are in `noscript`; do not add visible duplicates.
+- JavaScript is required. Do not reintroduce fallback routes, templates,
+  controls or execution paths for JavaScript-disabled browsers; the global
+  `noscript` notice is the only affordance.
 - `ListAction` is presentation metadata. Authorization belongs in the target
   handler; the responder never executes actions.
 - PDO/JSON return `mixed`; Mago needs local assertions/annotations. Remaining

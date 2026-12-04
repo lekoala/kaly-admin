@@ -3,8 +3,9 @@
 declare(strict_types=1);
 
 /**
- * One standard list page. Server-rendered rows are the no-JS fallback and,
- * when the definition enables it, data-grid's optional initial state.
+ * One standard list page. Remote lists declare columns for data-grid and load
+ * rows from their JSON endpoint or the optional declarative state block; local
+ * lists render their rows once as data-grid's local dataset.
  *
  * @kaly-template
  * @var Kaly\Tpl\HtmlView $v
@@ -26,7 +27,6 @@ $v->layout('@admin/layout', [
 $v->title($definition->title);
 
 $activeSort = $query->sort[0] ?? null;
-$pageCount = $page?->pageCount() ?? 1;
 $hasActions = $definition->rowActions !== [];
 $state = $definition->remote && $definition->initialState && $page !== null
     ? json_encode($page->toInitialState($meta), JSON_THROW_ON_ERROR | JSON_HEX_TAG)
@@ -58,15 +58,6 @@ $v->end();
 <section class="alert danger" role="alert"><?= $v->e($error) ?></section>
 <?php endif ?>
 
-<?php if ($page !== null && $definition->remote): ?>
-<?= $v->inc('@admin/_list-fallback', [
-    'definition' => $definition,
-    'query' => $query,
-    'page' => $page,
-    'pageCount' => $pageCount,
-]) ?>
-<?php endif ?>
-
 <?php if ($page !== null || ($definition->remote && $error === null)): ?>
 <data-grid
 <?php if ($definition->remote && $definition->endpoint !== null): ?>
@@ -90,7 +81,7 @@ $v->end();
 <?php if ($state !== null): ?>
     <script type="application/json" data-state><?= $state ?></script>
 <?php endif ?>
-    <table class="table"<?php if ($page !== null): ?> data-total="<?= $v->attr($page->total) ?>"<?php endif ?> data-page-size="<?= $v->attr($query->pageSize) ?>">
+    <table class="table">
         <thead>
             <tr>
 <?php foreach ($definition->columns as $column): ?>
@@ -105,10 +96,8 @@ $isActive = $activeSort?->field === $column->field;
             </tr>
         </thead>
         <tbody>
-<?php if ($page !== null && $page->rows === []): ?>
-            <tr><td colspan="<?= $v->attr(count($definition->columns) + ($hasActions ? 1 : 0)) ?>"><?= $v->e($definition->emptyText) ?></td></tr>
-<?php endif ?>
-<?php foreach ($page?->rows ?? [] as $row): ?>
+<?php if (!$definition->remote): ?>
+<?php foreach ($page->rows as $row): ?>
 <?php $value = $row['id'] ?? ''; ?>
             <tr data-row-key="<?= $v->attr($value) ?>">
 <?php foreach ($definition->columns as $column): ?>
@@ -134,6 +123,7 @@ $rowActions = $row['$actions'] ?? [];
 <?php endif ?>
             </tr>
 <?php endforeach ?>
+<?php endif ?>
         </tbody>
     </table>
 <?php foreach ($definition->columns as $column): ?>

@@ -3,9 +3,11 @@
 > A lean, server-first admin toolkit for Kaly applications.
 > Assemble existing components. Keep business logic in the application.
 
-**Status:** P0–P7 done and P8 release evidence complete; candidate 0.1, not a released package. Implemented contracts are in [docs/contracts.md](docs/contracts.md) and the candidate surface is in [docs/public-api.md](docs/public-api.md). Date: 2026-12-04.
+**Status:** P0–P8 done; the pre-0.1 simplification made JavaScript-enabled browsers the supported environment. Candidate 0.1, not a released package. Implemented contracts are in [docs/contracts.md](docs/contracts.md) and the candidate surface is in [docs/public-api.md](docs/public-api.md). Date: 2026-12-04.
 
 Kaly Admin aims to bring the productivity of SilverStripe ModelAdmin to Kaly without requiring an ORM, a CMS, an SPA, a frontend build or a second form system. It is an optional application-level composition package, not an expansion of Kaly core.
+
+Server-first is the rule; JavaScript-free operation is not a goal. The server owns data, authorization and rendering, while data-grid owns enhanced list interaction. Consuming applications need no frontend build.
 
 ## Start here
 
@@ -72,7 +74,7 @@ The package ships prebuilt CSS/JS; there is no Node step at any point.
 
 `docs/test-catalog.md` is the source of truth for the behaviours the demo
 intends to verify. PHP tests reference a scenario by identifier only (`Q04`,
-`U01.plain`, `P05.list`); the catalog owns the canonical title and description.
+`U01.script`, `P05.list`); the catalog owns the canonical title and description.
 `composer catalog` runs kaly-tests' native `--catalog-check` over a full,
 unrestricted inventory and reports documented, implemented, missing, unknown,
 duplicate and uncatalogued entries without acquiring resources.
@@ -81,4 +83,4 @@ This is traceability, not a measure of assertion quality.
 
 ## Status
 
-P0–P7 are done and the P8 release evidence is in place. Candidate 0.1 is **not tagged or published**; maintainer approval is the remaining gate. See [SPIKE-REPORT.md](SPIKE-REPORT.md), [docs/p7-productivity.md](docs/p7-productivity.md), [docs/public-api.md](docs/public-api.md) and [HANDOFF.md](HANDOFF.md). API and directory names may still change; the constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.
+P0–P8 are done, including the explicit pre-0.1 simplification that removed no-JavaScript list fallbacks. Candidate 0.1 is **not tagged or published**; maintainer approval is the remaining gate. See [SPIKE-REPORT.md](SPIKE-REPORT.md), [docs/p7-productivity.md](docs/p7-productivity.md), [docs/public-api.md](docs/public-api.md) and [HANDOFF.md](HANDOFF.md). API and directory names may still change; the constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.

@@ -96,7 +96,6 @@ final class ProductsController extends AbstractController
             nav: 'admin:products',
             title: 'Products',
             description: 'Tenant-scoped catalogue with the same list transport as customers.',
-            route: 'admin:products',
             endpoint: 'admin:products:data',
             columns: [
                 new ListColumn('id', 'ID'),

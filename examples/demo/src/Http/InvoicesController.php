@@ -69,7 +69,6 @@ final class InvoicesController extends AbstractController
             nav: 'admin:invoices',
             title: 'Invoices',
             description: 'Read-only external-style source. No edit or delete capability is exposed.',
-            route: 'admin:invoices',
             endpoint: 'admin:invoices:data',
             columns: [
                 new ListColumn('reference', 'Reference'),

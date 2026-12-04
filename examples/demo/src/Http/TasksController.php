@@ -93,7 +93,6 @@ final class TasksController extends AbstractController
             nav: 'admin:tasks',
             title: 'Failed tasks',
             description: 'Only failed tasks are listed. Retry queues one task; no generic task manager is exposed.',
-            route: 'admin:tasks',
             columns: [
                 new ListColumn('name', 'Task'),
                 new ListColumn('attempts', 'Attempts'),

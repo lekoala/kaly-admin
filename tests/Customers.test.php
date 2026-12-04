@@ -26,11 +26,11 @@ return [
 
         expect($html)->toContain('<title>Customers · Kaly Admin demo</title>');
         expect($html)->toContain('href="/admin/customers" aria-current="page"');
-        expect($html)->toContain('data-total="5"');
-        expect(htmlRowIds($html))->toBe(['c-1001', 'c-1003', 'c-1004', 'c-1002', 'c-1005']);
+        expect(htmlInitialTotal($html))->toBe(5);
+        expect(htmlInitialRowIds($html))->toBe(['c-1001', 'c-1003', 'c-1004', 'c-1002', 'c-1005']);
         expect($html)->notToContain('c-2001');
         expect($html)->notToContain('c-2004');
-        expect($html)->toContain('Eve &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
+        expect($html)->toContain('\u003Cscript\u003Ealert');
         expect($html)->notToContain('<script>alert');
         expect($html)->toContain('data-grid.min.js');
     }),
@@ -51,9 +51,10 @@ return [
         $json = jsonBody($demo->body(customerUrl('/admin/customers/data', $query)));
         $jsonIds = array_map(jsonRowId(...), jsonRows($json));
 
-        expect($html)->toContain('data-total="4"');
-        expect($html)->toContain('data-page-size="2"');
-        expect(htmlRowIds($html))->toBe(['c-1005', 'c-1004']);
+        expect(htmlInitialTotal($html))->toBe(4);
+        expect(htmlInitialRowIds($html))->toBe(['c-1005', 'c-1004']);
+        expect(htmlInitialResult($html))->toBe($json);
+        expect(htmlRowIds($html))->toBe([]);
         expect($jsonIds)->toBe(['c-1005', 'c-1004']);
         expect(jsonInt($json, 'total'))->toBe(4);
         expect(jsonInt(jsonMeta($json), 'unfilteredTotal'))->toBe(5);
@@ -64,11 +65,13 @@ return [
         $demo->signInAs('alice');
         $alice = jsonBody($demo->body('/admin/customers/data'));
         expect(jsonInt($alice, 'total'))->toBe(5);
-        expect($demo->body('/admin/customers?search=Ada'))->toContain('data-total="1"');
-        expect($demo->body('/admin/customers?search=Ada'))->notToContain('c-2004');
+
+        $search = $demo->body('/admin/customers?search=Ada');
+        expect(htmlInitialTotal($search))->toBe(1);
+        expect(htmlInitialRowIds($search))->toBe(['c-1001']);
+        expect($search)->notToContain('c-2004');
 
         $json = jsonBody($demo->body('/admin/customers/data?search=Ada'));
-        expect(htmlRowIds($demo->body('/admin/customers?search=Ada')))->toBe(['c-1001']);
         expect(jsonInt($json, 'total'))->toBe(1);
 
         $demo->signInAs('bob');
@@ -107,24 +110,24 @@ return [
 
         $capped = $demo->client->get('/admin/customers?pageSize=9999')->response();
         expectResponse($capped, 'capped page size')->toHaveStatus(200);
-        expect((string) $capped->getBody())->toContain('data-page-size="100"');
+        expect(htmlInitialQuery((string) $capped->getBody())['pageSize'])->toBe(100);
     }),
 
     test('Q03', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
-        $html = $demo->body('/admin/customers?search=' . rawurlencode("' OR 1=1 --"));
-        expect($html)->toContain('data-total="0"');
-        expect($html)->toContain('No customers match this query.');
+        $injection = $demo->body('/admin/customers?search=' . rawurlencode("' OR 1=1 --"));
+        expect(htmlInitialTotal($injection))->toBe(0);
+        expect($injection)->toContain('No customers match this query.');
 
-        expect($demo->body('/admin/customers?search=' . rawurlencode('%')))->toContain('data-total="0"');
-        expect($demo->body(
+        expect(htmlInitialTotal($demo->body('/admin/customers?search=' . rawurlencode('%'))))->toBe(0);
+        expect(htmlInitialTotal($demo->body(
             '/admin/customers?filters[name][operator]=contains&filters[name][value]=' . rawurlencode('%'),
-        ))
-            ->toContain('data-total="0"');
+        )))
+            ->toBe(0);
 
         // The table is still intact after the hostile value.
-        expect($demo->body('/admin/customers'))->toContain('data-total="5"');
+        expect(htmlInitialTotal($demo->body('/admin/customers')))->toBe(5);
     }),
 
     test('Q05', static function (DemoApp $demo): void {
@@ -132,14 +135,15 @@ return [
 
         $empty = $demo->client->get('/admin/customers?search=nobody-by-that-name')->response();
         expectResponse($empty, 'empty search')->toHaveStatus(200);
-        expect((string) $empty->getBody())->toContain('data-total="0"')->toContain('No customers match this query.');
+        $emptyBody = (string) $empty->getBody();
+        expect(htmlInitialTotal($emptyBody))->toBe(0);
+        expect($emptyBody)->toContain('No customers match this query.');
 
         $beyond = $demo->client->get('/admin/customers?page=999')->response();
         expectResponse($beyond, 'out-of-range page')->toHaveStatus(200);
-        $html = (string) $beyond->getBody();
-        expect($html)->toContain('data-total="5"');
-        expect(htmlRowIds($html))->toBe([]);
-        expect($html)->toContain('Page 999');
+        $beyondBody = (string) $beyond->getBody();
+        expect(htmlInitialTotal($beyondBody))->toBe(5);
+        expect(htmlInitialRows($beyondBody))->toBe([]);
 
         $json = jsonBody($demo->body('/admin/customers/data?page=999'));
         expect(jsonRows($json))->toBe([]);
@@ -159,7 +163,7 @@ return [
         expectResponse($demo->client->get('/admin/customers/data')->response(), 'reader json')->toHaveStatus(200);
     }),
 
-    test('U01.plain', static function (DemoApp $demo): void {
+    test('U01.script', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
         $html = $demo->body('/admin/customers');
@@ -169,8 +173,10 @@ return [
         expect($html)->toContain('/admin/vendor/data-grid/3.12.0/data-grid.min.js');
         expect($html)->toContain('/admin/vendor/data-grid/3.12.0/theme-actual.css');
         expect($html)->toContain('<noscript>');
-        expect($html)->toContain('Eve &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
-        expect(htmlRowIds($html))->notToBe([]);
+        expect($html)->toContain('This administration interface requires JavaScript.');
+        expect($html)->notToContain('name="sort[0][field]"');
+        expect($html)->toContain('\u003Cscript\u003Ealert');
+        expect(htmlRowIds($html))->toBe([]);
         expectResponse($demo->client->get('/admin/customers/grid')->response(), 'removed grid route')->toHaveStatus(
             404,
         );
@@ -195,7 +201,7 @@ return [
 
         $data = jsonBody($demo->body('/admin/customers/data?' . $query));
         expect($initialResult)->toBe($data);
-        $ids = array_map(static fn(array $row): string => (string) $row['id'], jsonRows($initialResult));
-        expect(htmlRowIds($html))->toBe($ids);
+        expect(htmlInitialRowIds($html))->toBe(['c-1003', 'c-1001']);
+        expect(htmlRowIds($html))->toBe([]);
     }),
 ];

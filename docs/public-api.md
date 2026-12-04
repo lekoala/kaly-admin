@@ -2,6 +2,7 @@
 
 **Status:** candidate 0.1, unreleased. Names may still change before the
 maintainer freezes the release; internal classes are not covered by this list.
+The supported runtime is a modern browser with JavaScript enabled.
 
 ## Package surface
 
@@ -17,16 +18,15 @@ maintainer freezes the release; internal classes are not covered by this list.
 | `Kaly\Admin\List\ListSort`, `ListFilter` | One requested sort/filter value. |
 | `Kaly\Admin\List\ListColumn` | One presentation column: field, label, filter mode, optional cell template. |
 | `Kaly\Admin\List\ListAction` | One row action: name, label, application-resolved URL, intent, confirm, visibility predicate. |
-| `Kaly\Admin\List\ListDefinition` | One list page's route/endpoint, columns, filter options, actions and local/remote mode. |
+| `Kaly\Admin\List\ListDefinition` | One list page's endpoint, columns, filter options, actions and local/remote mode. |
 | `Kaly\Admin\List\ListResponder` | HTML/JSON/data-grid boundary and row-action decoration. |
 
 Templates exposed as `@admin`:
 
-- `@admin/layout` — shell, navigation, messages, asset stacks.
-- `@admin/list` — standard list, server fallback, optional state and data-grid.
+- `@admin/layout` — shell, navigation, messages, `noscript` notice and asset stacks.
+- `@admin/list` — standard list: data-grid columns, optional declarative state
+  and local rows.
 - `@admin/_list-status`, `@admin/_list-time` — default cell presentations.
-- `@admin/_list-fallback` — no-JS search/sort/pagination controls. This is
-  template-only; `ListDefinition` has no fallback-specific options.
 - `@admin/_nav` — navigation partial.
 
 Assets are served under the `admin` namespace; the package contributes Actual

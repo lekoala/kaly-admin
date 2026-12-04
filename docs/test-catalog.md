@@ -10,7 +10,7 @@ Scenario identifiers are stable references with the following structure:
 
 `<PREFIX><NUMBER>[.<scenario>]`
 
-Examples: `Q04`, `R06.tenant`, `U01.plain`.
+Examples: `Q04`, `R06.tenant`, `U01.script`.
 
 ### Prefixes
 
@@ -118,10 +118,10 @@ A valid or absent page, page size, search and sort produce deterministic scoped
 results. The parsed query round-trips to data-grid's canonical query shape, and
 page size is capped by the resource specification.
 
-### Q01.filters — Sort toggles and multi-value filters
+### Q01.filters — Multi-column sort and filters
 
-Sort toggling, multi-column sort and supported filters (`in`, `between`, empty
-and non-empty) are parsed into the same allow-listed query model.
+Multi-column sort and supported filters (`in`, `between`, empty and non-empty)
+are parsed into the same allow-listed query model.
 
 ### Q02.http — Invalid HTTP list queries are rejected or bounded
 
@@ -139,10 +139,10 @@ parser. The parser never repairs an invalid shape into a broader query.
 Search terms, sort names and filter values containing SQL-like syntax never
 become SQL identifiers or unparameterized fragments.
 
-### Q04 — HTML and JSON return equivalent results
+### Q04 — HTML state and JSON return equivalent results
 
-For an identical query, both transports return the same row identities, ordering
-and total. This keeps the enhanced grid and the server-rendered list aligned.
+For an identical query, the declarative HTML state block and the JSON endpoint
+return the same row identities, ordering and total.
 
 ### Q05 — Empty, final and out-of-range pages
 
@@ -306,11 +306,12 @@ status, and a second POST that returns 409 without a second transition.
 
 ## U — User interface and delivery
 
-### U01.plain — Standard list works without JavaScript
+### U01.script — JavaScript is the supported runtime
 
-The standard list page server-renders the table, rows and record links; they
-remain readable and navigable when scripts do not run. Search, filter, sort and
-pagination fallbacks are declared in a `noscript` form.
+The standard list declares its data-grid columns and script (and endpoint for
+remote lists) without duplicating search, sort or pagination controls in PHP.
+The shell shows one global `noscript` notice instead of a degraded list
+implementation.
 
 ### U01.grid — Initial list state is preserved
 

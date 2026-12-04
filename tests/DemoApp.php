@@ -15,7 +15,7 @@ use RuntimeException;
  * One booted demo application per test, driven through Kaly's real kernel.
  *
  * Sessions live in memory and follow the client's cookies, so multi-request
- * flows (login, CSRF, redirects) behave as in a browser without JS.
+ * flows (login, CSRF, redirects) behave as in a browser.
  */
 final readonly class DemoApp
 {

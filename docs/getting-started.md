@@ -18,7 +18,9 @@ Until 0.1 is published, use a Composer path repository or a VCS repository:
 ```
 
 `composer install --no-dev` must be enough to run the application; the browser
-harness and Mago/kaly-tests stay development-only.
+harness and Mago/kaly-tests stay development-only. Users need a modern browser
+with JavaScript enabled; the admin shell shows a notice instead of degraded
+lists when scripts are off.
 
 ## 2. Register the package
 
@@ -74,7 +76,6 @@ $definition = new ListDefinition(
     nav: 'admin:items',
     title: 'Items',
     description: 'Searchable items.',
-    route: 'admin:items',
     endpoint: 'admin:items:data',
     columns: [
         new ListColumn('id', 'ID'),
@@ -89,7 +90,8 @@ return $this->lists->view($definition, $query, $page, $meta);
 
 The HTML action can pass `page: null` for an AJAX-only list; the `/data` action
 uses `ListResponder::data()`. Use `ListResponder::local()` for a small local
-list with no JSON endpoint.
+list with no JSON endpoint. Enhanced lists require JavaScript; do not add a
+parallel PHP search/sort/pagination path.
 
 ## 5. Verify
 
@@ -98,10 +100,10 @@ composer test           # package development checkout only
 composer catalog        # in this repo; not needed by consumers
 ```
 
-For a consumer, check the admin page, the data endpoint, a no-JS request and the
-published asset URL. The `examples/external-consumer` directory is a working
-minimal consumer with no demo classes; `tools/cold-install.sh` installs it with
-`--no-dev`.
+For a consumer, check the admin page in a browser, the data endpoint, direct
+forbidden requests and the published asset URL. The
+`examples/external-consumer` directory is a working minimal consumer with no
+demo classes; `tools/cold-install.sh` installs it with `--no-dev`.
 
 ## Where to go next
 

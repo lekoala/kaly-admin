@@ -9,8 +9,8 @@ use Kaly\Http\Exception\BadRequestException;
 /**
  * A validated list request shared by the HTML page and the JSON endpoint.
  *
- * It is parsed from data-grid's own query-string shape, so the enhanced view
- * and the plain page ask the same questions:
+ * It is parsed from data-grid's own query-string shape, so the HTML page and
+ * the JSON endpoint ask the same questions:
  *
  *     page=1&pageSize=25&search=ada
  *     &sort[0][field]=name&sort[0][direction]=asc
@@ -70,32 +70,9 @@ final readonly class ListQuery
         return ($this->page - 1) * $this->pageSize;
     }
 
-    public function withPage(int $page): self
-    {
-        return new self($page, $this->pageSize, $this->search, $this->sort, $this->filters);
-    }
-
     /**
-     * Toggle one sort column: first click ascending, second descending. Any
-     * previous multi-sort is replaced, which keeps header links predictable.
-     */
-    public function withSort(string $field): self
-    {
-        $current = $this->sort[0] ?? null;
-        $direction = $current !== null && $current->field === $field && $current->direction === 'asc' ? 'desc' : 'asc';
-
-        return new self(
-            $this->page,
-            $this->pageSize,
-            $this->search,
-            [new ListSort($field, $direction)],
-            $this->filters,
-        );
-    }
-
-    /**
-     * The canonical data-grid query shape, used for HTML links and form
-     * round-trips.
+     * The canonical data-grid query shape, used for the declarative initial
+     * state block.
      *
      * @return array<string,mixed>
      */

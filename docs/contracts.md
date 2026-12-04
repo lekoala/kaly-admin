@@ -1,8 +1,8 @@
 # Contracts — implemented in the spike
 
-**Status after P8:** the contracts below are the ones exercised by the demo and
-the tests. The package still has no released public API; everything may change
-before 0.1. The original "Resource/DataSource/Action class" sketches were not
+**Status after P8 and the JavaScript-enabled simplification:** the contracts
+below are the ones exercised by the demo and the tests. The package still has no
+released public API; everything may change before 0.1. The original "Resource/DataSource/Action class" sketches were not
 implemented and are kept here only as rejected design directions.
 
 ## What the package owns
@@ -18,7 +18,7 @@ implemented and are kept here only as rejected design directions.
 | `ListSort`, `ListFilter` | One requested sort/filter value. | Q01 |
 | `ListColumn(field, label, ?filter, ?cellTemplate)` | One explicit list column and optional cell presentation. | P02, P05.list |
 | `ListAction(name, label, href, intent, confirm, visible)` | One row action with an application-resolved URL and visibility predicate. | P02, P05.list, A02.retry |
-| `ListDefinition(nav, title, description, route, columns, endpoint, filters, actions, template, ...)` | Application-owned description of one standard list; `template` can point at an app override. | P02, P05.list, Q06 |
+| `ListDefinition(nav, title, description, columns, endpoint, filters, actions, template, ...)` | Application-owned description of one standard list; `template` can point at an app override. | P02, P05.list, Q06 |
 | `ListResponder::view/data/local/meta` | Shared HTML/JSON/data-grid boundary, optional state, action decoration and filter metadata. | P02, P05.list, Q06, U01.* |
 | `Flash::add()` / `Flash::take()` | One-shot messages on Kaly's `SessionInterface`. | F01, P03.settings |
 
@@ -50,17 +50,18 @@ HTML GET params OR data-grid request
 - The same `ListPage` feeds both transports; Q04 asserts equal IDs, order and
   total. `meta.unfilteredTotal` and filter options are added by the application
   for data-grid.
-- The standard list loads data-grid and embeds the same query and page as an
+- Remote lists render the data-grid column declarations and script; data-grid
+  loads rows from the endpoint. The page may embed the same query and page as an
   optional `data-state` block (`initialQuery`/`initialResult`), so the first
-  load can use the server rows instead of refetching. The server-rendered table
-  is the no-JS fallback; search/filter/sort/pagination live in a `noscript`
-  form, so visible controls are not duplicated.
+  load uses the server result instead of refetching. There is no PHP search,
+  sort or pagination control path.
 - Row actions are links with real URLs. The same `ListAction` declarations feed
-  the fallback markup, `row.$actions` in the JSON response and data-grid's
-  actions column. The application still authorizes the target handler; the
-  responder never executes a domain operation.
+  local row markup, `row.$actions` in the JSON response and data-grid's actions
+  column. The application still authorizes the target handler; the responder
+  never executes a domain operation.
 - A list with no server pagination (for example failed tasks) uses
-  `ListResponder::local()`: one local data-grid table, no fake JSON endpoint.
+  `ListResponder::local()`: data-grid reads the server-rendered rows as its local
+  dataset, with no fake JSON endpoint.
 
 ## Form and record contract
 

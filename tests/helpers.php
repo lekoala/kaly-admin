@@ -7,6 +7,8 @@ declare(strict_types=1);
  */
 
 /**
+ * IDs from locally rendered data-grid rows (remote rows are not in the HTML).
+ *
  * @return list<string>
  */
 function htmlRowIds(string $html): array
@@ -47,6 +49,57 @@ function htmlStateBlock(string $html): array
     }
     /** @var array<string,mixed> $decoded */
     return $decoded;
+}
+
+/**
+ * Decode the initial result embedded by a standard remote list.
+ *
+ * @return array<string,mixed>
+ */
+function htmlInitialResult(string $html): array
+{
+    $state = htmlStateBlock($html);
+    $result = $state['initialResult'] ?? null;
+    if (!is_array($result)) {
+        throw new RuntimeException('Expected an initialResult in the data-grid state block');
+    }
+    /** @var array<string,mixed> $result */
+    return $result;
+}
+
+/**
+ * @return array<string,mixed>
+ */
+function htmlInitialQuery(string $html): array
+{
+    $state = htmlStateBlock($html);
+    $query = $state['initialQuery'] ?? null;
+    if (!is_array($query)) {
+        throw new RuntimeException('Expected an initialQuery in the data-grid state block');
+    }
+    /** @var array<string,mixed> $query */
+    return $query;
+}
+
+/**
+ * @return list<array<string,mixed>>
+ */
+function htmlInitialRows(string $html): array
+{
+    return jsonRows(htmlInitialResult($html));
+}
+
+/**
+ * @return list<string>
+ */
+function htmlInitialRowIds(string $html): array
+{
+    return array_map(static fn(array $row): string => jsonRowId($row), htmlInitialRows($html));
+}
+
+function htmlInitialTotal(string $html): int
+{
+    return jsonInt(htmlInitialResult($html), 'total');
 }
 
 /**

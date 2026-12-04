@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Admin shell: Actual CSS sidebar-shell, server-rendered, usable without JS.
+ * Admin shell: Actual CSS sidebar-shell with server-rendered pages. Enhanced
+ * lists need JavaScript; the noscript notice is the only no-JS affordance.
  *
  * Page templates opt in with:
  *   $v->layout('@admin/layout', ['shell' => $shell, 'current' => 'admin:dashboard']);
@@ -59,6 +60,9 @@ $nav = $v->inc('@admin/_nav', ['shell' => $shell, 'current' => $current]);
 <?php endif ?>
         </header>
         <main class="stack admin-main" id="main">
+            <noscript>
+                <div class="alert warning" role="alert">This administration interface requires JavaScript.</div>
+            </noscript>
 <?php foreach ($messages ?? [] as $message): ?>
             <div class="alert <?= $v->attr($message['type']) ?>" role="status"><?= $v->e($message['message']) ?></div>
 <?php endforeach ?>

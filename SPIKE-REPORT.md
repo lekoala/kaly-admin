@@ -1,7 +1,7 @@
 # Spike report
 
-Status: **P0–P7 complete; P8 release evidence complete; candidate 0.1, not
-tagged or published.** Last update: 2026-12-04.
+Status: **P0–P8 complete, including the pre-0.1 no-JavaScript simplification;
+candidate 0.1, not tagged or published.** Last update: 2026-12-04.
 
 ## Summary
 
@@ -24,7 +24,8 @@ permissions and business operations.
 | Concern | Decision |
 | --- | --- |
 | Package shape | `Admin::mount()`, `AdminGuard`, `Shell`/`NavItem`, `Flash`, list query + standard list. No Resource/ORM/reflection/action executor. |
-| Lists | One `ListDefinition`/`ListResponder`/`@admin/list`; remote and local lists; optional `data-state`; no-JS fallback. |
+| Runtime | Server-first; modern browsers with JavaScript enabled. No-JavaScript operation is a non-goal. |
+| Lists | One `ListDefinition`/`ListResponder`/`@admin/list`; remote and local lists; optional `data-state`; data-grid is the only list interaction engine. |
 | Forms | kaly-forms presentation with a `RequestInput` DTO allow-list; 422 on invalid input; never persist raw values. |
 | Authorization | Guard is structural; every record/action handler re-checks permission and tenant scope. |
 | Assets | No Node at runtime; prebuilt Actual CSS/data-grid/admin.css; dev server or `AssetPublisher`. |
@@ -57,6 +58,14 @@ Customers/Products/Invoices/Tasks. The total grows 6 %; the gain is
 one HTML/JSON/data-grid boundary and no per-resource list templates. Full
 method: [p7-productivity.md](docs/p7-productivity.md).
 
+After the pre-0.1 decision to require JavaScript, the fallback template and
+redundant remote rows were removed. The same measurement is now 508 app lines,
+240 package class lines and 162 package template lines: **910 total, down 114
+(-11.1 %)** from P7. `ListQuery`/`ListPage` also lost 29 lines of link/toggle
+helpers. Remote lists render columns, endpoint and optional `data-state`; local
+lists keep their rows as data-grid's dataset; the shell has one `noscript`
+notice.
+
 ## P8 — release evidence
 
 - **Cold install:** `composer verify:cold` installs the workspace, publishes
@@ -66,14 +75,18 @@ method: [p7-productivity.md](docs/p7-productivity.md).
   installs with `--no-dev`, mounts a stub identity and one AJAX-only remote
   list. Its HTML action does not load the source; `/admin/data` does.
 - **Browser harness:** `tools/browser` is dev-only (Playwright, not installed by
-  Composer). It covers initial state, sort, filter, row actions, local tasks,
-  narrow viewport, keyboard focus and console errors. Run
+  Composer). It covers initial state without a refetch, sort, filter, row
+  actions, local tasks, narrow viewport, keyboard focus and console errors. Run
   `tools/browser/run.sh`; set `CONSUMER_URL` to include the external consumer.
 - **Template override:** U05 proves `prependPath('admin', $dir)` overrides
   `@admin/list` after boot without copying other templates.
 - **Lowest dependencies:** `composer update --prefer-lowest --prefer-stable`
   then `composer test` is green on PHP 8.5.13. This required `nyholm/psr7`
   `^1.8.3` to avoid a PHP 8.5 implicit-nullable deprecation in 1.8.0.
+- **Runtime simplification:** removed `_list-fallback`, the fallback-only
+  `ListQuery`/`ListPage` helpers, remote `<tbody>` rows and the unused
+  `data-total`/`data-page-size` hooks. Added one global `noscript` notice and
+  replaced U01.plain with U01.script. No new feature.
 - **Catalog evidence:** U05 added; 50/47/3. U02/U03 remain manual/browser-harness
   evidence rather than PHP definitions; U04 is the cold-install script. The
   catalog distinguishes implementation presence, not execution quality.

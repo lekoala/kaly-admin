@@ -11,6 +11,8 @@ shell, a validated list query shared by HTML and JSON, and a one-shot flash.
 ## 1. Requirements and assets
 
 - PHP ≥ 8.3, `pdo_sqlite` for the demo fixtures, Composer. No Node.
+- A modern browser with JavaScript enabled. Full no-JavaScript operation is a
+  non-goal; the shell only shows a `noscript` notice.
 - Kaly 0.18.x, kaly-di 0.6.x, kaly-tpl 0.7.x, kaly-forms 0.4.x.
 
 The package contributes its asset namespace additively; the application keeps
@@ -151,7 +153,6 @@ $definition = new ListDefinition(
     nav: 'admin:customers',
     title: 'Customers',
     description: 'Tenant-scoped customer list.',
-    route: 'admin:customers',
     endpoint: 'admin:customers:data',
     columns: [
         new ListColumn('id', 'ID'),
@@ -169,15 +170,15 @@ return $this->lists->view($definition, $query, $page, $this->lists->meta($total,
 
 The JSON action returns `$this->lists->data($definition, $page, $meta)`, which
 answers `{rows, total, hasMore, meta}` for data-grid. The standard list template
-renders the same rows and row actions, embeds an optional `data-state` block
-built from the same `ListQuery`/`ListPage`, and provides a `noscript` form for
-search, sort and pagination. With JavaScript enabled data-grid owns those
-controls; without it the server-rendered table and record links still work.
+declares the columns and endpoint, and may embed a `data-state` block built from
+the same `ListQuery`/`ListPage` so the first load does not refetch. data-grid
+owns search, sort, filters and pagination; there is no parallel PHP control path.
 
 The application still owns columns, filters, tenant scope, permissions, row
 loading and every row-action URL. No resource-specific page/table/grid template
 is needed for an ordinary list. A local list (for example failed tasks) uses
-`ListResponder::local()` with no JSON endpoint.
+`ListResponder::local()`: its rows are rendered once and data-grid consumes them
+as the local dataset, with no JSON endpoint.
 
 ## 5. Forms and explicit actions
 
@@ -267,7 +268,8 @@ counts and record lookups cannot cross tenants.
 Tests are kaly-tests files returning `[test(...)]`, booting the demo through
 `DemoApp` and driving real HTTP through `$demo->client`. Use
 `$demo->signInAs('alice')` and `$demo->csrfToken($path)`; `tests/helpers.php` has
-JSON/row helpers. Cover both JS-off HTML and direct forbidden requests.
+JSON/state helpers. Cover HTML, the JSON endpoint, direct forbidden requests and
+the browser harness.
 
 ```sh
 composer test          # format, lint, analyze, guard, suite
@@ -282,11 +284,13 @@ composer test:suite    # 47 tests
 - No resource/ORM/query-builder abstraction: routes, SQL, tenant scope and
   business operations stay in the app. The package owns the list query, the
   standard `ListDefinition`/`ListResponder` boundary and the templates. P7
-  measured the tradeoff honestly: app list code drops from 966 to 512 lines,
-  shared package code adds 512, total +58; see `docs/p7-productivity.md`.
-- data-grid is the standard list enhancement and browser JS is not automated
-  yet (P8). The grid starts from an optional server-rendered `data-state` block;
-  the HTML fallback and noscript controls remain usable without JavaScript.
+  measured the tradeoff honestly: P7 was 1024 total list lines; the
+  JavaScript-enabled simplification brought it to 910 (-11.1 %); see
+  `docs/p7-productivity.md`.
+- data-grid is the only list presentation engine; JavaScript is a supported
+  runtime requirement, not a progressive enhancement target. The grid starts
+  from an optional declarative `data-state` block; the shell shows one
+  `noscript` notice instead of degraded list controls.
 - kaly-forms ships the `ActualProfile`; the demo binds it. `FormErrors` stays
   app code. No second form renderer.
 - Flash is a tiny package class on `SessionInterface`; there is no toast/JS

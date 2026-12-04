@@ -26,11 +26,6 @@ final readonly class ListPage
         return ($this->query->page * $this->query->pageSize) < $this->total;
     }
 
-    public function pageCount(): int
-    {
-        return max(1, (int) ceil($this->total / $this->query->pageSize));
-    }
-
     /**
      * The data-grid response contract (`{rows, total}`), with a little metadata
      * for the enhanced controls.
@@ -54,8 +49,7 @@ final readonly class ListPage
 
     /**
      * The declarative data-grid state block: the query that produced this page
-     * and the page itself. Rendering it avoids the enhanced grid's duplicate
-     * first request and keeps the server-rendered fallback in sync.
+     * and the page itself. Rendering it avoids a duplicate first request.
      *
      * @param array<string,mixed> $meta Same metadata as the JSON endpoint
      * @return array{initialQuery:array<string,mixed>,initialResult:array<string,mixed>}

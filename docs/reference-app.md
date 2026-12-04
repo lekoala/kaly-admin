@@ -13,7 +13,7 @@ Use synthetic data only. Keep the demo runnable locally without external credent
 
 | Case | Demo route | Status / evidence |
 | --- | --- | --- |
-| Customers | `/admin/customers`, `/admin/customers/{id}`, `/edit`, `/archive`, `/data` | List/detail/edit/archive implemented; P02.customers, Q04, R06, F01–F05, A01–A03, R05, U01.plain, U01.grid |
+| Customers | `/admin/customers`, `/admin/customers/{id}`, `/edit`, `/archive`, `/data` | List/detail/edit/archive implemented; P02.customers, Q04, R06, F01–F05, A01–A03, R05, U01.script, U01.grid |
 | Products | `/admin/products`, `/new`, `/{id}`, `/edit`, `/{id}/deactivate`, `/data` | Second ordinary resource, shared create/edit, deactivate; P05.list, P05.escape, F06.shared, A05.create, A06.edit, A07.deactivate, R08.permissions, R09.security; duplicate analysis in docs/p5-productivity.md |
 | Invoices | `/admin/invoices`, `/admin/invoices/data` | Read-only fake, tenant-scoped, safe 502 on upstream failure; P02.invoices, Q07.source, Q06 |
 | Failed tasks | `/admin/tasks`, `/admin/tasks/{id}/retry` | One explicit retry action, confirmation + POST, tenant-scoped; A02.retry, A03 |
@@ -36,7 +36,7 @@ Use two tenants with overlapping-looking record IDs/labels and at least three pr
 5. Retry a failed task with a confirmation and observe status change.
 6. Save a setting using the same form tooling as a normal application page.
 7. Repeat relevant paths as a reader, then try direct POSTs, another tenant's ID and malformed grid queries. Demonstrate denial with no mutation or leakage.
-8. Disable JS and repeat the basic customer workflow. Enable JS and verify enhancement; document any intentionally unavailable enhanced convenience.
+8. With JavaScript enabled, verify grid loading, sorting, filtering, pagination, row actions, the narrow viewport and keyboard focus. JavaScript-disabled operation is a non-goal; the shell only shows its notice.
 
 ## UI constraints
 

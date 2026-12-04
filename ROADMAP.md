@@ -1,8 +1,7 @@
 # Roadmap
 
-The spike is complete through P7; P8 is the release-validation phase. Candidate
-0.1 is not tagged or published. Do not push, tag or publish without maintainer
-approval.
+The spike is complete through P8. Candidate 0.1 is not tagged or published. Do
+not push, tag or publish without maintainer approval.
 
 ## Delivered
 
@@ -16,6 +15,9 @@ approval.
 - **P7:** one standard list responder/template for Customers, Products, Invoices
   and failed Tasks; grid routes and eight templates removed. See
   [p7-productivity.md](docs/p7-productivity.md).
+- **Pre-0.1:** server-first, JavaScript-enabled runtime decision. Removed the
+  no-JS fallback template, fallback-only query helpers and remote server rows;
+  added one global `noscript` notice. List code 1024 → 910 lines (-11.1 %).
 
 ## P8 — Release validation
 
@@ -29,6 +31,7 @@ approval.
   PDO/JSON/test boundaries and are documented, not suppressed.
 - [x] Public API inventory ([public-api.md](docs/public-api.md)) and minimal
   getting-started recipe ([getting-started.md](docs/getting-started.md)).
+- [x] JavaScript-enabled runtime simplification and LOC re-measurement.
 - [ ] Maintainer review and explicit approval for the 0.1 tag/publication.
 
 ## Later, only when justified

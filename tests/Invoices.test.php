@@ -18,8 +18,8 @@ return [
 
         expect($html)->toContain('<title>Invoices · Kaly Admin demo</title>');
         expect($html)->toContain('href="/admin/invoices" aria-current="page"');
-        expect($html)->toContain('data-total="3"');
-        expect(htmlRowIds($html))->toBe(['inv-1002', 'inv-1001', 'inv-1003']);
+        expect(htmlInitialTotal($html))->toBe(3);
+        expect(htmlInitialRowIds($html))->toBe(['inv-1002', 'inv-1001', 'inv-1003']);
         expect($html)->notToContain('inv-2001');
         expect($html)->toContain('450.00 EUR');
         expect($html)->notToContain('data-action');
@@ -39,16 +39,21 @@ return [
         ]);
 
         $demo->signInAs('bob');
-        expect($demo->body('/admin/invoices'))->toContain('data-total="2"')->notToContain('inv-1001');
+        $bob = $demo->body('/admin/invoices');
+        expect(htmlInitialTotal($bob))->toBe(2);
+        expect($bob)->notToContain('inv-1001');
     }),
 
     test('Q07.source', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
-        expect($demo->body('/admin/invoices?search=Ada'))->toContain('data-total="1"');
-        expect(htmlRowIds($demo->body('/admin/invoices?search=Ada')))->toBe(['inv-1001']);
-        expect($demo->body('/admin/invoices?filters[status][operator]=eq&filters[status][value]=overdue'))
-            ->toContain('data-total="1"');
+        $search = $demo->body('/admin/invoices?search=Ada');
+        expect(htmlInitialTotal($search))->toBe(1);
+        expect(htmlInitialRowIds($search))->toBe(['inv-1001']);
+        expect(htmlInitialTotal($demo->body(
+            '/admin/invoices?filters[status][operator]=eq&filters[status][value]=overdue',
+        )))
+            ->toBe(1);
         expectResponse($demo->client->get('/admin/invoices?unknown=1')->response(), 'unknown key')->toHaveStatus(400);
         expectResponse(
             $demo->client->get('/admin/invoices?sort[0][field]=reference;DROP')->response(),
