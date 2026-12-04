@@ -8,7 +8,7 @@ a version.
 
 | Component | Version | Kind | Notes |
 | --- | --- | --- | --- |
-| lekoala/kaly | ^0.18.0 + `UrlView::for()` | runtime | The `UrlView::for()` addition is committed upstream but not released yet (see [release checklist](../CONTRIBUTING.md#releasing-010)) |
+| lekoala/kaly | ^0.19.0 | runtime | First release with `UrlView::for()` |
 | lekoala/kaly-di | ^0.6.1 | runtime | |
 | lekoala/kaly-contracts | ^1.2 | runtime | |
 | lekoala/kaly-tpl | ^0.7.0 | runtime | |

@@ -47,8 +47,6 @@ cd "$TMP"
 
 echo "Installing the demo workspace (the demo is an example and uses its autoload-dev)"
 composer update --no-interaction --no-progress --prefer-dist >/dev/null
-grep -q 'public function for' vendor/lekoala/kaly/src/Router/UrlView.php \
-    || fail 'Kaly with UrlView::for() is required for convention-routed admin URLs'
 
 echo "Publishing production assets"
 APP_DEBUG=false APP_ASSETS_VERSION=cold-verify composer demo:publish >/dev/null
@@ -68,8 +66,6 @@ echo "Installing the external consumer without development dependencies"
 cd examples/external-consumer
 rm -rf vendor composer.lock
 composer install --no-dev --no-interaction --no-progress --prefer-dist >/dev/null
-grep -q 'public function for' vendor/lekoala/kaly/src/Router/UrlView.php \
-    || fail 'external consumer installed a Kaly without UrlView::for()'
 [ -d vendor/lekoala/kaly-admin ] || fail 'external consumer did not install kaly-admin'
 [ ! -d vendor/lekoala/kaly-tests ] || fail 'kaly-tests leaked into the consumer install'
 [ ! -d vendor/carthage-software/mago ] || fail 'Mago leaked into the consumer install'

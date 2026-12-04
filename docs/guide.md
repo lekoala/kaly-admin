@@ -12,7 +12,7 @@ messages.
 
 ## 1. Install
 
-Requirements: PHP ≥ 8.3, Kaly 0.18 with `UrlView::for()`, kaly-tpl 0.7,
+Requirements: PHP ≥ 8.3, Kaly 0.19, kaly-tpl 0.7,
 kaly-forms 0.4. Users need a modern browser with JavaScript; the shell shows a
 notice when scripts are off. No Node step at any point.
 

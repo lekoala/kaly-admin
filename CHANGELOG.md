@@ -47,5 +47,4 @@ First release candidate. Not tagged or published; see the release checklist in
 
 ### Requires
 
-- PHP ^8.3, Kaly 0.18 plus `UrlView::for()` (staged upstream, release pending),
-  kaly-tpl 0.7, kaly-forms 0.4.
+- PHP ^8.3, Kaly 0.19, kaly-tpl 0.7, kaly-forms 0.4.

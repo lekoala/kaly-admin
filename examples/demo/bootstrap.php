@@ -30,7 +30,7 @@ use Kaly\View\RendererInterface;
 $app = App::default(__DIR__);
 
 // Contribute the package assets without replacing the app/module namespaces
-// (Kaly 0.18 additive asset sources).
+// (Kaly additive asset sources).
 $app->addAssetSource(Admin::NAMESPACE, Admin::assetsDir());
 
 $app->configure(static function (Definitions $di): void {

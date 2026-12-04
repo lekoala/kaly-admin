@@ -52,8 +52,8 @@ U04) are covered by the browser harness and the cold-install script.
 - `HttpContext` is `Kaly\Core\HttpContext`. `RedirectException` defaults to
   307: use `redirectToRoute()` (303) for a named route, or `$ctx->urlFor(...)`
   with `RedirectException::OTHER_REDIRECT` for a controller/action.
-- `UrlView::for()` is required in templates. It is the staged upstream Kaly
-  addition, not a package shim; do not add a `NavView`/`ShellView` workaround.
+- Templates generate controller/action URLs with Kaly's `UrlView::for()`; do
+  not add a `NavView`/`ShellView` workaround.
 - `Admin::mount()` leaves convention routing on. Do not reintroduce
   `withoutConventionRouting()`; an application can call it itself.
 - Public controller methods are reachable actions. Audit inherited public
@@ -92,14 +92,10 @@ U04) are covered by the browser harness and the cold-install script.
 
 Nothing is pushed, tagged or published without the maintainer's approval.
 
-1. Release Kaly with `UrlView::for()`, bump the constraint in `composer.json`
-   and the external consumer, then run `composer verify:cold`. Until then, a
-   cold install resolves Kaly 0.18.0 without it and the consumer fails. Locally
-   the demo and the consumer pass against the patched Kaly source.
-2. Run `composer test`, `composer catalog` and `tools/browser/run.sh` with
-   `CONSUMER_URL`.
-3. Have the maintainer review [docs/public-api.md](docs/public-api.md).
-4. Date the [CHANGELOG](CHANGELOG.md) entry, then tag it.
+1. Run `composer test`, `composer catalog`, `composer verify:cold` and
+   `tools/browser/run.sh` with `CONSUMER_URL`.
+2. Have the maintainer review [docs/public-api.md](docs/public-api.md).
+3. Date the [CHANGELOG](CHANGELOG.md) entry, then tag it.
 
 ## Later, only when justified
 
