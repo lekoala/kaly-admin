@@ -11,19 +11,21 @@ use function Kaly\Tests\expectResponse;
 use function Kaly\Tests\test;
 
 return [
-    test('R03: an anonymous visitor is redirected to the login page', function (DemoApp $demo): void {
+    test('R03: an anonymous visitor is redirected to the login page', static function (DemoApp $demo): void {
         $response = $demo->client->get('/admin')->response();
 
         expectResponse($response, 'anonymous admin')->toHaveStatus(303)->toHaveLocation('/login');
     }),
 
-    test('R03: an authenticated user without admin access is forbidden', function (DemoApp $demo): void {
+    test('R03: an authenticated user without admin access is forbidden', static function (DemoApp $demo): void {
         $demo->signInAs('victor');
 
         expectResponse($demo->client->get('/admin')->response(), 'no admin access')->toHaveStatus(403);
     }),
 
-    test('P1: an editor gets the shell with navigation and an escaped account label', function (DemoApp $demo): void {
+    test('P1: an editor gets the shell with navigation and an escaped account label', static function (
+        DemoApp $demo,
+    ): void {
         $demo->signInAs('alice');
         $response = $demo->client->get('/admin')->response();
 
@@ -39,7 +41,7 @@ return [
         expect($html)->notToContain('<script');
     }),
 
-    test('P1: a second page shares navigation and marks its own active entry', function (DemoApp $demo): void {
+    test('P1: a second page shares navigation and marks its own active entry', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $response = $demo->client->get('/admin/settings')->response();
 
@@ -52,7 +54,7 @@ return [
         expect($html)->toContain('href="/admin/settings" aria-current="page"');
     }),
 
-    test('R02: mounting at a non-default prefix follows in every generated URL', function (): void {
+    test('R02: mounting at a non-default prefix follows in every generated URL', static function (): void {
         $demo = DemoApp::bootWith(['DEMO_ADMIN_PREFIX' => 'staff']);
 
         try {
@@ -74,14 +76,14 @@ return [
         }
     }),
 
-    test('F04: signing in without a CSRF token is rejected and grants nothing', function (DemoApp $demo): void {
+    test('F04: signing in without a CSRF token is rejected and grants nothing', static function (DemoApp $demo): void {
         $response = $demo->client->post('/login', ['form' => ['user' => 'alice']])->response();
 
         expectResponse($response, 'login without CSRF')->toHaveStatus(403);
         expectResponse($demo->client->get('/admin')->response(), 'still anonymous')->toHaveStatus(303);
     }),
 
-    test('an unknown demo user is re-rendered with an error, not signed in', function (DemoApp $demo): void {
+    test('an unknown demo user is re-rendered with an error, not signed in', static function (DemoApp $demo): void {
         $response = $demo
             ->client
             ->post('/login', ['form' => ['_csrf' => $demo->csrfToken(), 'user' => 'mallory']])
@@ -91,7 +93,7 @@ return [
         expectResponse($demo->client->get('/admin')->response(), 'still anonymous')->toHaveStatus(303);
     }),
 
-    test('signing out is a CSRF-protected POST that closes admin access', function (DemoApp $demo): void {
+    test('signing out is a CSRF-protected POST that closes admin access', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
         expectResponse($demo->client->post('/login/logout')->response(), 'logout without CSRF')->toHaveStatus(403);
@@ -104,11 +106,11 @@ return [
         expectResponse($demo->client->get('/admin')->response(), 'signed out')->toHaveStatus(303);
     }),
 
-    test('R07: a GET on a mutation route is not allowed', function (DemoApp $demo): void {
+    test('R07: a GET on a mutation route is not allowed', static function (DemoApp $demo): void {
         expectResponse($demo->client->get('/login/logout')->response(), 'GET logout')->toHaveStatus(405);
     }),
 
-    test('R01: duplicate navigation entries fail at composition time', function (): void {
+    test('R01: duplicate navigation entries fail at composition time', static function (): void {
         expect(
             static fn() => new Shell('Admin', [
                 new NavItem('One', 'admin:dashboard'),

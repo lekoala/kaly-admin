@@ -43,9 +43,10 @@ HTML GET params OR data-grid request
 - The same `ListPage` feeds both transports; Q04 asserts equal IDs, order and
   total. `meta.unfilteredTotal` and filter options are added by the application
   for data-grid.
-- The enhanced data-grid page is opt-in. `src` discards the server `<tbody>` and
-  refetches; `initialResult`/`initialQuery` are JS-only properties. The plain HTML
-  page is the supported no-JS path.
+- The enhanced data-grid page is opt-in and embeds the same query and page as a
+  `data-state` block (`initialQuery`/`initialResult`), so the first load uses the
+  server rows instead of refetching. The plain HTML page is the supported no-JS
+  path.
 
 ## Form and record contract
 

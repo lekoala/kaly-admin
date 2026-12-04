@@ -171,9 +171,10 @@ fallback, so Q04 (same IDs/order/total) is structural.
 
 The data-grid enhancement is **opt-in**: `/customers/grid` loads the vendored
 files and declares a `<data-grid src="/admin/customers/data">` around the same
-table. Plain HTML requires no JavaScript. `src` discards the server `<tbody>` and
-refetches page 1; the enhanced page does not carry the plain page's query (a
-documented limitation).
+table. It also embeds the current query and page as a `data-state` block built
+from the same `ListQuery`/`ListPage` as the JSON endpoint, so the first load uses
+the server rows and keeps the page, sort and filters. Plain HTML requires no
+JavaScript.
 
 ## 5. Forms and explicit actions
 
@@ -280,7 +281,7 @@ composer test:suite    # 44 tests
   65 % controller / 75 % overall duplication between Customers and Products and
   deliberately added no primitive; see `docs/p5-productivity.md`.
 - data-grid is opt-in and browser JS is not automated; HTML is the supported
-  baseline. No initial-result bridge.
+  baseline. The grid starts from a server-rendered `data-state` block.
 - kaly-forms ships the `ActualProfile`; the demo binds it. `FormErrors` stays
   app code. No second form renderer.
 - Flash is a tiny package class on `SessionInterface`; there is no toast/JS

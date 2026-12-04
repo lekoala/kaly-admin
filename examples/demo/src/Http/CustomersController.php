@@ -39,28 +39,38 @@ final class CustomersController extends AbstractController
      */
     public function grid(): View
     {
-        return $this->render('admin/customers-grid');
+        return $this->render('admin/customers-grid', $this->listMeta());
     }
 
     public function data(): JsonResult
     {
         [$query, $page] = $this->page();
 
-        return JsonResult::of(
-            $page->toArray([
-                'unfilteredTotal' => $this->customers->countAll($this->tenant()),
-                'filters' => [
-                    'status' => [
-                        ['value' => 'active', 'text' => 'Active'],
-                        ['value' => 'archived', 'text' => 'Archived'],
-                    ],
-                ],
-            ]),
-            headers: ['Cache-Control' => 'no-store'],
-        );
+        return JsonResult::of($page->toArray($this->listMeta()), headers: ['Cache-Control' => 'no-store']);
     }
 
-    private function render(string $template): View
+    /**
+     * Metadata shared by the JSON endpoint and the grid's initial state.
+     *
+     * @return array<string,mixed>
+     */
+    private function listMeta(): array
+    {
+        return [
+            'unfilteredTotal' => $this->customers->countAll($this->tenant()),
+            'filters' => [
+                'status' => [
+                    ['value' => 'active', 'text' => 'Active'],
+                    ['value' => 'archived', 'text' => 'Archived'],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @param array<string,mixed> $meta
+     */
+    private function render(string $template, array $meta = []): View
     {
         [$query, $page] = $this->page();
 
@@ -68,6 +78,7 @@ final class CustomersController extends AbstractController
             'shell' => $this->shell,
             'query' => $query,
             'page' => $page,
+            'meta' => $meta,
         ]);
     }
 

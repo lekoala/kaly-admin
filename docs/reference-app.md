@@ -20,7 +20,7 @@ Use synthetic data only. Keep the demo runnable locally without external credent
 | Settings | `/admin/settings` | kaly-forms on the shared shell, validation + persistence; U05 |
 
 The four cases are covered by HTTP tests and a curl smoke run against
-`composer serve`. The data-grid JavaScript path is asserted at the markup and
+`composer serve`. The data-grid JavaScript path is asserted at the markup, state-block and
 wire-contract level; a real browser run is still open (U02/U03).
 
 ## Fixture permissions

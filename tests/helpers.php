@@ -31,6 +31,25 @@ function jsonBody(string $body): array
 }
 
 /**
+ * Decode the server-rendered data-grid state block.
+ *
+ * @return array<string,mixed>
+ */
+function htmlStateBlock(string $html): array
+{
+    $matches = [];
+    if (preg_match('/<script type="application\/json" data-state>(.*?)<\/script>/s', $html, $matches) !== 1) {
+        throw new RuntimeException('Expected a data-grid state block');
+    }
+    $decoded = json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR);
+    if (!is_array($decoded)) {
+        throw new RuntimeException('Expected the data-grid state block to be a JSON object');
+    }
+    /** @var array<string,mixed> $decoded */
+    return $decoded;
+}
+
+/**
  * @param array<array-key,mixed> $data
  * @return list<array<string,mixed>>
  */

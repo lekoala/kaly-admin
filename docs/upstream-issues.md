@@ -26,19 +26,12 @@ Drafts only. Nothing here was filed: opening issues is a maintainer decision. Ea
   directory with `setPath()`; an app can now override one template with
   `prependPath('admin', $dir)`.
 
-## data-grid — no declarative initial result/query
+## data-grid — no declarative initial result/query — **resolved in 3.12.0**
 
 - Version: data-grid-component 3.11.0 (`src/data-grid.js`, `setupInitialState`/`setupDataSource`).
-- Problem: `initialResult` and `initialQuery` are JS properties only. With `src`, the connected grid always refetches and discards the server-rendered `<tbody>`, so a server-first page cannot avoid a duplicate fetch or carry the current query without inline JS. There is no attribute form and no "adopt the existing rows" mode while a source is configured.
-- Reproducer: `<data-grid src="/data"><table><tbody><tr data-row-key="1">…</tr></tbody></table></data-grid>` — the authored row is discarded and a GET to `/data?page=1&pageSize=10` fires on connect.
-- Smallest fix idea: `initial-result` / `initial-query` JSON attributes (or a `<script type="application/json">` child) read before the first fetch; alternatively, keep the authored rows until the user changes a query.
-- Workaround here: enhancement is opt-in at `/customers/grid`; the plain HTML list is the supported path. The grid page starts at page 1 and does not preserve the plain page's query (documented in SPIKE-REPORT).
-
-## data-grid — stale PHP demo server
-
-- Version: data-grid-component 3.10.0 / 3.11.0 (`demo/demo-server.php`).
-- Problem: it answers `{"meta":{"total","filtered"},"data":[...]}`, while `parseResult` (`src/data-source.js:350-361`) expects `{"rows":[...],"total":n}`. It also reads only `sort[0]`.
-- Fix: align it with `docs/server-data.md` / `demo/server.js`.
+- Problem: `initialResult` and `initialQuery` were JS properties only. With `src`, the connected grid refetched and discarded the server-rendered `<tbody>`.
+- Resolution: 3.12.0 adds a child `<script type="application/json" data-state>` with `initialQuery` and `initialResult`; the first load adopts the server rows. `demo/ssr.html` demonstrates it. The stale `demo/demo-server.php` was removed at the same time.
+- Adopted here: both grid pages embed the state block from the same `ListQuery`/`ListPage` as `/data`, so the enhanced view keeps the current page, sort and filters without a first fetch.
 
 ## Kaly docs — outdated mentions
 

@@ -5,12 +5,12 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 ## Where things stand (2026-12-04)
 
 - P0/P1 done: guarded admin module, shared shell, custom pages (dashboard, settings), assets without Node and deployment docs, R02 non-default prefix proven. Flash arrived with P3.
-- P2 done: tenant-scoped customers list over SQLite; one `ListQuery` serves HTML and `/{resource}/data` JSON; allowlisted sort/filter, capped page size, Q04 parity; opt-in data-grid page; invoices external-style fake with a safe 502 path.
+- P2 done: tenant-scoped customers list over SQLite; one `ListQuery` serves HTML and `/{resource}/data` JSON; allowlisted sort/filter, capped page size, Q04 parity; opt-in data-grid page that starts from a server-rendered `data-state` block; invoices external-style fake with a safe 502 path.
 - P3 done: customer detail/edit with kaly-forms + Kaly CSRF/InputMapper, archive with confirmation, failed-task retry, settings form, package `Flash`. Record-level permission and tenant scoping are checked in every handler.
 - P4 done: adopter guide, architecture/contract docs and audit fixes. Candidate 0.1, **not tagged or published**.
 - P5 done: a second ordinary resource (Products) with list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav and separate create/update/deactivate permissions. Create is app-owned with DB-enforced per-tenant SKU uniqueness. Absolute budget and duplication are in `docs/p5-productivity.md`: **no Resource class**; a list responder/standard templates is a real candidate but **deferred until upstream kaly-tpl/data-grid changes land**. No third resource. Delete remains absent.
-- `composer test` is green (format, lint, analyze, guard, 45 tests / 325 assertions). Keep it green on every commit.
-- Dependencies updated to Kaly 0.18.0, kaly-tpl 0.7.0, kaly-forms 0.4.0 and kaly-tests 0.7.0. The demo now uses `App::addAssetSource()` and kaly-forms `ActualProfile`; the copied `Demo\Forms\ActualTheme` is gone.
+- `composer test` is green (format, lint, analyze, guard, 46 tests / 335 assertions). Keep it green on every commit.
+- Dependencies updated to Kaly 0.18.0, kaly-tpl 0.7.0, kaly-forms 0.4.0, kaly-tests 0.7.0, data-grid 3.12.0 and mago 1.63.2. The demo uses `App::addAssetSource()` and kaly-forms `ActualProfile`; the copied `Demo\Forms\ActualTheme` is gone.
 - Git: local repo on `main`, **no remote**. Do not push, tag or publish without maintainer approval.
 
 ## Commands
@@ -46,11 +46,11 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 - With `APP_DEBUG=false` any `$asset()` call fails unless `APP_ASSETS_VERSION` is set or assets were published (tests set `APP_ASSETS_VERSION=test`).
 - The app's `modules/Admin/` must not get a `templates/` folder (module auto-discovery uses `addPath()`, replacing the package's `@admin` namespace). For a single override, call `ViewEngine::prependPath('admin', $dir)` explicitly (kaly-tpl 0.7).
 - kaly-forms: render with `<?= $form ?>`, never `$v->e($form)` / `$v->raw($form)`. Never persist `InputResult::values()`; use a `RequestInput` DTO as allow-list.
-- data-grid with `src` throws away the server-rendered `<tbody>` and refetches on load. `/customers/grid` accepts that (opt-in); it does not carry the plain page's query because `initialQuery`/`initialResult` are JS-only properties.
+- data-grid 3.12.0 starts from the child `<script type="application/json" data-state>` block. Build it from the same `ListPage::toInitialState($meta)` and encode with `JSON_HEX_TAG`; `initialQuery` must use the canonical structured filter form. Without the block, `src` refetches and discards the server rows. A malformed block silently falls back to a fetch.
 - `ListQuery` rejects unknown top-level keys (400). A `pageSize` above the spec maximum is clamped, but `pageSize=0`, `page=0`, oversized search and unknown sort/filter fields are 400s. An out-of-range page (eg: `page=999`) is a valid empty page, not an error.
 - A filter with an empty scalar value is dropped ("All" in a select); this is intentional.
 - SQLite is a demo fixture only: `Database` seeds `examples/demo/temp/demo.sqlite` when the `customers` table is empty. Tests set `DEMO_DB_PATH` to a temp file, so they never touch demo data.
-- `mago.toml` raises the class-level complexity/kan thresholds (per-method stays 15) for the branchy query parser and SQL condition builder; kaly/kaly-tpl do the same.
+- `mago.toml` raises the class-level complexity/kan thresholds (per-method stays 15) for the branchy query parser and SQL condition builder; kaly/kaly-tpl do the same. `prefer-static-closure` is a warning, so closures that do not use `$this` must be `static`.
 - kaly-forms' `InputMapper` returns 400 when a required field is missing. Form controllers deliberately re-render any invalid mapping as 422 so the user gets field errors; use `InputResult::validation()` for the messages.
 - kaly-forms 0.4 ships `Kaly\Forms\Theme\ActualTheme` / `ActualProfile`; bind one `FormFactory` with `ActualProfile::create()`. `FormErrors` (validation → `FormError`) remains app code. Do not render a form with `$v->e($form)` or `$v->raw($form)` (`<?= $form ?>` only).
 - kaly-forms' submit button sends its name/value (`save=1`) in the body; the DTO ignores it. Extra fields are ignored by design; do not use `InputResult::values()` for persistence.
@@ -67,7 +67,7 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
    - `composer update --prefer-lowest --dry-run` (or a clean lowest install) and the GitHub workflow once a remote exists.
    - Re-read `docs/adopting.md` against a clean application; the demo is the only adopter today.
    - Only with maintainer approval: freeze `Admin`, `AdminGuard`, `Shell`/`NavItem`, `List*`, `Flash`, then tag/publish 0.1. Do not push/tag/publish otherwise.
-2. **Template fallback has landed; data-grid has not.** kaly-tpl 0.7 gives per-file overrides. The remaining upstream blocker for list economics is data-grid initial result/query (SSR). Once it lands, prototype the `ListResponder` + standard templates sketched in `docs/p5-productivity.md`, and validate it against Invoices and failed tasks before deciding. No third resource now.
+2. **Upstream blockers are gone.** kaly-tpl 0.7 gives per-file overrides and data-grid 3.12.0 gives declarative initial state. Prototype the `ListResponder` + standard templates sketched in `docs/p5-productivity.md`, and validate it against Invoices and failed tasks before deciding. No third resource now.
 3. **Post-0.1 candidates, only with a real need.** Delete with retention semantics; related lists; export; background actions. Create is now demonstrated as app code (Products), not as a package contract. The roadmap's "Later" table lists the triggers.
 
 ## Working stance
@@ -80,8 +80,8 @@ Decisions already taken (details in SPIKE-REPORT.md):
 - The package owns `@admin`; an app can override one template with `ViewEngine::prependPath('admin', $dir)` (kaly-tpl 0.7). Pages remain app templates; the shell is customized through `Shell` and CSS tokens.
 - Prebuilt assets stay in the package, and only the files actually used ship.
 - There is no Resource class: routes, templates, SQL and tenant scope stay in the app; the package only owns `ListQuery`/`ListSpec`/`ListPage` and the shell.
-- data-grid enhancement is opt-in; the plain table is the default and needs no JS.
+- data-grid enhancement is opt-in; the plain table is the default and needs no JS. The grid starts from the server's `data-state` block.
 - kaly-forms owns presentation; the app binds the shipped `ActualProfile` and keeps a `RequestInput` DTO as the input allow-list. No second form renderer, no generic form schema.
 - `Flash` is the only package addition for feedback: a tiny session store, no query-string status and no new Kaly primitive.
-- P5: **no Resource class and no new primitive now**. Absolute cost shows the list layer at ~236–242 lines and 98 % controller similarity; a `ListResponder` + standard templates is the real productivity candidate, still deferred on data-grid SSR. Create stays app-owned; delete stays absent.
+- P5: **no Resource class and no new primitive now**. Absolute cost shows the list layer at ~236–242 lines and 98 % controller similarity; a `ListResponder` + standard templates is the next prototype now that data-grid SSR landed. Create stays app-owned; delete stays absent.
 - Upstream frictions are drafted in [docs/upstream-issues.md](docs/upstream-issues.md) and not filed.

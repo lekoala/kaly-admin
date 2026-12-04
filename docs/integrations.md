@@ -10,10 +10,11 @@
 | kaly-tpl | 0.6.2 | **0.7.0** | Ordered paths per namespace: `prependPath()` for application overrides, `appendPath()` for fallbacks; fallback applies only to missing files. The package keeps `setPath('admin', …)`; an app can now override one template without copying the namespace. |
 | kaly-forms | 0.3.0 | **0.4.0** | `Kaly\Forms\Theme\ActualTheme` and `ActualProfile` ship in the package. The demo binds `ActualProfile::create()` and the copied `Demo\Forms\ActualTheme` was deleted. |
 | kaly-tests | 0.6.0 | **0.7.0** | Evidence/observability options (`--events`, `--progress`, file dependencies, `--id`); the `test()`/`expect()` API used here is unchanged. |
+| data-grid | 3.11.0 | **3.12.0** | `<script type="application/json" data-state>` declares `initialQuery` and `initialResult`; the first load adopts the server rows. The demo's grid pages embed it. |
+| mago | 1.62.0 | **1.63.2** | Config version 1.63; the analyzer's new error code is fixed and `prefer-static-closure` is enforced at warning level. |
 
-Still missing upstream: data-grid declarative initial result/query (see
-[upstream-issues.md](upstream-issues.md)). The `ListResponder` prototype stays
-deferred until that lands.
+No known upstream blocker remains for the list prototype. A real-browser pass
+of data-grid is still missing (U02/U03).
 
 | Component | Starting point | Verify before implementing |
 | --- | --- | --- |
@@ -107,11 +108,12 @@ Sources: Packagist/npm releases installed in this repo, local checkouts under `~
 - `InputMapper` missing fields produce a 400 (`InputResult::status()`), not a 422; form controllers re-render any invalid result as 422 with `InputResult::validation()`.
 - Flat field names only; unchecked checkbox submits nothing (use `bool $x = false` in DTOs). No CSRF ownership: add `hidden('_csrf')` + token in `FormState` and keep Kaly's `CsrfMiddleware` on the module.
 
-### data-grid 3.11.0 (P2, highest risk)
+### data-grid 3.12.0 (P2, highest risk)
 
 - Remote mode: `src` attribute → `FetchDataSource`, plain GET. Query string: `page` (1-based), `pageSize` (default 10; sizes 10/25/50/100/250), `search`, `sort[i][field]`, `sort[i][direction]` (asc|desc), `filters[field][operator]`, `filters[field][value]` (array for `between`/`in`). Operators: `eq neq contains notContains startsWith notStartsWith endsWith notEndsWith lt lte gt gte between in empty notEmpty`. PHP's `$_GET` parses this natively.
 - Response: `{ "rows": [...], "total": n, "hasMore"?: bool, "meta"?: { "unfilteredTotal", "filters", "actions", "aggregates" } }`; row key `id` by default (`row-key`); per-row actions in `row.$actions`. Non-2xx → `data-error` + `loadError` event. **`demo/demo-server.php` in the repo uses an outdated shape; use `demo/server.js` and `docs/server-data.md` as reference.**
-- Declarative adoption: a child `<table>` with `th[data-field]` (+ `data-sortable`, `data-filter`, `data-format`…) and `tr[data-row-key]`, `td[data-value]`, `td[data-actions]`. **With `src`, the server-rendered `<tbody>` is discarded and an initial fetch always happens**, unless `initialResult` is set from JS before upgrade (no attribute form). No built-in URL/history sync (recipe: `demo/url-state.js`).
+- Declarative adoption: a child `<table>` with `th[data-field]` (+ `data-sortable`, `data-filter`, `data-format`…) and `tr[data-row-key]`, `td[data-value]`, `td[data-actions]`.
+- Server-rendered start: one direct child `<script type="application/json" data-state>` declares `initialQuery` and `initialResult` (same `QueryState`/`PageResult` contracts). With a result, the first load renders it without requesting that page. Only the first load uses it, and only while the query is still the initial one; use `JSON_HEX_TAG`. No built-in URL/history sync (recipe: `demo/url-state.js`).
 - Rendering is `textContent` by default; `{html}` is explicit opt-in; action URLs with `javascript:`/`data:` are neutralised. Confirmation uses `window.confirm` (not a security control).
 - Dist: `dist/data-grid.min.js` (ESM, registers element) + `dist/data-grid.min.css`; Actual theme `themes/actual.css` (vendored as `theme-actual.css`); `DataGrid.setDefaultControlClasses({...})` for Actual buttons/inputs.
 

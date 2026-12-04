@@ -23,7 +23,7 @@ function findCustomerRow(DemoApp $demo, string $id): array
 }
 
 return [
-    test('F01: a valid update persists, redirects and shows a flash message', function (DemoApp $demo): void {
+    test('F01: a valid update persists, redirects and shows a flash message', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $token = $demo->csrfToken('/admin/customers/c-1001/edit');
 
@@ -62,7 +62,7 @@ return [
         expect($archived['archivedAt'])->notToBeNull();
     }),
 
-    test('F02: an invalid update returns 422 with errors and mutates nothing', function (DemoApp $demo): void {
+    test('F02: an invalid update returns 422 with errors and mutates nothing', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $before = findCustomerRow($demo, 'c-1002');
         $token = $demo->csrfToken('/admin/customers/c-1002/edit');
@@ -87,7 +87,7 @@ return [
         expect($after)->toBe($before);
     }),
 
-    test('F03: extra submitted fields are not bound to the domain mutation', function (DemoApp $demo): void {
+    test('F03: extra submitted fields are not bound to the domain mutation', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $token = $demo->csrfToken('/admin/customers/c-1001/edit');
 
@@ -112,7 +112,7 @@ return [
         expect($demo->body('/admin/customers'))->notToContain('Scoped Name');
     }),
 
-    test('F04: a mutation without a CSRF token is rejected and changes nothing', function (DemoApp $demo): void {
+    test('F04: a mutation without a CSRF token is rejected and changes nothing', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
         expectResponse(
@@ -145,7 +145,7 @@ return [
         expect($demo->body('/admin/settings'))->toContain('value="Kaly Admin demo"');
     }),
 
-    test('F05: stored text is escaped in detail and list output', function (DemoApp $demo): void {
+    test('F05: stored text is escaped in detail and list output', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $token = $demo->csrfToken('/admin/customers/c-1003/edit');
         $markup = '<script>alert("pwn")</script>';
@@ -167,7 +167,7 @@ return [
         }
     }),
 
-    test('R05: cross-tenant record IDs are 404 for read, edit and actions', function (DemoApp $demo): void {
+    test('R05: cross-tenant record IDs are 404 for read, edit and actions', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $aliceToken = $demo->csrfToken('/admin/customers/c-1001/edit');
 
@@ -205,7 +205,7 @@ return [
         expect(findCustomerRow($demo, 'c-2001')['status'])->toBe('active');
     }),
 
-    test('A01: the archive and retry confirmation pages have no side effect', function (DemoApp $demo): void {
+    test('A01: the archive and retry confirmation pages have no side effect', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
         expectResponse(
@@ -220,7 +220,7 @@ return [
         expect($demo->body('/admin/tasks'))->toContain('task-1001');
     }),
 
-    test('A02: an authorized archive is a POST that changes the record', function (DemoApp $demo): void {
+    test('A02: an authorized archive is a POST that changes the record', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $token = $demo->csrfToken('/admin/customers/c-1001/archive');
 
@@ -233,7 +233,7 @@ return [
         expect($row['archivedAt'])->notToBeNull();
     }),
 
-    test('A03: an impossible transition is a 409 with no side effect', function (DemoApp $demo): void {
+    test('A03: an impossible transition is a 409 with no side effect', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $token = $demo->csrfToken('/admin/customers/c-1001/archive');
         $demo->client->post('/admin/customers/c-1001/archive', ['form' => ['_csrf' => $token]])->response();
@@ -249,7 +249,7 @@ return [
         )->toHaveStatus(409);
     }),
 
-    test('A02: retrying a failed task removes it from the failed list', function (DemoApp $demo): void {
+    test('A02: retrying a failed task removes it from the failed list', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         expect($demo->body('/admin/tasks'))->toContain('task-1001');
 
@@ -262,7 +262,7 @@ return [
         expect($html)->notToContain('task-1001');
     }),
 
-    test('R04: a reader can view records but cannot edit, archive or retry', function (DemoApp $demo): void {
+    test('R04: a reader can view records but cannot edit, archive or retry', static function (DemoApp $demo): void {
         $demo->signInAs('rita');
 
         expectResponse($demo->client->get('/admin/customers/c-1001')->response(), 'reader detail')->toHaveStatus(200);
@@ -282,7 +282,9 @@ return [
         expect($demo->body('/admin'))->notToContain('href="/admin/settings"');
     }),
 
-    test('U05: settings use the same shell and form, with validation and persistence', function (DemoApp $demo): void {
+    test('U05: settings use the same shell and form, with validation and persistence', static function (
+        DemoApp $demo,
+    ): void {
         $demo->signInAs('alice');
 
         $page = $demo->client->get('/admin/settings')->response();
@@ -324,7 +326,7 @@ return [
         expect($saved)->toContain('value="25"');
     }),
 
-    test('A04: no submitted return URL can redirect the action elsewhere', function (DemoApp $demo): void {
+    test('A04: no submitted return URL can redirect the action elsewhere', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $token = $demo->csrfToken('/admin/customers/c-1001/edit');
 

@@ -143,9 +143,10 @@ generic (one external source, one operation-heavy list) without adding a third
 resource.
 
 *Update 2026-12-04:* kaly-tpl 0.7.0 shipped ordered per-namespace paths
-(`prependPath()` / `appendPath()`), so template overrides are available. The
-data-grid initial-result/query gap is still open, so the prototype remains
-deferred.
+(`prependPath()` / `appendPath()`), and data-grid 3.12.0 shipped the
+`data-state` block (`initialQuery`/`initialResult`). Both blockers are gone:
+the enhanced grid now starts from the server-rendered query and rows. The
+`ListResponder` prototype is unblocked.
 
 ## Three levels (target for 0.1)
 
@@ -171,9 +172,9 @@ deferred.
 
 - Keep the current package contracts; no `Resource` class. `src/` did not change
   for P5.
-- **List responder + standard templates: design captured, implementation
-  deferred** on data-grid SSR (kaly-tpl fallback landed in 0.7.0). It is the
-  strongest productivity candidate (98 % controller duplication, ~236–242
+- **List responder + standard templates: design captured, next prototype.**
+  kaly-tpl fallback (0.7.0) and data-grid SSR (3.12.0) both landed. It remains
+  the strongest productivity candidate (98 % controller duplication, ~236–242
   app lines per resource), not a speculative CRUD framework.
 - Create stays app-owned and demonstrated; delete stays absent.
 - No third resource. Invoices and failed tasks are enough to validate the list

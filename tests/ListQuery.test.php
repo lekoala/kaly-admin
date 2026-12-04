@@ -24,7 +24,7 @@ function listSpec(): ListSpec
 }
 
 return [
-    test('Q01: list query defaults, page size cap and canonical round-trip', function (): void {
+    test('Q01: list query defaults, page size cap and canonical round-trip', static function (): void {
         $query = ListQuery::fromQuery([], listSpec());
 
         expect($query->page)->toBe(1);
@@ -55,7 +55,7 @@ return [
         ]);
     }),
 
-    test('Q01: sort toggles, multi-sort, in/between/empty filters are parsed', function (): void {
+    test('Q01: sort toggles, multi-sort, in/between/empty filters are parsed', static function (): void {
         $query = ListQuery::fromQuery([
             'sort' => [
                 ['field' => 'status', 'direction' => 'asc'],
@@ -86,7 +86,7 @@ return [
         expect($empty->filters['status']->value)->toBe('');
     }),
 
-    test('Q02: malformed list queries are rejected with a 400', function (): void {
+    test('Q02: malformed list queries are rejected with a 400', static function (): void {
         $cases = [
             'unknown key' => ['unknown' => '1'],
             'unknown sort field' => ['sort' => [['field' => 'password']]],

@@ -51,4 +51,20 @@ final readonly class ListPage
                 ],
         ];
     }
+
+    /**
+     * The declarative data-grid state block: the query that produced this page
+     * and the page itself. Rendering it avoids the enhanced grid's duplicate
+     * first request and keeps the server-rendered fallback in sync.
+     *
+     * @param array<string,mixed> $meta Same metadata as the JSON endpoint
+     * @return array{initialQuery:array<string,mixed>,initialResult:array<string,mixed>}
+     */
+    public function toInitialState(array $meta = []): array
+    {
+        return [
+            'initialQuery' => $this->query->toArray(),
+            'initialResult' => $this->toArray($meta),
+        ];
+    }
 }

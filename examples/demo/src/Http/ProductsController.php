@@ -35,28 +35,36 @@ final class ProductsController extends AbstractController
 
     public function grid(): View
     {
-        return $this->render('admin/products-grid');
+        return $this->render('admin/products-grid', $this->listMeta());
     }
 
     public function data(): JsonResult
     {
         [$query, $page] = $this->page();
 
-        return JsonResult::of(
-            $page->toArray([
-                'unfilteredTotal' => $this->products->countAll($this->tenant()),
-                'filters' => [
-                    'status' => [
-                        ['value' => 'active', 'text' => 'Active'],
-                        ['value' => 'inactive', 'text' => 'Inactive'],
-                    ],
-                ],
-            ]),
-            headers: ['Cache-Control' => 'no-store'],
-        );
+        return JsonResult::of($page->toArray($this->listMeta()), headers: ['Cache-Control' => 'no-store']);
     }
 
-    private function render(string $template): View
+    /**
+     * @return array<string,mixed>
+     */
+    private function listMeta(): array
+    {
+        return [
+            'unfilteredTotal' => $this->products->countAll($this->tenant()),
+            'filters' => [
+                'status' => [
+                    ['value' => 'active', 'text' => 'Active'],
+                    ['value' => 'inactive', 'text' => 'Inactive'],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * @param array<string,mixed> $meta
+     */
+    private function render(string $template, array $meta = []): View
     {
         [$query, $page] = $this->page();
 
@@ -64,6 +72,7 @@ final class ProductsController extends AbstractController
             'shell' => $this->shell,
             'query' => $query,
             'page' => $page,
+            'meta' => $meta,
         ]);
     }
 

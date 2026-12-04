@@ -1,5 +1,5 @@
 #:schema vendor/carthage-software/mago/schema.json
-version = "1.62"
+version = "1.63"
 php-version = "8.3"
 
 [source]
@@ -24,6 +24,9 @@ literal-named-argument = { enabled = false }
 assert-description = { enabled = false }
 single-class-per-file = { enabled = false }
 excessive-parameter-list = { enabled = false }
+# Closures that never touch $this stay static, so the rule is part of the gate
+# instead of a help-level suggestion.
+prefer-static-closure = { level = "warning" }
 # Query parsing and tenant-scoped SQL condition building are branchy by
 # nature. Keep every method under the strict limit; the class-level sum (a
 # crude metric that adds unrelated methods together) gets room. kaly and
