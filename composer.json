@@ -19,7 +19,7 @@
     },
     "require-dev": {
         "carthage-software/mago": "1.63.2",
-        "lekoala/kaly-tests": "^0.7",
+        "lekoala/kaly-tests": "^0.8",
         "nyholm/psr7": "^1.8",
         "nyholm/psr7-server": "^1.1"
     },
@@ -47,7 +47,8 @@
             "@test:suite"
         ],
         "test:suite": "kaly-tests --bootstrap=tests/bootstrap.php",
-        "catalog": "php tools/test-catalog.php",
+        "catalog": "kaly-tests --bootstrap=tests/bootstrap.php --catalog=docs/test-catalog.md --catalog-check",
+        "catalog:strict": "kaly-tests --bootstrap=tests/bootstrap.php --catalog=docs/test-catalog.md --catalog-check --require-complete",
         "mago:format": "mago fmt --check",
         "mago:lint": "mago lint --minimum-report-level warning",
         "mago:analyze": "mago analyze",

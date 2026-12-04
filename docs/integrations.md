@@ -9,7 +9,7 @@
 | Kaly | 0.17.1 | **0.18.0** | `App::addAssetSource()` / `AssetSources::with()` contribute a namespace additively. The demo now calls `addAssetSource(Admin::NAMESPACE, Admin::assetsDir())` instead of rebinding the complete list. |
 | kaly-tpl | 0.6.2 | **0.7.0** | Ordered paths per namespace: `prependPath()` for application overrides, `appendPath()` for fallbacks; fallback applies only to missing files. The package keeps `setPath('admin', …)`; an app can now override one template without copying the namespace. |
 | kaly-forms | 0.3.0 | **0.4.0** | `Kaly\Forms\Theme\ActualTheme` and `ActualProfile` ship in the package. The demo binds `ActualProfile::create()` and the copied `Demo\Forms\ActualTheme` was deleted. |
-| kaly-tests | 0.6.0 | **0.7.0** | Evidence/observability options (`--events`, `--progress`, file dependencies, `--id`); the `test()`/`expect()` API used here is unchanged. |
+| kaly-tests | 0.6.0 | **0.8.0** | Evidence/observability options (`--events`, `--progress`, file dependencies, `--id`) plus optional Markdown catalogs: `--catalog=FILE`, `--catalog-check`, `--require-complete`, canonical titles in text/plan/run JSON and a `kind: "catalog"` report. The `test()`/`expect()` API used here is unchanged; the app comparator was removed. |
 | data-grid | 3.11.0 | **3.12.0** | `<script type="application/json" data-state>` declares `initialQuery` and `initialResult`; the first load adopts the server rows. The demo's grid pages embed it. |
 | mago | 1.62.0 | **1.63.2** | Config version 1.63; the analyzer's new error code is fixed and `prefer-static-closure` is enforced at warning level. |
 

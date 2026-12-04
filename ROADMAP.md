@@ -60,7 +60,7 @@ Each phase is a reviewable increment, not a requirement to create a PR immediate
 - [x] Compare its structural duplication with Customers, and record absolute lines split by domain/orchestration/presentation. *(docs/p5-productivity.md: 1012 vs 1144 lines; list layer 236/242; 98 % list controller, 65 % controller orchestration, 75 % overall)*
 - [x] Decide whether a new primitive is justified. *(no Resource in P5; `ListResponder` + standard templates is the next prototype; kaly-tpl fallback and data-grid SSR both shipped; no third resource)*
 - [x] Reintroduce create and prove it before freezing contracts. *(app-owned create + DB-enforced per-tenant SKU uniqueness, 422 on collision; separate create/update/deactivate permissions; delete stays absent)*
-- [x] Update to Kaly 0.18.0, kaly-tpl 0.7.0, kaly-forms 0.4.0, kaly-tests 0.7.0, data-grid 3.12.0 and mago 1.63.2, and remove the workarounds they make unnecessary. *(additive asset source; shipped `ActualProfile`; per-file template overrides; grid `data-state`; static closures enforced)*
+- [x] Update to Kaly 0.18.0, kaly-tpl 0.7.0, kaly-forms 0.4.0, kaly-tests 0.8.0, data-grid 3.12.0 and mago 1.63.2, and remove the workarounds they make unnecessary. *(additive asset source; shipped `ActualProfile`; per-file template overrides; grid `data-state`; static closures enforced)*
 
 **Next:** prototype the `ListResponder` + standard list/table/pagination templates now that data-grid adopts a server-rendered initial state; validate against Invoices and failed tasks before adopting it.
 
@@ -69,10 +69,16 @@ Each phase is a reviewable increment, not a requirement to create a PR immediate
 ## P6a — Test catalog spike (Kaly Admin only)
 
 - [x] Replace `docs/acceptance.md` with a single scenario catalog and update links. *(docs/test-catalog.md)*
-- [x] Normalize scenario IDs (`U01.plain`, `U01.grid`, `P05.list`, `R06` versus `Q06`) and use identifier-only PHP test names. *(52 tests, one definition per scenario)*
-- [x] Build a small external comparator over a complete `kaly-tests --plan` document. *(composer catalog; parser and diff covered by tests/TestCatalog.test.php)*
+- [x] Normalize scenario IDs (`U01.plain`, `U01.grid`, `P05.list`, `R06` versus `Q06`) and use identifier-only PHP test names. *(one definition per scenario)*
+- [x] Build a small external comparator over a complete `kaly-tests --plan` document. *(composer catalog; parser and diff covered by tests/TestCatalog.test.php; removed in P6b)*
 - [x] Report documented, implemented, missing, unknown, duplicate and uncatalogued entries, with a catalog SHA-256; keep completeness non-blocking and expose `--require-complete`. *(49 documented, 46 implemented, 3 missing, 0 unknown/duplicate)*
-- [ ] Phase 6b: decide from real use whether kaly-tests needs contract metadata, catalog titles in output, execution status, evidence fingerprints or a registered API. **No runner changes in 6a.**
+- [x] Phase 6b: decide from real use whether kaly-tests needs contract metadata, catalog titles in output, execution status, evidence fingerprints or a registered API. *(adopted native catalog titles and completeness in kaly-tests 0.8.0; execution status and evidence fingerprints remain deferred)*
+
+## P6b — Native catalog adoption
+
+- [x] Replay the 6a catalog on kaly-tests 0.8.0: 49 documented, 46 implemented, 3 missing, 0 unknown/duplicate/uncatalogued; `--require-complete` exits 1 on U02/U03/U04.
+- [x] Verify titles in text/plan/run JSON, stable `file::name` identities and history across title edits, unchanged JUnit, and no measurable no-catalog overhead.
+- [x] Remove the app comparator (844 lines: CLI script, support classes and tool tests) and point `composer catalog` / `composer catalog:strict` at native `--catalog-check`.
 
 ## Later, only when justified
 

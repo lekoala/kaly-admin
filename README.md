@@ -31,7 +31,8 @@ Requirements: PHP ≥ 8.3 with Composer and `pdo_sqlite`. No Node, no external d
 composer install
 composer serve          # http://127.0.0.1:8080/admin → sign in with a demo fixture user
 composer test           # Mago format/lint/analyze/guard + kaly-tests
-composer catalog        # scenario catalog completeness against the full test plan
+composer catalog        # scenario catalog completeness via native kaly-tests --catalog-check
+composer catalog:strict # same report, but fail on missing scenarios
 ```
 
 The demo seeds `examples/demo/temp/demo.sqlite` on first boot (delete that file to reseed). Customers are tenant-scoped and support edit/archive; products support list/create/edit/deactivate; failed tasks support retry; settings has a form. Invoices use an in-memory external-style fake, so no credentials are needed. Sign in as `alice` (editor), `rita` (reader) or `bob` (editor, tenant B) from the login page.
@@ -69,12 +70,12 @@ The package ships prebuilt CSS/JS; there is no Node step at any point.
 `docs/test-catalog.md` is the source of truth for the behaviours the demo
 intends to verify. PHP tests reference a scenario by identifier only (`Q04`,
 `U01.plain`, `P05.list`); the catalog owns the canonical title and description.
-`composer catalog` compares the catalog with a full, unrestricted Kaly Tests
-plan and reports documented, implemented, missing, unknown, duplicate and
-uncatalogued entries without acquiring resources. Add `--require-complete` to
-make a missing scenario fail. This is traceability, not a measure of assertion
-quality.
+`composer catalog` runs kaly-tests' native `--catalog-check` over a full,
+unrestricted inventory and reports documented, implemented, missing, unknown,
+duplicate and uncatalogued entries without acquiring resources.
+`composer catalog:strict` adds `--require-complete` so a missing scenario fails.
+This is traceability, not a measure of assertion quality.
 
 ## Status
 
-Spike complete — P0–P5 and P6a done, candidate 0.1 **not tagged or published**. See [SPIKE-REPORT.md](SPIKE-REPORT.md) for evidence, [docs/adopting.md](docs/adopting.md) for setup, [docs/p5-productivity.md](docs/p5-productivity.md) for the second-resource comparison, and [HANDOFF.md](HANDOFF.md) for the maintainer review steps. API and directory names may still change; the architectural constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.
+Spike complete — P0–P5, P6a and P6b done, candidate 0.1 **not tagged or published**. See [SPIKE-REPORT.md](SPIKE-REPORT.md) for evidence, [docs/adopting.md](docs/adopting.md) for setup, [docs/p5-productivity.md](docs/p5-productivity.md) for the second-resource comparison, and [HANDOFF.md](HANDOFF.md) for the maintainer review steps. API and directory names may still change; the architectural constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.

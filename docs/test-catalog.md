@@ -67,9 +67,11 @@ completeness indicates whether a documented scenario has a corresponding test.
 It does not establish that its assertions are sufficient or that the behavior is
 correct.
 
-Run `composer catalog` for the presence report. Add `--require-complete` to make
-missing scenarios fail. The report consumes a full, unrestricted Kaly Tests plan
-and acquires no resources.
+Run `composer catalog` for the native kaly-tests presence report.
+`composer catalog:strict` adds `--require-complete` so missing scenarios fail.
+The report consumes a full, unrestricted inventory and acquires no resources.
+Kaly-tests validates the catalog during discovery, so a malformed reference
+fails normal runs too; keep the catalog and test names in sync.
 
 ## P — Pages and presentation
 

@@ -1,11 +1,11 @@
 # Spike report
 
-Status: **P0–P5 and P6a done; candidate 0.1, not tagged or published.** Unchecked or "TBD" sections are not evidence.
+Status: **P0–P5, P6a and P6b done; candidate 0.1, not tagged or published.** Unchecked or "TBD" sections are not evidence.
 Last update: 2026-12-04.
 
 ## Summary / recommendation
 
-- Implemented: package skeleton on released dependencies; `Admin::mount()` that always installs identity → CSRF → `AdminGuard` (deny by default); tooling (Mago fmt/lint/analyze/guard, kaly-tests, CI file); `@admin` layout on Actual CSS `sidebar-shell` with no-JS narrow navigation; explicit `Shell`/`NavItem` menu; package assets served without Node (dev server and publisher, deployment documented in README); demo app with a public Login module and a guarded Admin module; custom pages (dashboard, settings); configurable admin mount proven at `/staff` (R02); **read-only customers list over SQLite** with one `ListQuery` serving HTML and JSON (`{rows,total}`), allowlisted sorts/filters, capped page size, escaped cells and stable IDs; opt-in data-grid enhancement; **invoices** external-style fake with a safe 502 failure path; **customer detail/edit/archive** with kaly-forms, Kaly CSRF/InputMapper, allow-listed DTO, 422 re-render and 303 redirect; **failed-task retry** as one explicit domain operation; **settings form** on the same shell; package `Flash` on `SessionInterface`; P4 audit and adopter guide; **P5 Products**: list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav, separate create/update/deactivate permissions, app-owned create with DB-enforced per-tenant SKU uniqueness; **data-grid 3.12.0 state block** so the enhanced list starts from the server query and rows; **P6a test catalog** with identifier-only tests and an external completeness report; 53 tests / 384 assertions.
+- Implemented: package skeleton on released dependencies; `Admin::mount()` that always installs identity → CSRF → `AdminGuard` (deny by default); tooling (Mago fmt/lint/analyze/guard, kaly-tests, CI file); `@admin` layout on Actual CSS `sidebar-shell` with no-JS narrow navigation; explicit `Shell`/`NavItem` menu; package assets served without Node (dev server and publisher, deployment documented in README); demo app with a public Login module and a guarded Admin module; custom pages (dashboard, settings); configurable admin mount proven at `/staff` (R02); **read-only customers list over SQLite** with one `ListQuery` serving HTML and JSON (`{rows,total}`), allowlisted sorts/filters, capped page size, escaped cells and stable IDs; opt-in data-grid enhancement; **invoices** external-style fake with a safe 502 failure path; **customer detail/edit/archive** with kaly-forms, Kaly CSRF/InputMapper, allow-listed DTO, 422 re-render and 303 redirect; **failed-task retry** as one explicit domain operation; **settings form** on the same shell; package `Flash` on `SessionInterface`; P4 audit and adopter guide; **P5 Products**: list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav, separate create/update/deactivate permissions, app-owned create with DB-enforced per-tenant SKU uniqueness; **data-grid 3.12.0 state block** so the enhanced list starts from the server query and rows; **P6a/P6b test catalog** with identifier-only tests and native kaly-tests completeness reporting; 46 tests / 335 assertions (the 7 app comparator tool tests were removed after native parity).
 - Deferred: custom error pages; real-browser automation of data-grid and narrow viewport (U02/U03); delete (decided against for 0.1); `--prefer-lowest` and the GitHub workflow (repo not pushed).
 - Blocked: nothing. Frictions are listed below.
 - Recommendation: **candidate 0.1** after a maintainer review and a real-browser pass. Do not tag or publish from the spike.
@@ -20,7 +20,7 @@ Last update: 2026-12-04.
 | Templates (kaly-tpl) | 0.7.0 | `ViewEngine`, `KalyTplRenderer`, `setPath`/`prependPath`/`appendPath`, `$v->layout/inc/e/attr/url/title/content/stack/push/end` | layout + demo templates rendered in tests; per-page `head`/`scripts` stacks for the grid | ordered paths exist; the package still owns `@admin` and does not use overrides yet |
 | Actual CSS | 0.22.0 (npm tarball) | `.sidebar-shell`, `.nav-list/.nav-link[aria-current]`, `.topbar`, `.cluster`, `.stack`, `.card`, `.alert`, `.table-wrap/.table`, `.pagination`, `.field`, `.btn`, `.badge` | rendered markup asserted in tests; visual check not done | mobile drawer needs JS; no icons bundled |
 | data-grid | 3.12.0 (GitHub tag, vendored) | remote GET query shape (`page`, `pageSize`, `search`, `sort[i]`, `filters[f]`), `{rows,total,hasMore,meta}`, declarative `<table>`, `src`, `data-state` (`initialQuery`/`initialResult`) | Q04/U01, state-block parity and JSON contract asserted; **browser JS not exercised** | browser history/back and keyboard still unverified (U02/U03) |
-| kaly-tests | 0.7.0 | `test()`, `expect()`, `expectResponse()`, `ResourceDefinitions::factory()` | `composer test:suite` | — |
+| kaly-tests | 0.8.0 | `test()`, `expect()`, `expectResponse()`, `ResourceDefinitions::factory()`, `--catalog`/`--catalog-check`/`--require-complete` | `composer test:suite`, `composer catalog` | — |
 
 ## Decisions and deviations
 
@@ -46,8 +46,8 @@ Last update: 2026-12-04.
 
 - Installation: `composer install` (PHP ≥ 8.3 + `pdo_sqlite`, no Node).
 - Demo: `composer serve` → http://127.0.0.1:8080/admin (redirects to `/login`; pick a fixture user). `examples/demo/.env` sets `APP_DEBUG=true` (dev asset URLs). Customers live in `examples/demo/temp/demo.sqlite` (seeded on first boot; delete to reseed). Production-like: `APP_DEBUG=false` in `examples/demo/.env.local` then `composer demo:publish`.
-- Tests: `composer test` (format, lint, analyze, guard, kaly-tests). Suite only: `composer test:suite`. 53 tests / 384 assertions (5 HTTP suites + a package parser suite + a catalog tool suite).
-- Verified locally on 2026-12-03 and again on 2026-12-04 after updating Kaly 0.18.0 / kaly-tpl 0.7.0 / kaly-forms 0.4.0 / kaly-tests 0.7.0 / data-grid 3.12.0 / mago 1.63.2: `composer test` green (53 tests / 384 assertions) on PHP 8.5.13; `kaly-tests` green on PHP 8.3.21/8.4.7/8.5.13. `--prefer-lowest` and the GitHub workflow **not run** (repo not pushed).
+- Tests: `composer test` (format, lint, analyze, guard, kaly-tests). Suite only: `composer test:suite`. 46 tests / 335 assertions (5 HTTP suites; every definition is catalogued).
+- Verified locally on 2026-12-03 and again on 2026-12-04 after updating Kaly 0.18.0 / kaly-tpl 0.7.0 / kaly-forms 0.4.0 / kaly-tests 0.8.0 / data-grid 3.12.0 / mago 1.63.2: `composer test` green (46 tests / 335 assertions) on PHP 8.5.13; `kaly-tests` green on PHP 8.3.21/8.4.7/8.5.13. `--prefer-lowest` and the GitHub workflow **not run** (repo not pushed).
 - Browser checks: **no real browser**. curl on the built-in server: anonymous 303 → login, login 303 → `/admin`, dashboard/customer list/detail/edit/invoices/tasks/settings/product list/create/edit/detail/deactivate/grid 200, CSS 200 `text/css`, `/_assets/admin/../../composer.json` 404.
 - Acceptance results: R01 (nav duplicates), R02 (`/staff` mount; old prefix 404), R03 (custom pages + list/data), R04 (reader can view, direct edit/archive/retry/settings/product mutations denied), R05 (cross-tenant 404 across detail/edit/update/archive/retry/product update/deactivate), R06 (rows and totals scoped), R07 (GET on POST → 405), Q01/Q02 (valid query defaults, malformed input), Q03 (injection-like search/filter), Q04 (HTML/JSON parity for customers and products), Q05 (empty/out-of-range), Q06 (failed upstream → generic 502), F01–F05 (valid/invalid update, mass assignment, CSRF, escaping; product create/edit/duplicate), A01–A04 (no GET side effect, archive/deactivate/retry, impossible transition, no open redirect), U01.plain (plain list without JS), U01.grid (grid state block equals the JSON endpoint), U04 (no Node; publisher run), P03.settings (settings). Not covered: U02 real browser data-grid JS, U03 narrow viewport/keyboard; delete by decision.
 
@@ -56,7 +56,7 @@ Last update: 2026-12-04.
 - Production PHP LOC (src/): 761 lines across 10 classes: `Admin`, `AdminGuard`, `Flash`, `Shell`, `NavItem`, `List\{ListQuery,ListSpec,ListPage,ListSort,ListFilter}`. P5 added **zero package classes**; `Flash` is ~55 lines; the list layer is 5 small value/parser classes.
 - Templates and integration CSS: 92 package template lines (`layout`, `_nav`) + 21 (`admin.css`); demo templates (12) and controllers are app code. No JS of our own.
 - Direct runtime dependencies: kaly, kaly-di, kaly-contracts, kaly-tpl, kaly-forms (0.4.0).
-- Demo-only / test-only dependencies: kaly-tests, mago, nyholm/psr7, nyholm/psr7-server. Demo app: 4034 lines including templates/controllers/fixtures/theme copy; tests: 1384 lines (6 suites + helpers). P5 added no package class; the extra app code is the Products resource and its tests.
+- Demo-only / test-only dependencies: kaly-tests, mago, nyholm/psr7, nyholm/psr7-server. Demo app: 4034 lines including templates/controllers/fixtures/theme copy; tests: 1435 lines (5 suites + helpers). P5 added no package class; the extra app code is the Products resource and its tests.
 - Vendored assets: Actual CSS 0.22.0 (css + js), data-grid 3.12.0 (min js/css + Actual theme).
 - New public contracts and why: `Admin::mount()` (Kaly has no vendor module discovery; makes the guard structural), `AdminGuard` (deny by default on Kaly auth), `Shell`/`NavItem` (explicit menu with duplicate check), `ListQuery`/`ListSpec`/`ListPage` (one validated, allowlisted query shared by HTML and JSON), `Flash` (Kaly has no flash and P3 needs post-redirect feedback).
 - Abstractions removed or avoided: `Navigation` class merged into `Shell`; per-app `RequireAdmin` replaced by package `AdminGuard`; no auth/user contract; no admin user interface; no template override layer of our own (kaly-tpl 0.7 `prependPath()` provides one); no asset abstraction (Kaly's own `addAssetSource()`); **no Resource class, no query builder, no ORM, no generic column metadata, no generic form schema**; the repository owns SQL/tenant scope, the DTO owns the input allow-list and kaly-forms owns presentation.
@@ -70,7 +70,7 @@ Last update: 2026-12-04.
 ## P4 audit
 
 - **Four demo cases verified.** Customers (list/detail/edit/archive), invoices (read-only fake + failure), failed tasks (retry) and settings (form) are covered by HTTP tests. A curl run against `composer serve` (PHP 8.5.13) returned 200 for `/admin`, the customer list/detail/edit, invoices, tasks, settings and the grid page; CSS 200 `text/css`; the `/_assets/admin/../../composer.json` traversal returned 404. No real browser was available for U02/U03.
-- **Compatibility:** the full suite is green on PHP 8.3.21, 8.4.7 and 8.5.13 (53 tests / 384 assertions on each, after P5). `--prefer-lowest` and the GitHub workflow were not run because the repo has no remote.
+- **Compatibility:** the full suite was green on PHP 8.3.21, 8.4.7 and 8.5.13 (53 tests / 384 assertions on each at that time, after P5). `--prefer-lowest` and the GitHub workflow were not run because the repo has no remote.
 - **Audit fixes:** moved `InvoiceSourceException` to its own file (PSR-4 correctness); fixed `archived_at` when the status field archives a customer (SQLite compared a bound string to an integer, so the `CASE` never fired) and added a regression assertion; added parser tests for defaults, cap, multi-sort, `in`/`empty` and malformed input; added a `%` filter case to Q03; added missing settings CSRF coverage.
 - **No speculative abstraction added.** The rejected Resource/Repository/DataSource/Action hierarchy is documented in `docs/contracts.md` and `docs/architecture.md`; routes, SQL, forms and actions remain app code. The package adds only `Flash` beyond the list query and shell.
 - **Security review:** every POST goes through Kaly `CsrfMiddleware` (F04 includes customer, archive, retry and settings); `AdminGuard` is always installed; each handler re-checks permission and tenant-scopes the lookup (R04/R05); no mass assignment (F03); output is escaped (F05); redirects are named routes only (A04); no arbitrary class/method or SQL identifier comes from a URL (Q02/Q03).
@@ -134,21 +134,22 @@ Last update: 2026-12-04.
   `R06` (tenant isolation) and `Q06` (external-source failure); combined
   `R03/R04` became `R03.list-data` after reviewing what the test actually
   asserts.
-- **Comparator:** `composer catalog` runs `kaly-tests --plan`, rejects filtered,
-  restricted, empty, incomplete or invalid plans, counts definitions rather
-  than dataset cases, resolves titles from the catalog and reports the catalog
-  SHA-256. Prefixes are declared in the catalog; `Z01` is an unknown prefix and
-  `Q99` an unknown scenario. `--require-complete` is opt-in and currently fails
-  on U02/U03/U04.
+- **Comparator (6a):** `composer catalog` ran `kaly-tests --plan`, rejected
+  filtered, restricted, empty, incomplete or invalid plans, counted definitions
+  rather than dataset cases, resolved titles from the catalog and reported the
+  catalog SHA-256. Prefixes are declared in the catalog; `Z01` is an unknown
+  prefix and `Q99` an unknown scenario. `--require-complete` is opt-in and
+  currently fails on U02/U03/U04. The application comparator was removed in 6b
+  after native parity was replayed.
 - **Before** (`docs/acceptance.md` versus the suite): 28 documented, 24 with at
   least one test, 4 missing (`R06`, `U02`, `U03`, `U04`), 10 IDs shared by
   multiple tests, 2 untagged tests and one combined `R03/R04` reference; `P01`
   and `P02` were not documented at all.
-- **After:** 49 documented scenarios, 46 implemented, 3 missing (`U02`, `U03`,
-  `U04`), 0 unknown prefixes, 0 unknown scenarios, 0 invalid references, 0
-  duplicate implementations and 7 deliberately uncatalogued tool tests. The
-  tool tests cover the Markdown parser, prefix validation, plan validation and
-  diff semantics.
+- **After (6a):** 49 documented scenarios, 46 implemented, 3 missing (`U02`,
+  `U03`, `U04`), 0 unknown prefixes, 0 unknown scenarios, 0 invalid references,
+  0 duplicate implementations and 7 deliberately uncatalogued tool tests. Those
+  tool tests covered the Markdown parser, prefix validation, plan validation and
+  diff semantics; they were removed in 6b.
 - **Effort:** one catalog (49 scenarios), 46 initial identifier renames plus 8
   intent-based reclassifications, four small support classes, one CLI script and
   seven tool tests. No production `src/` change.
@@ -164,10 +165,44 @@ Last update: 2026-12-04.
   and explicit contract metadata; execution status and evidence fingerprints
   remain deferred.
 
+## P6b — native catalog adoption
+
+- **Dependency:** kaly-tests **0.8.0** (tag `361050b`) ships optional Markdown
+  catalogs. The application requires `^0.8`; no dev-main override or local
+  patch is used.
+- **Replay:** `composer catalog` (native `--catalog-check`) reports **49
+  documented, 46 implemented, 3 missing** (`U02`, `U03`, `U04`), 0 unknown
+  prefixes/scenarios, 0 invalid references, 0 duplicates and 0 uncatalogued
+  definitions. `composer catalog:strict` exits 1 for exactly those three.
+- **Parity before removal:** the native report matched the 6a comparator on
+  counts, missing IDs and the 7 uncatalogued tool tests at the same catalog
+  content. The 6a comparator was then deleted; the catalog SHA-256 is now
+  `58f24b4…` after the documentation-only catalog edit.
+- **Reporting:** canonical titles appear in text, plan JSON and run JSON;
+  `--id` and `file::name` identities are unchanged; JUnit contains no catalog
+  metadata; the `catalog` field is absent when no catalog is active.
+- **History and selection:** renaming a canonical title does not change failure
+  history, `--id` or `--changed` selection; titles are never written to history.
+  Partial runs reject duplicates they actually observe; global completeness
+  requires the unrestricted `--catalog-check`.
+- **Cost:** plan median 73.6 ms with the catalog versus 75.3 ms without on this
+  49-scenario project; no measurable loading overhead.
+- **Removed:** `tools/test-catalog.php` (204 lines), four `tests/Support/Catalog*`
+  classes plus `TestCatalog.php` (449 lines) and `tests/TestCatalog.test.php`
+  (191 lines), **844 lines total**, with no production `src/` change. The suite
+  is now 46 tests / 335 assertions, all catalogued.
+- **Upstream validation:** kaly-tests 0.8.0's own contract suite is green,
+  including 146 catalog checks. The 0.8.0 release also diagnoses lowercase
+  scenario IDs and rejects inert execution/evidence options in
+  `--catalog-check`, closing the remaining 6a review notes.
+- **Decision:** native support is canonical. No Markdown parser, plan diff or
+  completeness gate remains in Kaly Admin; only the catalog document and the
+  `composer catalog` wrappers do.
+
 ## Remaining questions before 0.1
 
 - Security gaps: no browser-level CSRF/JS automation; the data-grid JS path is asserted at the markup/state-block/contract level. Delete is intentionally absent; create is app-owned and demonstrated on Products.
 - Integration gaps: the `ListResponder`/standard-template prototype is not implemented; no custom error pages; `--prefer-lowest` not run.
 - Breaking or unstable APIs: everything in `src/` is spike-level. Candidate 0.1 contracts are `Admin`, `AdminGuard`, `Shell`/`NavItem`, `ListSpec`/`ListQuery`/`ListPage`/`ListSort`/`ListFilter`, `Flash`.
-- Test catalog gaps: U02 (JavaScript enhancement), U03 (narrow viewport/keyboard) and U04 (cold install) are documented but unimplemented. Phase 6b is not decided.
+- Test catalog gaps: U02 (JavaScript enhancement), U03 (narrow viewport/keyboard) and U04 (cold install) are documented but unimplemented. Phase 6b is adopted on kaly-tests 0.8.0; the app comparator is gone.
 - Proposed next smallest change: prototype the `ListResponder`, then maintainer review + real-browser pass, then freeze/tag 0.1 only with approval.
