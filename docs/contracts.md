@@ -14,7 +14,7 @@ implemented and are kept here only as rejected design directions.
 | `Shell(brand, nav, ?logoutRoute)` + `NavItem(label, route, params, icon, permission)` | Explicit menu with duplicate detection. | R01 |
 | `ListSpec(sortable, filters, defaultSort, defaultDirection, defaultPageSize, maxPageSize)` | Per-resource allow-list of public sort/filter names and bounds. | Q02 |
 | `ListQuery::fromQuery(array, ListSpec)` | Validated data-grid query for HTML and JSON; 400 on unknown/invalid input. | Q01, Q02, Q04 |
-| `ListPage(rows, total, query)` | Projected rows + scoped total + `{rows,total,hasMore,meta}`. | Q04, Q06 |
+| `ListPage(rows, total, query)` | Projected rows + scoped total + `{rows,total,hasMore,meta}`. | Q04, R06 |
 | `ListSort`, `ListFilter` | One requested sort/filter value. | Q01 |
 | `Flash::add()` / `Flash::take()` | One-shot messages on Kaly's `SessionInterface`. | F01, U05 |
 

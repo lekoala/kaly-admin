@@ -9,7 +9,7 @@ use function Kaly\Tests\expectResponse;
 use function Kaly\Tests\test;
 
 return [
-    test('P2: invoices are a tenant-scoped, read-only external-style source', static function (DemoApp $demo): void {
+    test('P02.invoices', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $response = $demo->client->get('/admin/invoices')->response();
 
@@ -35,7 +35,7 @@ return [
         expect($demo->body('/admin/invoices'))->toContain('data-total="2"')->notToContain('inv-1001');
     }),
 
-    test('P2: the invoice source reuses the validated list query', static function (DemoApp $demo): void {
+    test('P02.query', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
         expect($demo->body('/admin/invoices?search=Ada'))->toContain('data-total="1"');
@@ -49,7 +49,7 @@ return [
         )->toHaveStatus(400);
     }),
 
-    test('Q06: a failed external source returns one safe message, never its payload', static function (): void {
+    test('Q06', static function (): void {
         $demo = DemoApp::bootWith(['DEMO_INVOICES_FAIL' => '1']);
 
         try {

@@ -1,0 +1,282 @@
+# Test catalog
+
+This file is the source of truth for the behaviours the Kaly Admin spike intends
+to verify. A PHP test references a scenario by its identifier only; the canonical
+title and description live here.
+
+- `##` groups are documentation.
+- `### ID — Title` headings are executable scenarios and participate in
+  completeness checks.
+- Other `###` headings are ignored.
+- The identifier grammar is one uppercase letter, two digits, and optional
+  lowercase scenario segments: `Q04`, `U01.plain`, `P05.list`.
+- One test definition implements one scenario. Dataset cases do not count as
+  duplicate implementations.
+- Tests outside the catalog remain valid and are reported separately.
+- A documented scenario without a test is `MISSING`, not failed. This measures
+  traceability, not the quality or sufficiency of assertions.
+
+Run `composer catalog` for the presence report. Add `--require-complete` to make
+missing scenarios fail. The report consumes a full, unrestricted Kaly Tests plan
+and acquires no resources.
+
+## Routing and authorization
+
+### R01 — Duplicate navigation entries fail explicitly
+
+Two navigation entries with the same resource key or route are a configuration
+error, not a silently deduplicated menu.
+
+### R02 — Mounted at a non-default prefix
+
+The admin can be mounted at another path. Generated URLs, forms, navigation and
+the guard follow that prefix, and the old prefix is not still reachable.
+
+### R03.anonymous — Anonymous access is redirected
+
+An anonymous request to the admin scope is redirected to the configured login
+page and grants no access.
+
+### R03.no-access — Authenticated user without admin access is forbidden
+
+An authenticated principal without the admin permission receives a denial, not
+a partially rendered shell.
+
+### R03.list-data — List and data endpoints enforce the guard
+
+The HTML list and its JSON endpoint apply the same authentication and admin
+permission checks as every other admin route.
+
+### R04 — Reader versus editor
+
+A reader can view allowed records but direct edit, archive, retry or settings
+mutations are denied. Button visibility is not the authorization boundary.
+
+### R05 — Cross-tenant record identifiers
+
+A record identifier from another tenant returns 404 for detail, edit and every
+action, without disclosing existence or mutating the foreign record.
+
+### R06 — Cross-tenant list rows and totals
+
+Rows and totals belonging to another tenant never appear in list or data
+responses. Tenant filtering applies before search, sorting and pagination.
+
+### R07 — Unknown action and unsupported method
+
+Unknown resources or actions are a predictable 404, unsupported methods are a
+405, and no route parameter is ever used for dynamic class or method invocation.
+
+## List query behaviour
+
+### Q01.defaults — Query defaults and canonical round trip
+
+A valid or absent page, page size, search and sort produce deterministic scoped
+results. The parsed query round-trips to data-grid's canonical query shape, and
+page size is capped by the resource specification.
+
+### Q01.filters — Sort toggles and multi-value filters
+
+Sort toggling, multi-column sort and supported filters (`in`, `between`, empty
+and non-empty) are parsed into the same allow-listed query model.
+
+### Q02.http — Invalid HTTP list queries are rejected or bounded
+
+Unknown query keys, fields, operators and directions are rejected with 400.
+Oversized input is rejected or capped as documented, never passed through as an
+unrestricted query.
+
+### Q02.parser — Malformed list query structures are rejected
+
+Malformed sort, filter and scalar structures are explicit 400s in the query
+parser. The parser never repairs an invalid shape into a broader query.
+
+### Q03 — Injection-like values remain parameterized
+
+Search terms, sort names and filter values containing SQL-like syntax never
+become SQL identifiers or unparameterized fragments.
+
+### Q04 — HTML and JSON return equivalent results
+
+For an identical query, both transports return the same row identities, ordering
+and total. This keeps the enhanced grid and the server-rendered list aligned.
+
+### Q05 — Empty, final and out-of-range pages
+
+Empty results, the final page and a page beyond the end are valid responses with
+a consistent total and no crash.
+
+### Q06 — External-style source failure is safe
+
+When an external-style source fails, the response is one safe error and never
+contains the upstream payload or private exception details.
+
+## Forms and records
+
+### F01 — Valid update
+
+An allowed update persists the submitted fields, redirects with 303 and shows
+one flash message after the redirect.
+
+### F02.update — Invalid record update
+
+Invalid input re-renders the form with 422, field errors and safe submitted
+values, and mutates nothing.
+
+### F02.login — Unknown login user
+
+An unknown login identifier re-renders the login form with an error and does not
+establish an identity.
+
+### F03 — Additional unauthorized fields
+
+Submitted fields outside the `RequestInput` allow-list are ignored and never
+reach the domain mutation.
+
+### F04.form — Record mutations require CSRF
+
+Record create, update, archive, retry and deactivate requests without a valid
+CSRF token are rejected with no side effect.
+
+### F04.login — Login requires CSRF
+
+Signing in without a valid CSRF token is rejected and grants no identity.
+
+### F04.logout — Logout is a CSRF-protected POST
+
+Logout has no GET side effect, rejects a missing token, and closes admin access
+after a valid POST.
+
+### F05 — Stored text is escaped
+
+Stored or untrusted text is escaped in HTML cells, labels, detail pages, form
+values and error messages, and is not rendered as trusted markup.
+
+## Actions
+
+### A01 — Confirmation via GET has no side effect
+
+The archive and retry confirmation pages render without changing any record.
+
+### A02.archive — Authorized archive via POST
+
+An authorized archive is a POST, invokes the application service and produces
+the expected record state.
+
+### A02.retry — Authorized retry via POST
+
+An authorized retry is a POST, invokes the application service and removes the
+failed task from the failed list.
+
+### A03 — Impossible transition
+
+An action that is no longer valid, such as a second archive or deactivate,
+returns 409 with no side effect.
+
+### A04 — No open redirect or dynamic invocation
+
+No submitted return URL can redirect an action elsewhere, and no request value
+selects a class or method to invoke.
+
+## Progressive enhancement and delivery
+
+### U01.plain — Plain list works without JavaScript
+
+The server-rendered list, query links and record workflow are usable without
+scripts. The plain page does not load data-grid.
+
+### U01.grid — Enhanced grid preserves the initial query
+
+The opt-in grid page embeds the same query and page as its JSON endpoint in a
+server-rendered state block. The first load does not refetch page one or lose
+the current sort and filters.
+
+### U02 — JavaScript enhancement works
+
+With JavaScript enabled, the grid loads, sorts, filters and pages without
+duplicate controls, unintended data requests or lost selection and query state.
+
+### U03 — Narrow viewport and keyboard
+
+The shell remains usable at narrow widths, focus is visible, and navigation,
+forms, dialogs and grid controls are operable from the keyboard.
+
+### U04 — Cold install
+
+The demo starts with the documented PHP steps and distributed frontend assets.
+No mandatory Node build, unpublished credential or hidden service is required.
+
+### U05 — Custom settings page
+
+A custom settings page uses the shared shell, navigation and form tooling
+without a resource-specific base class or generic CRUD machinery.
+
+## Shared shell and list resources
+
+### P01.shell — Shared shell and escaped account label
+
+An authorized editor gets the shared shell, navigation and account label. The
+label is escaped rather than rendered as trusted markup.
+
+### P01.nav — Shared navigation marks the active page
+
+Multiple pages share one navigation and each marks only its own entry as
+current.
+
+### P02.customers — Tenant-scoped customer list
+
+The customer list is tenant-scoped, searchable, filterable and sortable, and
+marks its navigation entry as active.
+
+### P02.invoices — Tenant-scoped external-style source
+
+The invoice list is a read-only, tenant-scoped source that presents the same
+list contract without assuming an ORM or a writable resource.
+
+### P02.query — External source reuses the validated list query
+
+The invoice source consumes the same validated `ListQuery` as the SQL-backed
+lists rather than maintaining a second query protocol.
+
+## Products resource
+
+### P05.list — Product list, search, filters, sorts and tenant scope
+
+The second ordinary resource supports search, status and SKU filters, sortable
+columns and tenant-scoped rows and totals through the same list transport.
+
+### P05.form — One shared create and edit form definition
+
+Create and edit use one `ProductForm` definition and one `ProductInput`
+allow-list, so the two flows cannot drift.
+
+### P05.create — Create and duplicate SKU handling
+
+A product can be created. Invalid input and a duplicate SKU do not persist, and
+the duplicate is reported as a form error on `sku`.
+
+### P05.permissions — Create is independent of edit and deactivate
+
+A principal with only `products.create` can create a product and is denied edit
+and deactivate through direct requests.
+
+### P05.escape — Product text is escaped
+
+Product text is escaped in the list, detail and form, including values that
+contain markup.
+
+### P05.edit — Edit persists and rejects duplicate SKUs
+
+A valid edit persists and redirects. An edit that would duplicate another SKU is
+rejected without mutating the record.
+
+### P05.deactivate — Deactivation requires confirmation and POST
+
+Deactivation has a GET confirmation without side effect, a POST that changes the
+status, and a second POST that returns 409 without a second transition.
+
+### P05.security — Product mutations enforce permissions, CSRF and tenant scope
+
+Product create, update and deactivate enforce their separate permissions, CSRF
+and tenant-scoped lookups. A submitted tenant is ignored in favour of the
+authenticated principal.

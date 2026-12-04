@@ -23,7 +23,7 @@ function findProductRow(DemoApp $demo, string $id): array
 }
 
 return [
-    test('P5: products list has search, filters, sorts and tenant scope', static function (DemoApp $demo): void {
+    test('P05.list', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $response = $demo->client->get('/admin/products')->response();
 
@@ -69,7 +69,7 @@ return [
         expect($demo->body('/admin/products'))->toContain('data-total="2"')->notToContain('p-1001');
     }),
 
-    test('P5: the create and edit form is one shared definition', static function (DemoApp $demo): void {
+    test('P05.form', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
         $create = $demo->body('/admin/products/new');
@@ -81,9 +81,7 @@ return [
         expect($edit)->toContain('value="KALY-MUG"')->toContain('value="Kaly Mug"')->toContain('value="1500"');
     }),
 
-    test('P5: a product can be created; invalid and duplicate SKUs do not persist', static function (
-        DemoApp $demo,
-    ): void {
+    test('P05.create', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $token = $demo->csrfToken('/admin/products/new');
 
@@ -137,7 +135,7 @@ return [
         expect($demo->body('/admin/products'))->toContain('data-total="2"')->notToContain('P5 Created');
     }),
 
-    test('P5: create is authorized independently of edit and deactivate', static function (DemoApp $demo): void {
+    test('P05.permissions', static function (DemoApp $demo): void {
         $demo->signInAs('nina');
 
         expectResponse($demo->client->get('/admin/products')->response(), 'creator list')->toHaveStatus(200);
@@ -167,7 +165,7 @@ return [
         expect($detail)->notToContain('/deactivate');
     }),
 
-    test('P5: product text is escaped in the list, detail and form', static function (DemoApp $demo): void {
+    test('P05.escape', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $token = $demo->csrfToken('/admin/products/new');
         $markup = '<script>alert("p5")</script>';
@@ -191,9 +189,7 @@ return [
         }
     }),
 
-    test('P5: editing persists and duplicate SKUs are rejected without mutation', static function (
-        DemoApp $demo,
-    ): void {
+    test('P05.edit', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $token = $demo->csrfToken('/admin/products/p-1001/edit');
 
@@ -225,9 +221,7 @@ return [
         expect(findProductRow($demo, 'p-1001')['sku'])->toBe('KALY-MUG-2');
     }),
 
-    test('P5: deactivation requires confirmation and POST, then rejects a repeat', static function (
-        DemoApp $demo,
-    ): void {
+    test('P05.deactivate', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
         expectResponse($demo->client->get('/admin/products/p-1001/deactivate')->response(), 'confirm')->toHaveStatus(
@@ -251,7 +245,7 @@ return [
         expectResponse($second, 'deactivate twice')->toHaveStatus(409);
     }),
 
-    test('P5: product mutations enforce permissions, CSRF and tenant scope', static function (DemoApp $demo): void {
+    test('P05.security', static function (DemoApp $demo): void {
         $demo->signInAs('rita');
         expectResponse($demo->client->get('/admin/products')->response(), 'reader list')->toHaveStatus(200);
         expect($demo->body('/admin/products'))->notToContain('href="/admin/products/new"');
