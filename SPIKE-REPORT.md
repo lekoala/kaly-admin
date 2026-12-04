@@ -1,14 +1,14 @@
 # Spike report
 
-Status: **P0–P5, P6a and P6b done; candidate 0.1, not tagged or published.** Unchecked or "TBD" sections are not evidence.
+Status: **P0–P5, P6a, P6b and P7 done; P8 release validation in progress. Candidate 0.1, not tagged or published.** Unchecked or "TBD" sections are not evidence.
 Last update: 2026-12-04.
 
 ## Summary / recommendation
 
-- Implemented: package skeleton on released dependencies; `Admin::mount()` that always installs identity → CSRF → `AdminGuard` (deny by default); tooling (Mago fmt/lint/analyze/guard, kaly-tests, CI file); `@admin` layout on Actual CSS `sidebar-shell` with no-JS narrow navigation; explicit `Shell`/`NavItem` menu; package assets served without Node (dev server and publisher, deployment documented in README); demo app with a public Login module and a guarded Admin module; custom pages (dashboard, settings); configurable admin mount proven at `/staff` (R02); **read-only customers list over SQLite** with one `ListQuery` serving HTML and JSON (`{rows,total}`), allowlisted sorts/filters, capped page size, escaped cells and stable IDs; opt-in data-grid enhancement; **invoices** external-style fake with a safe 502 failure path; **customer detail/edit/archive** with kaly-forms, Kaly CSRF/InputMapper, allow-listed DTO, 422 re-render and 303 redirect; **failed-task retry** as one explicit domain operation; **settings form** on the same shell; package `Flash` on `SessionInterface`; P4 audit and adopter guide; **P5 Products**: list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav, separate create/update/deactivate permissions, app-owned create with DB-enforced per-tenant SKU uniqueness; **data-grid 3.12.0 state block** so the enhanced list starts from the server query and rows; **P6a/P6b test catalog** with identifier-only tests and native kaly-tests completeness reporting; 46 tests / 335 assertions (the 7 app comparator tool tests were removed after native parity).
-- Deferred: custom error pages; real-browser automation of data-grid and narrow viewport (U02/U03); delete (decided against for 0.1); `--prefer-lowest` and the GitHub workflow (repo not pushed).
+- Implemented: package skeleton on released dependencies; `Admin::mount()` that always installs identity → CSRF → `AdminGuard` (deny by default); tooling (Mago fmt/lint/analyze/guard, kaly-tests, CI file); `@admin` layout on Actual CSS `sidebar-shell` with no-JS narrow navigation; explicit `Shell`/`NavItem` menu; package assets served without Node (dev server and publisher, deployment documented in README); demo app with a public Login module and a guarded Admin module; custom pages (dashboard, settings); configurable admin mount proven at `/staff` (R02); **read-only customers list over SQLite** with one `ListQuery` serving HTML and JSON (`{rows,total}`), allowlisted sorts/filters, capped page size, escaped cells and stable IDs; opt-in data-grid enhancement; **invoices** external-style fake with a safe 502 failure path; **customer detail/edit/archive** with kaly-forms, Kaly CSRF/InputMapper, allow-listed DTO, 422 re-render and 303 redirect; **failed-task retry** as one explicit domain operation; **settings form** on the same shell; package `Flash` on `SessionInterface`; P4 audit and adopter guide; **P5 Products**: list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav, separate create/update/deactivate permissions, app-owned create with DB-enforced per-tenant SKU uniqueness; **data-grid 3.12.0 state block** so the enhanced list starts from the server query and rows; **P6a/P6b test catalog** with identifier-only tests and native kaly-tests completeness reporting; **P7 standard lists** with one shared responder/template for Customers, Products, Invoices and failed Tasks, optional initial state, no-JS fallback, server-driven row actions and removed grid routes; 46 tests / 341 assertions (the 7 app comparator tool tests were removed after native parity).
+- Deferred: custom error pages; dev-only browser harness for U02/U03; cold-install and external-consumer validation (P8); delete (decided against for 0.1); `--prefer-lowest` and the GitHub workflow (repo not pushed).
 - Blocked: nothing. Frictions are listed below.
-- Recommendation: **candidate 0.1** after a maintainer review and a real-browser pass. Do not tag or publish from the spike.
+- Recommendation: finish P8 evidence (cold install, browser harness, lowest dependencies, API inventory) before freezing 0.1. Do not tag or publish from the spike.
 
 ## Dependency evidence
 
@@ -34,9 +34,9 @@ Last update: 2026-12-04.
 | Authentication / guard | Identity stays app-owned (`Demo\Auth\ResolveUser`, permission name). The package ships `AdminGuard(permission, ?loginRoute)` on Kaly's `Authentication`: anonymous → 303 login (or 403), missing permission → 403; `Admin::mount()` always installs it | Deny by default becomes structural instead of documented, and removes per-app guard boilerplate. Uses only Kaly auth primitives. |
 | Mobile navigation without JS | `<details>` nav visible below 64rem (`assets/admin.css`) | Actual's drawer needs JS/Invoker Commands. |
 | Tooling | Mago only (no PHPStan), kaly-tests (no PHPUnit), PHP ^8.3 | Matches kaly-demo-app (Mago + kaly-tests) and libraries (^8.3). |
-| Resource registration / representation | **No resource class.** The app declares routes + nav, passes a `ListSpec` (allowed sorts/operators) and maps `ListSort`/`ListFilter` to its own SQL. `ListQuery`/`ListPage` are the only package list contracts | Reflection-driven resources were rejected. The list page is an app template; `_customers-table` is shared by HTML and the grid fallback. Tenant scoping stays in the repository; the package never sees a tenant. |
+| Resource registration / representation | **No resource class.** The app declares routes + nav, a `ListSpec`, a `ListDefinition` (columns/filters/actions) and maps `ListSort`/`ListFilter` to its own SQL. `ListQuery`/`ListPage` remain the data contracts; `ListResponder` is presentation only | Reflection-driven resources were rejected. One package `@admin/list` template serves four lists; custom cell templates stay app-owned. Tenant scoping stays in the repository; the package never sees a tenant. |
 | Query shape and transport mapping | Parse data-grid's query string directly for HTML and JSON (`page`, `pageSize`, `search`, `sort[i][field|direction]`, `filters[f][operator|value]`). Unknown keys/fields/operators/directions → 400; `pageSize` capped by the spec (100 customers); out-of-range page = empty page, not an error | Q04 asserts identical IDs/order/total; Q02/Q03/Q05 cover rejection, injection-like values and empty pages. `meta` adds `unfilteredTotal`, `page`, `pageSize`, filter options. |
-| JS enhancement and fallback | **Opt-in**: `/customers/grid` and `/products/grid` load data-grid; the plain page has no JS. The grid embeds `initialQuery`/`initialResult` from the same `ListQuery`/`ListPage` as `/data`, so the first load uses the server rows and keeps page/sort/filters | data-grid 3.12.0 `data-state` block; JSON_HEX_TAG; U01 asserts the decoded block equals the JSON endpoint and the rendered row IDs. Plain page remains fully functional without JS. |
+| JS enhancement and fallback | **Standard list**: one page loads data-grid, server-renders the table and record links, and embeds optional `initialQuery`/`initialResult` from the same `ListQuery`/`ListPage` as `/data`. With JS, data-grid owns search/sort/filter/pagination; without JS, a `noscript` form and links remain. Failed Tasks use a local grid without `/data`. | data-grid 3.12.0 declarative table + `data-state`; JSON_HEX_TAG; U01 asserts the decoded block equals the JSON endpoint and rendered row IDs. Chromium run confirmed sort/filter requests, actions and the local tasks grid. |
 | Form integration and ownership | kaly-forms owns presentation; the app owns the schema and validation. `FormFactory` gets the shipped `ActualProfile`; each form has a `RequestInput` DTO (the allow-list) and `ValidatableInput` rules; `InputMapperInterface::mapResult()` → 422 with `FormError`s or 303 after the domain call. CSRF stays Kaly's hidden `_csrf` + module middleware. | F01–F04, P03.settings. `InputResult::values()` is raw input: the app never persists it. Mass assignment is impossible because only DTO constructor properties are read (F03). `FormErrors` (validation → `FormError`) remains app code. |
 | Record-level authorization | Guard checks `ADMIN_ACCESS`; each edit/archive/retry handler checks its own permission (`CUSTOMERS_UPDATE`, `TASKS_RETRY`, `SETTINGS_UPDATE`), then looks the record up **with the tenant in the WHERE clause**. A missing record is a 404, so a cross-tenant id does not disclose existence. | R04 (reader 403), R05 (cross-tenant 404 on read/edit/archive/update/retry), A03 (409 on impossible transition). Buttons are hidden too, but every direct request is checked. |
 | Flash messages | Package `Flash` on Kaly's `SessionInterface`: `add(type, message)` before a redirect, `take()` on the next render. The layout renders `messages` passed by the page; output is escaped there. | F01, P03.settings and A02.archive show a message once and not on reload. No new Kaly primitive and no query-string status. |
@@ -176,8 +176,8 @@ Last update: 2026-12-04.
   definitions. `composer catalog:strict` exits 1 for exactly those three.
 - **Parity before removal:** the native report matched the 6a comparator on
   counts, missing IDs and the 7 uncatalogued tool tests at the same catalog
-  content. The 6a comparator was then deleted; the catalog SHA-256 is now
-  `58f24b4…` after the documentation-only catalog edit.
+  content. The 6a comparator was then deleted; later documentation-only catalog
+  edits change the SHA-256 without changing the scenario definitions.
 - **Reporting:** canonical titles appear in text, plan JSON and run JSON;
   `--id` and `file::name` identities are unchanged; JUnit contains no catalog
   metadata; the `catalog` field is absent when no catalog is active.
@@ -199,10 +199,45 @@ Last update: 2026-12-04.
   completeness gate remains in Kaly Admin; only the catalog document and the
   `composer catalog` wrappers do.
 
+## P7 — Productivity consolidation
+
+- **Scope:** prototype first in the demo, then promote only the stable parts.
+  No Resource abstraction, reflection, ORM coupling or extension points.
+- **Standard list:** `ListResponder`, `ListColumn`, `ListAction` and
+  `ListDefinition` now own the HTML/JSON split, data-grid wiring, optional
+  initial state, row-action decoration and filter metadata. The package template
+  `@admin/list` replaces eight resource-specific templates.
+- **Routes and fallbacks:** `/customers/grid` and `/products/grid` are removed.
+  The standard list loads data-grid, server-renders the table and record links,
+  and keeps search/filter/sort/pagination in a `noscript` form. Customers,
+  Products and Invoices remain server-paginated; failed Tasks are a local
+  data-grid with no JSON endpoint.
+- **Actions:** row actions are declared in PHP with real URLs and explicit
+  permission/status predicates. The same declaration feeds the fallback links,
+  data-grid `row.$actions` and the JSON response. No generic action executor.
+- **Measurements:** app-owned list code drops from 966 to 512 lines; shared
+  package code adds 490 lines (241 classes, 249 templates). Total repository
+  list code is 1002 lines, up 36 (3.7 %). Per-resource app list code drops from
+  306/305/199/156 to 116/149/106/141 for Customers/Products/Invoices/Tasks.
+  Full method and decision: [docs/p7-productivity.md](docs/p7-productivity.md).
+- **Validation:** `composer test` green (46 tests / 341 assertions); catalog
+  49/46/3 with 0 unknown/duplicate/uncatalogued. A real Chromium run confirmed
+  grid initialization without a first data request, one request per sort/filter,
+  correct row actions (inactive products omit Deactivate), and the local Tasks
+  grid with Retry. No console errors.
+- **Decision:** promote the responder and standard templates because four
+  distinct lists validated them and they centralize the progressive-enhancement
+  contract. Keep `ListSpec`/`ListQuery`/`ListPage`; the experiment found no
+  unnecessary complexity there. The 35-line increase is accepted as the cost of
+  a package-level list boundary; the alternative (demo-only) is recorded in the
+  P7 document.
+- **Deferred:** real-browser U02/U03 automation, narrow-viewport/keyboard
+  checks and cold-install/external-consumer validation belong to P8.
+
 ## Remaining questions before 0.1
 
 - Security gaps: no browser-level CSRF/JS automation; the data-grid JS path is asserted at the markup/state-block/contract level. Delete is intentionally absent; create is app-owned and demonstrated on Products.
-- Integration gaps: the `ListResponder`/standard-template prototype is not implemented; no custom error pages; `--prefer-lowest` not run.
-- Breaking or unstable APIs: everything in `src/` is spike-level. Candidate 0.1 contracts are `Admin`, `AdminGuard`, `Shell`/`NavItem`, `ListSpec`/`ListQuery`/`ListPage`/`ListSort`/`ListFilter`, `Flash`.
+- Integration gaps: P8 still needs automated cold install, production asset publication, external-consumer install, a dev-only browser harness (U02/U03), template-override verification, `--prefer-lowest` and `composer validate --strict`; no custom error pages.
+- Breaking or unstable APIs: everything in `src/` is spike-level. Candidate 0.1 contracts are `Admin`, `AdminGuard`, `Shell`/`NavItem`, `ListSpec`/`ListQuery`/`ListPage`/`ListSort`/`ListFilter`, `ListColumn`/`ListAction`/`ListDefinition`/`ListResponder`, `Flash`.
 - Test catalog gaps: U02 (JavaScript enhancement), U03 (narrow viewport/keyboard) and U04 (cold install) are documented but unimplemented. Phase 6b is adopted on kaly-tests 0.8.0; the app comparator is gone.
-- Proposed next smallest change: prototype the `ListResponder`, then maintainer review + real-browser pass, then freeze/tag 0.1 only with approval.
+- Proposed next smallest change: complete P8 evidence (cold install, browser harness, lowest dependencies, public API inventory, getting-started recipe), then freeze/tag 0.1 only with approval.

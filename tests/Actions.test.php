@@ -251,7 +251,9 @@ return [
 
     test('A02.retry', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
-        expect($demo->body('/admin/tasks'))->toContain('task-1001');
+        $list = $demo->body('/admin/tasks');
+        expect($list)->toContain('task-1001')->toContain('<data-grid')->toContain('data-action="retry"');
+        expectResponse($demo->client->get('/admin/tasks/data')->response(), 'no task JSON endpoint')->toHaveStatus(404);
 
         $token = $demo->csrfToken('/admin/tasks/task-1001/retry');
         $response = $demo->client->post('/admin/tasks/task-1001/retry', ['form' => ['_csrf' => $token]])->response();

@@ -1,6 +1,6 @@
 # Contracts — implemented in the spike
 
-**Status after P4:** the contracts below are the ones exercised by the demo and
+**Status after P7:** the contracts below are the ones exercised by the demo and
 the tests. The package still has no released public API; everything may change
 before 0.1. The original "Resource/DataSource/Action class" sketches were not
 implemented and are kept here only as rejected design directions.
@@ -16,12 +16,17 @@ implemented and are kept here only as rejected design directions.
 | `ListQuery::fromQuery(array, ListSpec)` | Validated data-grid query for HTML and JSON; 400 on unknown/invalid input. | Q01, Q02, Q04 |
 | `ListPage(rows, total, query)` | Projected rows + scoped total + `{rows,total,hasMore,meta}`. | Q04, R06 |
 | `ListSort`, `ListFilter` | One requested sort/filter value. | Q01 |
+| `ListColumn(field, label, ?filter, ?cellTemplate)` | One explicit list column and optional cell presentation. | P02, P05.list |
+| `ListAction(name, label, href, intent, confirm, visible)` | One row action with an application-resolved URL and visibility predicate. | P02, P05.list, A02.retry |
+| `ListDefinition(nav, title, description, route, columns, endpoint, filters, actions, template, ...)` | Application-owned description of one standard list; `template` can point at an app override. | P02, P05.list, Q06 |
+| `ListResponder::view/data/local/meta` | Shared HTML/JSON/data-grid boundary, optional state, action decoration and filter metadata. | P02, P05.list, Q06, U01.* |
 | `Flash::add()` / `Flash::take()` | One-shot messages on Kaly's `SessionInterface`. | F01, P03.settings |
 
 There is **no** `Resource`, `ResourceRegistry`, `Navigation`, `Query`,
-`PageResult`, `DataSource`, `Action` or `Column` class. A resource is the
-application's controller + routes + repository + template; the package only
-supplies the list query and the shell.
+`PageResult`, `DataSource` or generic `Action` class. `ListColumn`/`ListAction`/
+`ListDefinition` describe one list; they do not create or mutate resources. A
+resource is still the application's controller + routes + repository + rows;
+the package supplies the query, the standard list boundary and the shell.
 
 ## List contract
 
@@ -30,7 +35,9 @@ HTML GET params OR data-grid request
     -> ListQuery::fromQuery($request->getQueryParams(), $spec)   // 400 on bad input
     -> application repository: tenant scope + allowlisted mapping + parameters
     -> ListPage (projected rows + total)
-    -> HTML template OR JsonResult {rows,total,hasMore,meta}
+    -> ListDefinition (columns, filters, real row-action URLs)
+    -> ListResponder::view/data
+    -> @admin/list + data-grid state OR JsonResult {rows,total,hasMore,meta}
 ```
 
 - Query shape: `page`, `pageSize`, `search`, `sort[i][field|direction]`,
@@ -43,10 +50,17 @@ HTML GET params OR data-grid request
 - The same `ListPage` feeds both transports; Q04 asserts equal IDs, order and
   total. `meta.unfilteredTotal` and filter options are added by the application
   for data-grid.
-- The enhanced data-grid page is opt-in and embeds the same query and page as a
-  `data-state` block (`initialQuery`/`initialResult`), so the first load uses the
-  server rows instead of refetching. The plain HTML page is the supported no-JS
-  path.
+- The standard list loads data-grid and embeds the same query and page as an
+  optional `data-state` block (`initialQuery`/`initialResult`), so the first
+  load can use the server rows instead of refetching. The server-rendered table
+  is the no-JS fallback; search/filter/sort/pagination live in a `noscript`
+  form, so visible controls are not duplicated.
+- Row actions are links with real URLs. The same `ListAction` declarations feed
+  the fallback markup, `row.$actions` in the JSON response and data-grid's
+  actions column. The application still authorizes the target handler; the
+  responder never executes a domain operation.
+- A list with no server pagination (for example failed tasks) uses
+  `ListResponder::local()`: one local data-grid table, no fake JSON endpoint.
 
 ## Form and record contract
 
@@ -92,7 +106,10 @@ not disclose existence or data.
 ## Extension seams
 
 1. Add an ordinary Kaly controller + template for a custom page.
-2. Declare routes/nav explicitly and add a `ListSpec` + repository for a list.
+2. For an ordinary list, declare routes/nav, a `ListSpec` + repository, and a
+   `ListDefinition` with columns/filter options/row actions. Use
+   `ListResponder` and the `@admin/list` template; add a custom cell template
+   only when the default escaped text is not enough.
 3. Use application services for forms/actions; use Kaly DI for composition.
 
 No event lifecycle, hook catalogue, plugin manager, generic field registry or

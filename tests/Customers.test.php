@@ -32,7 +32,7 @@ return [
         expect($html)->notToContain('c-2004');
         expect($html)->toContain('Eve &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
         expect($html)->notToContain('<script>alert');
-        expect($html)->notToContain('<script');
+        expect($html)->toContain('data-grid.min.js');
     }),
 
     test('Q04', static function (DemoApp $demo): void {
@@ -162,27 +162,25 @@ return [
     test('U01.plain', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
-        $plain = $demo->body('/admin/customers');
-        expect($plain)->toContain('class="table"');
-        expect($plain)->notToContain('<script');
-        expect($plain)->notToContain('data-grid');
-
-        $grid = $demo->client->get('/admin/customers/grid')->response();
-        expectResponse($grid, 'enhanced')->toHaveStatus(200);
-        $html = (string) $grid->getBody();
+        $html = $demo->body('/admin/customers');
+        expect($html)->toContain('<table class="table"');
         expect($html)->toContain('<data-grid');
         expect($html)->toContain('src="/admin/customers/data"');
         expect($html)->toContain('/admin/vendor/data-grid/3.12.0/data-grid.min.js');
         expect($html)->toContain('/admin/vendor/data-grid/3.12.0/theme-actual.css');
+        expect($html)->toContain('<noscript>');
         expect($html)->toContain('Eve &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
         expect(htmlRowIds($html))->notToBe([]);
+        expectResponse($demo->client->get('/admin/customers/grid')->response(), 'removed grid route')->toHaveStatus(
+            404,
+        );
     }),
 
     test('U01.grid', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
         $query = 'page=2&pageSize=2&sort[0][field]=name&sort[0][direction]=desc&filters[status][value]=active';
-        $html = $demo->body('/admin/customers/grid?' . $query);
+        $html = $demo->body('/admin/customers?' . $query);
         $state = htmlStateBlock($html);
 
         $initialQuery = $state['initialQuery'] ?? null;

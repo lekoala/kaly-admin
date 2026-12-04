@@ -6,9 +6,12 @@ namespace Demo\Http;
 
 use Demo\Auth\DemoUser;
 use Demo\Customers\CustomerRepository;
+use Kaly\Admin\List\ListAction;
+use Kaly\Admin\List\ListColumn;
+use Kaly\Admin\List\ListDefinition;
 use Kaly\Admin\List\ListPage;
 use Kaly\Admin\List\ListQuery;
-use Kaly\Admin\Shell;
+use Kaly\Admin\List\ListResponder;
 use Kaly\Core\AbstractController;
 use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\JsonResult;
@@ -16,70 +19,75 @@ use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * One read model, two transports: the plain HTML page and the data-grid JSON
- * endpoint parse the same ListQuery and call the same tenant-scoped repository.
+ * One explicit read model and one standard list. The same query and row
+ * actions drive the server-rendered fallback and the data-grid endpoint.
  */
 final class CustomersController extends AbstractController
 {
     public function __construct(
         ServerRequestInterface $request,
-        private readonly Shell $shell,
         private readonly CustomerRepository $customers,
+        private readonly ListResponder $lists,
     ) {
         parent::__construct($request);
     }
 
     public function index(): View
     {
-        return $this->render('admin/customers');
-    }
+        [$query, $page] = $this->page();
+        $definition = $this->definition();
 
-    /**
-     * Opt-in enhancement: this page is the only one loading data-grid assets.
-     */
-    public function grid(): View
-    {
-        return $this->render('admin/customers-grid', $this->listMeta());
+        return $this->lists->view($definition, $query, $page, $this->meta($definition));
     }
 
     public function data(): JsonResult
     {
-        [$query, $page] = $this->page();
+        [, $page] = $this->page();
+        $definition = $this->definition();
 
-        return JsonResult::of($page->toArray($this->listMeta()), headers: ['Cache-Control' => 'no-store']);
+        return $this->lists->data($definition, $page, $this->meta($definition));
     }
 
-    /**
-     * Metadata shared by the JSON endpoint and the grid's initial state.
-     *
-     * @return array<string,mixed>
-     */
-    private function listMeta(): array
+    private function definition(): ListDefinition
     {
-        return [
-            'unfilteredTotal' => $this->customers->countAll($this->tenant()),
-            'filters' => [
+        return new ListDefinition(
+            nav: 'admin:customers',
+            title: 'Customers',
+            description: 'Tenant-scoped customer list. The same query feeds the server-rendered table and the JSON endpoint.',
+            route: 'admin:customers',
+            endpoint: 'admin:customers:data',
+            columns: [
+                new ListColumn('id', 'ID'),
+                new ListColumn('name', 'Name'),
+                new ListColumn('email', 'Email'),
+                new ListColumn('status', 'Status', filter: 'select', cellTemplate: '@admin/_list-status'),
+                new ListColumn('updatedAt', 'Updated', cellTemplate: '@admin/_list-time'),
+            ],
+            filterOptions: [
                 'status' => [
                     ['value' => 'active', 'text' => 'Active'],
                     ['value' => 'archived', 'text' => 'Archived'],
                 ],
             ],
-        ];
+            rowActions: [
+                new ListAction(
+                    name: 'view',
+                    label: 'View',
+                    href: fn(array $row): string => $this->ctx()->url('admin:customers:show', [
+                        'id' => (string) ($row['id'] ?? ''),
+                    ]),
+                ),
+            ],
+            emptyText: 'No customers match this query.',
+        );
     }
 
     /**
-     * @param array<string,mixed> $meta
+     * @return array<string,mixed>
      */
-    private function render(string $template, array $meta = []): View
+    private function meta(ListDefinition $definition): array
     {
-        [$query, $page] = $this->page();
-
-        return View::of($template, [
-            'shell' => $this->shell,
-            'query' => $query,
-            'page' => $page,
-            'meta' => $meta,
-        ]);
+        return $this->lists->meta($this->customers->countAll($this->tenant()), $definition->filterOptions);
     }
 
     /**

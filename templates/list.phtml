@@ -1,0 +1,223 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * One standard list page. Server-rendered rows are the no-JS fallback and,
+ * when the definition enables it, data-grid's optional initial state.
+ *
+ * @kaly-template
+ * @var Kaly\Tpl\HtmlView $v
+ * @var Kaly\Admin\Shell $shell
+ * @var Kaly\Admin\List\ListDefinition $definition
+ * @var Kaly\Admin\List\ListQuery $query
+ * @var Kaly\Admin\List\ListPage|null $page
+ * @var array<string,mixed> $meta
+ * @var string|null $error
+ * @var list<array{type:string,message:string}> $messages
+ * @var Kaly\Router\UrlView $url
+ * @var Kaly\Asset\AssetView $asset
+ */
+$v->layout('@admin/layout', [
+    'shell' => $shell,
+    'current' => $definition->nav,
+    'messages' => $messages,
+]);
+$v->title($definition->title);
+
+$activeSort = $query->sort[0] ?? null;
+$pageCount = $page?->pageCount() ?? 1;
+$hasActions = $definition->rowActions !== [];
+$state = $definition->remote && $definition->initialState && $page !== null
+    ? json_encode($page->toInitialState($meta), JSON_THROW_ON_ERROR | JSON_HEX_TAG)
+    : null;
+
+$filterValue = static function (string $field) use ($query): string {
+    $filter = $query->filters[$field] ?? null;
+    if ($filter === null || !is_string($filter->value)) {
+        return '';
+    }
+
+    return $filter->value;
+};
+
+$v->push('head');
+?>
+    <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/data-grid/3.12.0/data-grid.min.css')) ?>">
+    <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/data-grid/3.12.0/theme-actual.css')) ?>">
+<?php
+$v->end();
+
+$v->push('scripts');
+?>
+    <script type="module" src="<?= $v->url($asset('@admin/vendor/data-grid/3.12.0/data-grid.min.js')) ?>"></script>
+<?php
+$v->end();
+?>
+<hgroup>
+    <h1><?= $v->e($definition->title) ?></h1>
+    <p class="muted"><?= $v->e($definition->description) ?></p>
+</hgroup>
+
+<?php foreach ($definition->headerActions as $action): ?>
+    <a class="btn <?= $v->attr(($action['intent'] ?? 'neutral') === 'primary' ? 'primary' : 'neutral outline') ?>" href="<?= $v->attr($action['href']) ?>"><?= $v->e($action['label']) ?></a>
+<?php endforeach ?>
+
+<?php if ($error !== null): ?>
+<section class="alert danger" role="alert"><?= $v->e($error) ?></section>
+<?php endif ?>
+
+<?php if ($page !== null && $definition->remote): ?>
+<noscript>
+    <form class="cluster" method="get" action="<?= $v->url($url($definition->route)) ?>">
+<?php if ($definition->searchable): ?>
+        <label class="field">
+            <span class="field-label">Search</span>
+            <input class="input" type="search" name="search" value="<?= $v->attr($query->search) ?>" placeholder="Search">
+        </label>
+<?php endif ?>
+<?php foreach ($definition->columns as $column): ?>
+<?php if ($column->filter === null): ?>
+<?php continue ?>
+<?php endif ?>
+<?php if ($column->filter === 'select'): ?>
+        <label class="field">
+            <span class="field-label"><?= $v->e($column->label) ?></span>
+            <select class="select" name="filters[<?= $v->attr($column->field) ?>][value]">
+                <option value="">All</option>
+<?php foreach ($definition->filterOptions[$column->field] ?? [] as $option): ?>
+                <option value="<?= $v->attr($option['value']) ?>"<?= $filterValue($column->field) === $option['value'] ? ' selected' : '' ?>><?= $v->e($option['text']) ?></option>
+<?php endforeach ?>
+            </select>
+            <input type="hidden" name="filters[<?= $v->attr($column->field) ?>][operator]" value="eq">
+        </label>
+<?php else: ?>
+        <label class="field">
+            <span class="field-label"><?= $v->e($column->label) ?></span>
+            <input class="input" type="search" name="filters[<?= $v->attr($column->field) ?>][value]" value="<?= $v->attr($filterValue($column->field)) ?>">
+            <input type="hidden" name="filters[<?= $v->attr($column->field) ?>][operator]" value="contains">
+        </label>
+<?php endif ?>
+<?php endforeach ?>
+        <label class="field">
+            <span class="field-label">Sort</span>
+            <select class="select" name="sort[0][field]">
+<?php foreach ($definition->columns as $column): ?>
+                <option value="<?= $v->attr($column->field) ?>"<?= $activeSort?->field === $column->field ? ' selected' : '' ?>><?= $v->e($column->label) ?></option>
+<?php endforeach ?>
+            </select>
+        </label>
+        <label class="field">
+            <span class="field-label">Direction</span>
+            <select class="select" name="sort[0][direction]">
+                <option value="asc"<?= $activeSort?->direction !== 'desc' ? ' selected' : '' ?>>Ascending</option>
+                <option value="desc"<?= $activeSort?->direction === 'desc' ? ' selected' : '' ?>>Descending</option>
+            </select>
+        </label>
+        <input type="hidden" name="pageSize" value="<?= $v->attr($query->pageSize) ?>">
+        <button class="btn primary" type="submit">Apply</button>
+        <a class="btn neutral ghost" href="<?= $v->url($url($definition->route)) ?>">Reset</a>
+    </form>
+
+    <nav aria-label="Pagination">
+        <ol class="pagination">
+            <li>
+<?php if ($query->page > 1): ?>
+                <a class="btn ghost" href="<?= $v->url($url($definition->route, $query->withPage($query->page - 1)->toArray())) ?>">Previous</a>
+<?php else: ?>
+                <span aria-disabled="true">Previous</span>
+<?php endif ?>
+            </li>
+            <li><span aria-current="page">Page <?= $v->e($query->page) ?> of <?= $v->e($pageCount) ?></span></li>
+            <li>
+<?php if ($query->page < $pageCount): ?>
+                <a class="btn ghost" href="<?= $v->url($url($definition->route, $query->withPage($query->page + 1)->toArray())) ?>">Next</a>
+<?php else: ?>
+                <span aria-disabled="true">Next</span>
+<?php endif ?>
+            </li>
+        </ol>
+    </nav>
+</noscript>
+<?php endif ?>
+
+<?php if ($page !== null): ?>
+<data-grid
+<?php if ($definition->remote && $definition->endpoint !== null): ?>
+    src="<?= $v->url($url($definition->endpoint)) ?>"
+<?php endif ?>
+<?php if ($definition->searchable): ?>
+    searchable
+<?php endif ?>
+<?php if ($definition->filterable): ?>
+    filterable
+<?php endif ?>
+    sortable
+    row-key="id"
+    page-size="<?= $v->attr($query->pageSize) ?>"
+    page-sizes="10,25,50,100"
+    no-data="<?= $v->attr($definition->emptyText) ?>"
+<?php if ($hasActions): ?>
+    row-actions
+<?php endif ?>
+>
+<?php if ($state !== null): ?>
+    <script type="application/json" data-state><?= $state ?></script>
+<?php endif ?>
+    <table class="table" data-total="<?= $v->attr($page->total) ?>" data-page-size="<?= $v->attr($query->pageSize) ?>">
+        <thead>
+            <tr>
+<?php foreach ($definition->columns as $column): ?>
+<?php
+$isActive = $activeSort?->field === $column->field;
+?>
+                <th data-field="<?= $v->attr($column->field) ?>"<?php if ($column->filter === 'select'): ?> data-filter="select"<?php endif ?><?php if ($isActive): ?> data-sort="<?= $v->attr($activeSort->direction) ?>"<?php endif ?>><?= $v->e($column->label) ?></th>
+<?php endforeach ?>
+<?php if ($hasActions): ?>
+                <th data-actions>Actions</th>
+<?php endif ?>
+            </tr>
+        </thead>
+        <tbody>
+<?php if ($page->rows === []): ?>
+            <tr><td colspan="<?= $v->attr(count($definition->columns) + ($hasActions ? 1 : 0)) ?>"><?= $v->e($definition->emptyText) ?></td></tr>
+<?php endif ?>
+<?php foreach ($page->rows as $row): ?>
+<?php
+/** @var array<string,mixed> $row */
+$value = $row['id'] ?? '';
+?>
+            <tr data-row-key="<?= $v->attr($value) ?>">
+<?php foreach ($definition->columns as $column): ?>
+<?php $cellValue = $row[$column->field] ?? ''; ?>
+                <td data-value="<?= $v->attr(is_scalar($cellValue) ? (string) $cellValue : '') ?>">
+<?php if ($column->cellTemplate !== null): ?>
+<?= $v->inc($column->cellTemplate, ['row' => $row, 'value' => $cellValue]) ?>
+<?php else: ?>
+<?= $v->e($cellValue) ?>
+<?php endif ?>
+                </td>
+<?php endforeach ?>
+<?php if ($hasActions): ?>
+                <td data-actions>
+<?php
+/** @var list<array{name:string,label:string,href:string,intent:string,confirm?:string}> $rowActions */
+$rowActions = $row['$actions'] ?? [];
+?>
+<?php foreach ($rowActions as $action): ?>
+                    <a class="btn neutral ghost sm" data-action="<?= $v->attr($action['name']) ?>" href="<?= $v->attr($action['href']) ?>"><?= $v->e($action['label']) ?></a>
+<?php endforeach ?>
+                </td>
+<?php endif ?>
+            </tr>
+<?php endforeach ?>
+        </tbody>
+    </table>
+<?php foreach ($definition->columns as $column): ?>
+<?php if ($column->cellTemplate === null): ?>
+<?php continue ?>
+<?php endif ?>
+    <template data-cell="<?= $v->attr($column->field) ?>"><?= $v->inc($column->cellTemplate, ['row' => [], 'value' => null]) ?></template>
+<?php endforeach ?>
+</data-grid>
+<?php endif ?>

@@ -1,5 +1,9 @@
 # P5 — Productivity exercise: Products vs Customers
 
+> **P7 follow-up:** the list responder was prototyped on four list surfaces and
+> promoted; see [p7-productivity.md](p7-productivity.md). The P5 measurements
+> below are kept as the historical baseline and are not rewritten.
+
 **Question:** with a second, deliberately ordinary resource, what does it cost
 a developer to administer a new resource, and does that justify another package
 primitive?

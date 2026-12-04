@@ -10,7 +10,7 @@
 | kaly-tpl | 0.6.2 | **0.7.0** | Ordered paths per namespace: `prependPath()` for application overrides, `appendPath()` for fallbacks; fallback applies only to missing files. The package keeps `setPath('admin', …)`; an app can now override one template without copying the namespace. |
 | kaly-forms | 0.3.0 | **0.4.0** | `Kaly\Forms\Theme\ActualTheme` and `ActualProfile` ship in the package. The demo binds `ActualProfile::create()` and the copied `Demo\Forms\ActualTheme` was deleted. |
 | kaly-tests | 0.6.0 | **0.8.0** | Evidence/observability options (`--events`, `--progress`, file dependencies, `--id`) plus optional Markdown catalogs: `--catalog=FILE`, `--catalog-check`, `--require-complete`, canonical titles in text/plan/run JSON and a `kind: "catalog"` report. The `test()`/`expect()` API used here is unchanged; the app comparator was removed. |
-| data-grid | 3.11.0 | **3.12.0** | `<script type="application/json" data-state>` declares `initialQuery` and `initialResult`; the first load adopts the server rows. The demo's grid pages embed it. |
+| data-grid | 3.11.0 | **3.12.0** | Declarative `<table>` drives columns/cells/actions; `<script type="application/json" data-state>` declares `initialQuery`/`initialResult` and skips the first fetch; server `row.$actions` and `meta.actions` are supported. The standard list template uses all four. |
 | mago | 1.62.0 | **1.63.2** | Config version 1.63; the analyzer's new error code is fixed and `prefer-static-closure` is enforced at warning level. |
 
 No known upstream blocker remains for the list prototype. A real-browser pass
@@ -92,7 +92,7 @@ Sources: Packagist/npm releases installed in this repo, local checkouts under `~
 
 - No auto-escape: `$v->e()`, `attr()`, `url()` (unsafe schemes → `#`), `attrs()`, `json()`; trusted markup only through `Kaly\Tpl\Html`.
 - One directory per namespace; `addPath()` **replaces**. No per-file override cascade → an app module named `Admin` must not have a `templates/` folder (it would replace `@admin`). Overriding a single package template is an open question.
-- `push('name')`/`end()` + `stack('name')` carry per-page `<head>`/script markup into the layout; the layout renders `$v->stack('head')` and `$v->stack('scripts')`. Exercised by the opt-in data-grid page.
+- `push('name')`/`end()` + `stack('name')` carry per-page `<head>`/script markup into the layout; the layout renders `$v->stack('head')` and `$v->stack('scripts')`. Exercised by the standard list pages.
 - `inc()` = isolated include (sees its data, globals, shared data). Blocks are global to a render.
 - kaly-forms interop: `<?= $form ?>` works; `$v->e($form)` double-escapes; `$v->raw($form)` is a TypeError (`Kaly\Forms\Html` ≠ `Kaly\Tpl\Html`).
 

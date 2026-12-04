@@ -5,12 +5,13 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 ## Where things stand (2026-12-04)
 
 - P0/P1 done: guarded admin module, shared shell, custom pages (dashboard, settings), assets without Node and deployment docs, R02 non-default prefix proven. Flash arrived with P3.
-- P2 done: tenant-scoped customers list over SQLite; one `ListQuery` serves HTML and `/{resource}/data` JSON; allowlisted sort/filter, capped page size, Q04 parity; opt-in data-grid page that starts from a server-rendered `data-state` block; invoices external-style fake with a safe 502 path.
+- P2 done: tenant-scoped customers list over SQLite; one `ListQuery` serves HTML and `/{resource}/data` JSON; allowlisted sort/filter, capped page size, Q04 parity; data-grid standard list that starts from an optional server-rendered `data-state` block; invoices external-style fake with a safe 502 path.
 - P3 done: customer detail/edit with kaly-forms + Kaly CSRF/InputMapper, archive with confirmation, failed-task retry, settings form, package `Flash`. Record-level permission and tenant scoping are checked in every handler.
 - P4 done: adopter guide, architecture/contract docs and audit fixes. Candidate 0.1, **not tagged or published**.
-- P5 done: a second ordinary resource (Products) with list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav and separate create/update/deactivate permissions. Create is app-owned with DB-enforced per-tenant SKU uniqueness. Absolute budget and duplication are in `docs/p5-productivity.md`: **no Resource class**; a list responder/standard templates is the next prototype now that the upstream kaly-tpl/data-grid changes landed. No third resource. Delete remains absent.
+- P5 done: a second ordinary resource (Products) with list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav and separate create/update/deactivate permissions. Create is app-owned with DB-enforced per-tenant SKU uniqueness. Absolute budget and duplication are in `docs/p5-productivity.md`: **no Resource class**. No third resource. Delete remains absent.
 - P6a/P6b done: a Markdown test catalog (`docs/test-catalog.md`) with identifier-only PHP tests and **native** kaly-tests 0.8.0 completeness reporting (`composer catalog`). It reports 49 documented, 46 implemented, 3 missing (U02/U03/U04), no unknown/duplicate references and no uncatalogued definitions. The 6a app comparator (844 lines) was removed after parity; no production `src/` change.
-- `composer test` is green (format, lint, analyze, guard, 46 tests / 335 assertions). Keep it green on every commit.
+- P7 done: one standard list responder/template now serves Customers, Products, Invoices and failed Tasks. `/customers/grid`, `/products/grid` and eight list templates are gone; row actions, filters and data-grid state are explicit PHP. App list code dropped to 512 lines with 490 shared package lines; the tradeoff is recorded in `docs/p7-productivity.md`. No Resource/reflection/ORM.
+- `composer test` is green (format, lint, analyze, guard, 46 tests / 341 assertions). Keep it green on every commit.
 - Dependencies updated to Kaly 0.18.0, kaly-tpl 0.7.0, kaly-forms 0.4.0, kaly-tests 0.8.0, data-grid 3.12.0 and mago 1.63.2. The demo uses `App::addAssetSource()` and kaly-forms `ActualProfile`; the copied `Demo\Forms\ActualTheme` is gone.
 - Git: local repo on `main`, **no remote**. Do not push, tag or publish without maintainer approval.
 
@@ -34,6 +35,7 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 - Tests are kaly-tests files `tests/*.test.php` returning `[test(...)]`; parameters come from `tests/resources.php` (one booted `DemoApp` per test, in-memory sessions, throw-away SQLite file). Name tests with the catalog scenario ID they implement, identifier only (`Q04`, `U01.plain`); the catalog owns the title. kaly-tests validates catalog references during discovery and `composer catalog` checks global completeness. Drive real HTTP through `$demo->client`; `$demo->signInAs('alice')` and `$demo->csrfToken($path)` are the helpers. `tests/helpers.php` has `htmlRowIds()`, `jsonBody()`, `jsonRows()`, `jsonMeta()`, `jsonInt()`, `jsonRowId()`.
 - Demo fixtures: `alice` (editor, tenant A), `nina` (product creator only, tenant A), `rita` (reader, tenant A), `bob` (editor, tenant B), `victor` (no admin access). Alice/Bob have `CUSTOMERS_UPDATE`, `PRODUCTS_CREATE`, `PRODUCTS_UPDATE`, `PRODUCTS_DEACTIVATE`, `TASKS_RETRY`, `SETTINGS_UPDATE`; Nina has only `PRODUCTS_CREATE` beyond `ADMIN_ACCESS`; Rita has only `ADMIN_ACCESS`. Alice's name and the customer `c-1004` contain markup on purpose (escaping checks). Customers, products, tasks and settings live in SQLite; invoices are an in-memory fake that can be switched to a failing upstream with `DEMO_INVOICES_FAIL=1`.
 - List queries use data-grid's shape for both transports: `page`, `pageSize`, `search`, `sort[i][field|direction]`, `filters[f][operator|value]`. Add public fields to `CustomerRepository::listSpec()` / `ProductRepository::listSpec()` and map them in the repository; never accept a field as an SQL identifier.
+- Standard lists use `Kaly\Admin\List\ListDefinition` + `ListResponder` and the package `@admin/list` template. Define columns, filter options and row actions in the controller; the application still loads rows, enforces tenant/permissions and owns custom cell templates. Do not add a resource-specific list page/table/grid template for an ordinary list. `ListAction` hrefs are real URLs; never add a generic action executor.
 - Forms: every form has a `RequestInput` DTO (the only allow-list), `ValidatableInput` rules, and a presentation class (`CustomerForm`, `ProductForm`, `SettingsForm`) built on `FormFactory`/`Fields`. `ProductForm::build()` serves both create and edit. Use `InputMapperInterface::mapResult()` and re-render with 422 + `FormErrors` (a 400 from `status()` is intentionally shown as 422 for forms). Never persist `InputResult::values()`.
 - Record-level authorization is per handler: check the permission, then look the record up with the tenant in the WHERE clause; return 404 for a foreign id, 403 for a missing permission.
 - Redirect after POST with `redirectToRoute()` (303); flash messages use `new Flash($this->ctx()->session())` and are passed to the layout as `messages`.
@@ -62,15 +64,17 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 - `products:new` is the GET form; `products:create` is the POST action. Do not reuse one route name for both.
 - The P5 comparison is reproducible from `docs/p5-productivity.md`; do not "simplify" by adding a `ListController`/Resource abstraction without re-measuring.
 - Catalog test names are bare IDs. A title (`Q04: ...`) or a combined reference (`R03/R04`) is rejected by kaly-tests and reported by `composer catalog`; split or choose the scenario that matches the behavior. Renaming tests to IDs changed `file::name` identities, so old failure-history/evidence keys do not match. Changing a canonical title does **not** change identities or history.
+- After data-grid initializes, authored `<th data-field>` becomes internal `th[data-column-id]`; browser tests must target `data-column-id`, not `data-field`. The table is rewritten and row `data-row-key` is not preserved in the internal DOM, so assert cell content or action labels rather than those attributes.
 
 ## Next steps (smallest first)
 
-1. **Maintainer review of candidate 0.1.**
-   - Real-browser pass (U02/U03): data-grid load/sort/filter/paging, narrow viewport, keyboard/focus. The plain no-JS path is covered.
-   - `composer update --prefer-lowest --dry-run` (or a clean lowest install) and the GitHub workflow once a remote exists.
-   - Re-read `docs/adopting.md` against a clean application; the demo is the only adopter today.
+1. **P8 release validation.**
+   - Automate cold installation and production asset publication; validate a minimal external consumer without dev dependencies.
+   - Add a dev-only browser harness for U02/U03 (data-grid load/sort/filter/paging, narrow viewport, keyboard/focus); keep it out of the app runtime and normal install.
+   - Verify template overrides after Kaly boot; run `--prefer-lowest` and `composer validate --strict`; check catalog consistency and distinguish automated from manual evidence.
+   - Review remaining Mago warnings, publish an explicit public API inventory and a minimal getting-started recipe.
    - Only with maintainer approval: freeze `Admin`, `AdminGuard`, `Shell`/`NavItem`, `List*`, `Flash`, then tag/publish 0.1. Do not push/tag/publish otherwise.
-2. **Upstream blockers are gone.** kaly-tpl 0.7 gives per-file overrides and data-grid 3.12.0 gives declarative initial state. Prototype the `ListResponder` + standard templates sketched in `docs/p5-productivity.md`, and validate it against Invoices and failed tasks before deciding. No third resource now.
+2. **List layer is settled for 0.1.** Standard lists are validated on four surfaces; do not add a third resource or a Resource abstraction. Revisit only with a real adopter need, using `docs/p7-productivity.md` as the baseline.
 3. **Phase 6b is adopted (kaly-tests 0.8.0).** `composer catalog` is now the native `--catalog-check`; keep it green and `composer catalog:strict` red only for U02/U03/U04 until those are implemented. Do not reintroduce an application Markdown parser, plan diff or completeness gate. Execution-status columns and evidence fingerprinting remain deferred.
 4. **Post-0.1 candidates, only with a real need.** Delete with retention semantics; related lists; export; background actions. Create is now demonstrated as app code (Products), not as a package contract. The roadmap's "Later" table lists the triggers.
 
@@ -83,9 +87,9 @@ Decisions already taken (details in SPIKE-REPORT.md):
 - Deny by default is structural: `Admin::mount()` always installs identity → CSRF → `AdminGuard`.
 - The package owns `@admin`; an app can override one template with `ViewEngine::prependPath('admin', $dir)` (kaly-tpl 0.7). Pages remain app templates; the shell is customized through `Shell` and CSS tokens.
 - Prebuilt assets stay in the package, and only the files actually used ship.
-- There is no Resource class: routes, templates, SQL and tenant scope stay in the app; the package only owns `ListQuery`/`ListSpec`/`ListPage` and the shell.
-- data-grid enhancement is opt-in; the plain table is the default and needs no JS. The grid starts from the server's `data-state` block.
+- There is no Resource class: routes, SQL, business operations and custom cell templates stay in the app; the package owns the list query, the standard `ListDefinition`/`ListResponder` boundary, the `@admin/list` template and the shell.
+- data-grid is the standard list enhancement: server-rendered table, optional `data-state`, native search/sort/filter/pagination, and a `noscript` fallback. No bespoke `/grid` route.
 - kaly-forms owns presentation; the app binds the shipped `ActualProfile` and keeps a `RequestInput` DTO as the input allow-list. No second form renderer, no generic form schema.
 - `Flash` is the only package addition for feedback: a tiny session store, no query-string status and no new Kaly primitive.
-- P5: **no Resource class and no new primitive now**. Absolute cost shows the list layer at ~236–242 lines and 98 % controller similarity; a `ListResponder` + standard templates is the next prototype now that data-grid SSR landed. Create stays app-owned; delete stays absent.
+- P5/P7: **no Resource class**. The list responder was prototyped on four surfaces and promoted; the total list code is roughly neutral (+35 lines), while per-resource templates disappear. Create stays app-owned; delete stays absent.
 - Upstream frictions are drafted in [docs/upstream-issues.md](docs/upstream-issues.md) and not filed.

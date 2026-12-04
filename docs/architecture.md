@@ -26,7 +26,7 @@ flowchart TD
 
 A resource is a logical set of administrable records, not necessarily a model. A custom page is a normal Kaly handler using the shared shell. An action is a named operation bound to an application service. These are concepts, not a requirement for three class hierarchies.
 
-## Implemented package shape (P4)
+## Implemented package shape (P7)
 
 ```text
 src/
@@ -41,23 +41,32 @@ src/
     ListPage.php        # projected rows + scoped total + grid response
     ListSort.php
     ListFilter.php
+    ListColumn.php      # explicit column/display declaration
+    ListAction.php      # row action with application-resolved URL
+    ListDefinition.php  # one standard list's columns/filters/routes
+    ListResponder.php   # HTML/JSON/data-grid boundary
 templates/
   layout.phtml          # Actual CSS sidebar shell, messages, head/scripts stacks
+  list.phtml            # standard list, fallback, optional state
+  _list-status.phtml
+  _list-time.phtml
   _nav.phtml
 assets/
   admin.css             # tiny layout policy on top of Actual CSS
   vendor/actual-css/0.22.0/
-  vendor/data-grid/3.11.0/
+  vendor/data-grid/3.12.0/
 examples/demo/          # one runnable app: routes, SQL, forms, actions
 tests/                  # HTTP integration + package parser tests
 ```
 
 The sketches for a `Resource`, `ResourceRegistry`, `Navigation`, `Query`,
 `PageResult` and `Action` class hierarchy were **not** implemented: routes, SQL
-and templates stay in the application, and the list layer is only five small
-value/parser classes. No generic repository, query builder, field registry or
-transport-neutral command bus exists. The store, records and actions are normal
-application code (see `examples/demo/src/Customers`, `Tasks`, `Settings`).
+and business operations stay in the application. The package list layer is a
+validated query/page contract plus one standard presentation boundary; it does
+not discover fields, build SQL or execute actions. No generic repository, query
+builder, field registry or transport-neutral command bus exists. Custom cell
+templates are app-owned. See `examples/demo/src/Customers`, `Tasks`, `Settings`
+and `docs/p7-productivity.md`.
 
 ## Routes and transport
 

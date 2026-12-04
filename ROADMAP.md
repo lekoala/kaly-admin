@@ -28,11 +28,11 @@ Each phase is a reviewable increment, not a requirement to create a PR immediate
 
 - [x] Register one explicit resource (customers). Add minimal list metadata and record link generation. *(app controller + routes + nav + `ListSpec`; no resource class)*
 - [x] Implement a scoped query, a page result, allowlisted filters/sorts and capped page size. *(`ListQuery`/`ListSpec`/`ListPage`; tenant scope in the repository; pageSize capped at 100)*
-- [x] Render the same data in HTML with GET-based search/filter/sort/pagination and in a data-grid enhanced view. Verify actual data-grid contract and choose one mapping location. *(Q04; one `ListQuery` for both, opt-in `/customers/grid`)*
+- [x] Render the same data in HTML with GET-based search/filter/sort/pagination and in a data-grid enhanced view. Verify actual data-grid contract and choose one mapping location. *(Q04; one `ListQuery` for both; P7 later replaced the opt-in `/grid` page with the standard list)*
 - [x] Verify empty results, out-of-range pages, error handling, stable IDs and safe output. *(Q02/Q03/Q05, escaped markup, stable `id` tie-break)*
 - [x] Implement a second read-only source backed by an external-style fake, not SQL. *(invoices; same query, safe 502 on upstream failure — Q06)*
 
-**Gate:** no ORM dependency; the second source requires only application-specific query code, not a change to the admin core. Enhanced and non-enhanced paths produce equivalent authorized results. If HTML adoption of remote grid cannot be made reliable, keep enhancement opt-in and document the limitation.
+**Gate:** no ORM dependency; the second source requires only application-specific query code, not a change to the admin core. Enhanced and non-enhanced paths produce equivalent authorized results. P7 settled the presentation as one standard list with a no-JS fallback.
 
 ## P3 — Forms and domain actions
 
@@ -62,7 +62,7 @@ Each phase is a reviewable increment, not a requirement to create a PR immediate
 - [x] Reintroduce create and prove it before freezing contracts. *(app-owned create + DB-enforced per-tenant SKU uniqueness, 422 on collision; separate create/update/deactivate permissions; delete stays absent)*
 - [x] Update to Kaly 0.18.0, kaly-tpl 0.7.0, kaly-forms 0.4.0, kaly-tests 0.8.0, data-grid 3.12.0 and mago 1.63.2, and remove the workarounds they make unnecessary. *(additive asset source; shipped `ActualProfile`; per-file template overrides; grid `data-state`; static closures enforced)*
 
-**Next:** prototype the `ListResponder` + standard list/table/pagination templates now that data-grid adopts a server-rendered initial state; validate against Invoices and failed tasks before adopting it.
+**Next:** complete P8 release validation (cold install, external consumer, browser harness, lowest dependencies, API inventory) before freezing 0.1.
 
 **Gate:** another developer can install and configure the demo from the docs; all critical tests pass; no hidden build step or implicit record exposure. Unresolved contract/security issues block release, not necessarily the spike report.
 
@@ -79,6 +79,26 @@ Each phase is a reviewable increment, not a requirement to create a PR immediate
 - [x] Replay the 6a catalog on kaly-tests 0.8.0: 49 documented, 46 implemented, 3 missing, 0 unknown/duplicate/uncatalogued; `--require-complete` exits 1 on U02/U03/U04.
 - [x] Verify titles in text/plan/run JSON, stable `file::name` identities and history across title edits, unchanged JUnit, and no measurable no-catalog overhead.
 - [x] Remove the app comparator (844 lines: CLI script, support classes and tool tests) and point `composer catalog` / `composer catalog:strict` at native `--catalog-check`.
+
+## P7 — Productivity consolidation
+
+- [x] Prototype the standard list in the demo first; use AJAX-first data-grid with optional declarative initial state. *(Customers, Products, Invoices, failed Tasks)*
+- [x] Reuse data-grid's native table/configuration/rendering; remove redundant list routes and templates. *(`/customers/grid`, `/products/grid` and eight templates removed)*
+- [x] Keep authorization, tenant scope, loading and business operations explicit; no Resource/reflection. *(typed `ListDefinition`/`ListColumn`/`ListAction`; actions carry real URLs)*
+- [x] Validate the four list surfaces and measure app LOC, package LOC and customization cost. *(966 → 512 app lines; 490 package lines; total 1002; [docs/p7-productivity.md](docs/p7-productivity.md))*
+- [x] Promote only the stable parts into `src/` and revisit `ListSpec`/`ListQuery`/`ListPage`. *(promoted `ListResponder` and value objects/templates; existing list query classes unchanged)*
+
+## P8 — Release validation
+
+- [ ] Automate cold installation and production asset publication.
+- [ ] Validate a minimal external consumer without dev dependencies.
+- [ ] Add a dev-only browser harness for critical interactions, responsive layout and keyboard navigation.
+- [ ] Verify template overrides after Kaly boot.
+- [ ] Run lowest-dependency validation and `composer validate --strict`.
+- [ ] Check catalog consistency and distinguish automated from manual evidence.
+- [ ] Review remaining Mago warnings without suppressing genuine problems.
+- [ ] Establish an explicit public API inventory and internal boundaries.
+- [ ] Provide a minimal getting-started recipe for an existing Kaly application.
 
 ## Later, only when justified
 

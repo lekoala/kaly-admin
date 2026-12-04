@@ -30,6 +30,13 @@ return [
         $json = jsonBody((string) $demo->client->get('/admin/invoices/data')->response()->getBody());
         expect(array_map(jsonRowId(...), jsonRows($json)))->toBe(['inv-1002', 'inv-1001', 'inv-1003']);
         expect(jsonInt($json, 'total'))->toBe(3);
+        expect(jsonMeta($json)['filters'] ?? null)->toBe([
+            'status' => [
+                ['value' => 'paid', 'text' => 'Paid'],
+                ['value' => 'open', 'text' => 'Open'],
+                ['value' => 'overdue', 'text' => 'Overdue'],
+            ],
+        ]);
 
         $demo->signInAs('bob');
         expect($demo->body('/admin/invoices'))->toContain('data-total="2"')->notToContain('inv-1001');

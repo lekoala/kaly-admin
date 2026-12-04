@@ -150,7 +150,7 @@ final readonly class FakeInvoiceSource
             'reference' => $invoice['reference'],
             'customer' => $invoice['customer'],
             'status' => $invoice['status'],
-            'amount' => $invoice['amount'],
+            'amount' => number_format($invoice['amount'] / 100, 2, '.', ' ') . ' EUR',
             'issuedAt' => $invoice['issuedAt'],
         ], $pageRows);
 

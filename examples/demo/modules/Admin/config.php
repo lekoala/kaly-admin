@@ -51,7 +51,6 @@ return static function (Module $module, Definitions $di): void {
         $routes->get('/', [DashboardController::class, 'index'])->name('dashboard');
         $routes->get('/customers', [CustomersController::class, 'index'])->name('customers');
         $routes->get('/customers/data', [CustomersController::class, 'data'])->name('customers:data');
-        $routes->get('/customers/grid', [CustomersController::class, 'grid'])->name('customers:grid');
         $routes->get('/customers/{id}', [CustomerController::class, 'show'])->name('customers:show')->where(
             'id',
             '[A-Za-z0-9-]+',
@@ -73,7 +72,6 @@ return static function (Module $module, Definitions $di): void {
             ->where('id', '[A-Za-z0-9-]+');
         $routes->get('/products', [ProductsController::class, 'index'])->name('products');
         $routes->get('/products/data', [ProductsController::class, 'data'])->name('products:data');
-        $routes->get('/products/grid', [ProductsController::class, 'grid'])->name('products:grid');
         $routes->get('/products/new', [ProductController::class, 'createForm'])->name('products:new');
         $routes->post('/products', [ProductController::class, 'create'])->name('products:create');
         $routes->get('/products/{id}', [ProductController::class, 'show'])->name('products:show')->where(

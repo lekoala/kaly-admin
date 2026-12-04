@@ -40,7 +40,7 @@ The demo seeds `examples/demo/temp/demo.sqlite` on first boot (delete that file 
 ## Layout
 
 ```text
-src/            package code (Kaly\Admin\): Admin::mount(), AdminGuard, Shell, NavItem, Flash, List\* query
+src/            package code (Kaly\Admin\): Admin::mount(), AdminGuard, Shell, NavItem, Flash, List\* query + standard list responder
 templates/      package templates, registered as @admin (kaly-tpl)
 assets/         prebuilt files served as @admin (no Node): Actual CSS 0.22.0, data-grid 3.12.0, admin.css
 examples/demo/  the single runnable demo app (Demo\): modules/Login, modules/Admin, SQLite + invoice fakes, Products
@@ -78,4 +78,4 @@ This is traceability, not a measure of assertion quality.
 
 ## Status
 
-Spike complete — P0–P5, P6a and P6b done, candidate 0.1 **not tagged or published**. See [SPIKE-REPORT.md](SPIKE-REPORT.md) for evidence, [docs/adopting.md](docs/adopting.md) for setup, [docs/p5-productivity.md](docs/p5-productivity.md) for the second-resource comparison, and [HANDOFF.md](HANDOFF.md) for the maintainer review steps. API and directory names may still change; the architectural constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.
+Spike complete — P0–P5, P6a, P6b and P7 done; P8 release validation is in progress. Candidate 0.1 **not tagged or published**. See [SPIKE-REPORT.md](SPIKE-REPORT.md) for evidence, [docs/adopting.md](docs/adopting.md) for setup, [docs/p5-productivity.md](docs/p5-productivity.md) for the second-resource comparison, [docs/p7-productivity.md](docs/p7-productivity.md) for the standard-list tradeoff, and [HANDOFF.md](HANDOFF.md) for the remaining release steps. API and directory names may still change; the architectural constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.

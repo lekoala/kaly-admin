@@ -55,9 +55,21 @@ return [
         expect(array_map(jsonRowId(...), jsonRows($json)))->toBe(['p-1002', 'p-1001']);
         expect(jsonInt($json, 'total'))->toBe(3);
         expect(jsonInt(jsonMeta($json), 'pageSize'))->toBe(2);
+        $active = findProductRow($demo, 'p-1001');
+        $actionNames = array_map(
+            static fn(array $action): string => (string) ($action['name'] ?? ''),
+            is_array($active['$actions'] ?? null) ? $active['$actions'] : [],
+        );
+        expect($actionNames)->toBe(['view', 'edit', 'deactivate']);
+        $inactive = findProductRow($demo, 'p-1002');
+        $inactiveActionNames = array_map(
+            static fn(array $action): string => (string) ($action['name'] ?? ''),
+            is_array($inactive['$actions'] ?? null) ? $inactive['$actions'] : [],
+        );
+        expect($inactiveActionNames)->toBe(['view', 'edit']);
 
         $gridQuery = '?page=2&pageSize=2&sort[0][field]=price&sort[0][direction]=desc';
-        $grid = $demo->body('/admin/products/grid' . $gridQuery);
+        $grid = $demo->body('/admin/products' . $gridQuery);
         $state = htmlStateBlock($grid);
         $initialResult = $state['initialResult'] ?? null;
         expect($initialResult)->toBeArray();
@@ -140,6 +152,12 @@ return [
 
         expectResponse($demo->client->get('/admin/products')->response(), 'creator list')->toHaveStatus(200);
         expect($demo->body('/admin/products'))->toContain('href="/admin/products/new"');
+        $creatorRow = findProductRow($demo, 'p-1001');
+        $creatorActions = array_map(
+            static fn(array $action): string => (string) ($action['name'] ?? ''),
+            is_array($creatorRow['$actions'] ?? null) ? $creatorRow['$actions'] : [],
+        );
+        expect($creatorActions)->toBe(['view']);
         expectResponse($demo->client->get('/admin/products/new')->response(), 'creator form')->toHaveStatus(200);
         expectResponse($demo->client->get('/admin/products/p-1001/edit')->response(), 'creator edit')->toHaveStatus(
             403,

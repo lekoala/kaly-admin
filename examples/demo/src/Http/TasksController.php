@@ -9,6 +9,10 @@ use Demo\Auth\Permission;
 use Demo\Tasks\Task;
 use Demo\Tasks\TaskRepository;
 use Kaly\Admin\Flash;
+use Kaly\Admin\List\ListAction;
+use Kaly\Admin\List\ListColumn;
+use Kaly\Admin\List\ListDefinition;
+use Kaly\Admin\List\ListResponder;
 use Kaly\Admin\Shell;
 use Kaly\Core\AbstractController;
 use Kaly\Http\Exception\ForbiddenException;
@@ -18,6 +22,8 @@ use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * Failed tasks and one explicit retry operation. No generic task manager.
+ * The list is local: no JSON endpoint, no pagination service, no hidden
+ * collection abstraction.
  */
 final class TasksController extends AbstractController
 {
@@ -25,17 +31,22 @@ final class TasksController extends AbstractController
         ServerRequestInterface $request,
         private readonly Shell $shell,
         private readonly TaskRepository $tasks,
+        private readonly ListResponder $lists,
     ) {
         parent::__construct($request);
     }
 
     public function index(): View
     {
-        return View::of('admin/tasks', [
-            'shell' => $this->shell,
-            'tasks' => $this->tasks->failedFor($this->tenant()),
-            'messages' => $this->flash()->take(),
-        ]);
+        $rows = array_map(static fn(Task $task): array => [
+            'id' => $task->id,
+            'name' => $task->name,
+            'attempts' => $task->attempts,
+            'lastError' => $task->lastError ?? '',
+            'updatedAt' => $task->updatedAt,
+        ], $this->tasks->failedFor($this->tenant()));
+
+        return $this->lists->local($this->definition(), $rows, messages: $this->flash()->take());
     }
 
     public function confirmRetry(string $id): View
@@ -63,6 +74,37 @@ final class TasksController extends AbstractController
 
         $this->flash()->add('success', 'Task queued for retry.');
         $this->redirectToRoute('admin:tasks');
+    }
+
+    private function definition(): ListDefinition
+    {
+        $actions = [];
+        if ($this->ctx()->auth()->allows(Permission::TASKS_RETRY)) {
+            $actions[] = new ListAction(
+                name: 'retry',
+                label: 'Retry',
+                href: fn(array $row): string => $this->ctx()->url('admin:tasks:retry:confirm', [
+                    'id' => (string) ($row['id'] ?? ''),
+                ]),
+            );
+        }
+
+        return new ListDefinition(
+            nav: 'admin:tasks',
+            title: 'Failed tasks',
+            description: 'Only failed tasks are listed. Retry queues one task; no generic task manager is exposed.',
+            route: 'admin:tasks',
+            columns: [
+                new ListColumn('name', 'Task'),
+                new ListColumn('attempts', 'Attempts'),
+                new ListColumn('lastError', 'Last error'),
+                new ListColumn('updatedAt', 'Updated', cellTemplate: '@admin/_list-time'),
+            ],
+            rowActions: $actions,
+            remote: false,
+            filterable: false,
+            emptyText: 'No failed tasks.',
+        );
     }
 
     private function find(string $id): Task

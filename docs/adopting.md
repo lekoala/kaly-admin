@@ -111,8 +111,8 @@ The layout renders navigation, active state, account area, logout, flash
 messages and the content slot. Pages may push per-page assets into the layout:
 
 ```php
-$v->push('head'); ?> <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/data-grid/3.11.0/data-grid.min.css')) ?>"> <?php $v->end();
-$v->push('scripts'); ?> <script type="module" src="<?= $v->url($asset('@admin/vendor/data-grid/3.11.0/data-grid.min.js')) ?>"></script> <?php $v->end();
+$v->push('head'); ?> <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/data-grid/3.12.0/data-grid.min.css')) ?>"> <?php $v->end();
+$v->push('scripts'); ?> <script type="module" src="<?= $v->url($asset('@admin/vendor/data-grid/3.12.0/data-grid.min.js')) ?>"></script> <?php $v->end();
 ```
 
 ## 4. Add a read-only list
@@ -144,37 +144,40 @@ treats a page beyond the end as an empty page. The repository maps only the
 public names it allowed to its own columns and always adds the tenant to the
 `WHERE` clause. It returns `ListPage` with projected rows and a scoped total.
 
-One controller (or two actions) then serves both:
+One controller then serves both with a `ListDefinition` and `ListResponder`:
 
 ```php
-public function index(): View
-{
-    [$query, $page] = $this->page();
+$definition = new ListDefinition(
+    nav: 'admin:customers',
+    title: 'Customers',
+    description: 'Tenant-scoped customer list.',
+    route: 'admin:customers',
+    endpoint: 'admin:customers:data',
+    columns: [
+        new ListColumn('id', 'ID'),
+        new ListColumn('name', 'Name'),
+        new ListColumn('status', 'Status', filter: 'select', cellTemplate: '@admin/_list-status'),
+    ],
+    filterOptions: ['status' => [['value' => 'active', 'text' => 'Active']]],
+    rowActions: [
+        new ListAction('view', 'View', fn(array $row): string => $this->ctx()->url('admin:customers:show', ['id' => $row['id']])),
+    ],
+);
 
-    return View::of('admin/customers', ['shell' => $this->shell, 'query' => $query, 'page' => $page]);
-}
-
-public function data(): JsonResult
-{
-    [$query, $page] = $this->page();
-
-    return JsonResult::of($page->toArray([
-        'unfilteredTotal' => $this->customers->countAll($this->tenant()),
-    ]), headers: ['Cache-Control' => 'no-store']);
-}
+return $this->lists->view($definition, $query, $page, $this->lists->meta($total, $definition->filterOptions));
 ```
 
-The JSON endpoint answers `{rows, total, hasMore, meta}` for data-grid. The HTML
-page renders the same rows with GET links for search, sort and pagination. The
-demo's `_customers-table` partial is shared by the plain page and the grid
-fallback, so Q04 (same IDs/order/total) is structural.
+The JSON action returns `$this->lists->data($definition, $page, $meta)`, which
+answers `{rows, total, hasMore, meta}` for data-grid. The standard list template
+renders the same rows and row actions, embeds an optional `data-state` block
+built from the same `ListQuery`/`ListPage`, and provides a `noscript` form for
+search, sort and pagination. With JavaScript enabled data-grid owns those
+controls; without it the server-rendered table and record links still work.
 
-The data-grid enhancement is **opt-in**: `/customers/grid` loads the vendored
-files and declares a `<data-grid src="/admin/customers/data">` around the same
-table. It also embeds the current query and page as a `data-state` block built
-from the same `ListQuery`/`ListPage` as the JSON endpoint, so the first load uses
-the server rows and keeps the page, sort and filters. Plain HTML requires no
-JavaScript.
+The application still owns columns, filters, tenant scope, permissions, row
+loading and every row-action URL. No resource-specific page/table/grid template
+is needed for an ordinary list. A local list (for example failed tasks) uses
+`ListResponder::local()` with no JSON endpoint.
 
 ## 5. Forms and explicit actions
 
@@ -268,7 +271,7 @@ JSON/row helpers. Cover both JS-off HTML and direct forbidden requests.
 
 ```sh
 composer test          # format, lint, analyze, guard, suite
-composer test:suite    # 44 tests
+composer test:suite    # 46 tests
 ```
 
 ## 8. Current limitations and decisions
@@ -276,12 +279,14 @@ composer test:suite    # 44 tests
 - No generic create/delete. Create is demonstrated as an app-owned flow
   (Products); archive/deactivate preserve records. Delete needs retention
   semantics and is not part of 0.1.
-- No resource/ORM/query-builder abstraction: routes, SQL and tenant scope stay in
-  the app. The package owns `ListQuery`/`ListSpec`/`ListPage` only. P5 measured
-  65 % controller / 75 % overall duplication between Customers and Products and
-  deliberately added no primitive; see `docs/p5-productivity.md`.
-- data-grid is opt-in and browser JS is not automated; HTML is the supported
-  baseline. The grid starts from a server-rendered `data-state` block.
+- No resource/ORM/query-builder abstraction: routes, SQL, tenant scope and
+  business operations stay in the app. The package owns the list query, the
+  standard `ListDefinition`/`ListResponder` boundary and the templates. P7
+  measured the tradeoff honestly: app list code drops from 966 to 512 lines,
+  shared package code adds 489, total +35; see `docs/p7-productivity.md`.
+- data-grid is the standard list enhancement and browser JS is not automated
+  yet (P8). The grid starts from an optional server-rendered `data-state` block;
+  the HTML fallback and noscript controls remain usable without JavaScript.
 - kaly-forms ships the `ActualProfile`; the demo binds it. `FormErrors` stays
   app code. No second form renderer.
 - Flash is a tiny package class on `SessionInterface`; there is no toast/JS

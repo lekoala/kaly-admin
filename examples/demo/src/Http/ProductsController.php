@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Demo\Http;
 
 use Demo\Auth\DemoUser;
+use Demo\Auth\Permission;
 use Demo\Products\ProductRepository;
+use Kaly\Admin\List\ListAction;
+use Kaly\Admin\List\ListColumn;
+use Kaly\Admin\List\ListDefinition;
 use Kaly\Admin\List\ListPage;
 use Kaly\Admin\List\ListQuery;
-use Kaly\Admin\Shell;
+use Kaly\Admin\List\ListResponder;
 use Kaly\Core\AbstractController;
 use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\JsonResult;
@@ -16,64 +20,110 @@ use Kaly\View\View;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Product list transports, deliberately mirroring CustomersController.
+ * Product list transports. The layout is the standard list responder; product
+ * permissions, filters and row actions stay explicit application code.
  */
 final class ProductsController extends AbstractController
 {
     public function __construct(
         ServerRequestInterface $request,
-        private readonly Shell $shell,
         private readonly ProductRepository $products,
+        private readonly ListResponder $lists,
     ) {
         parent::__construct($request);
     }
 
     public function index(): View
     {
-        return $this->render('admin/products');
-    }
+        [$query, $page] = $this->page();
+        $definition = $this->definition();
 
-    public function grid(): View
-    {
-        return $this->render('admin/products-grid', $this->listMeta());
+        return $this->lists->view($definition, $query, $page, $this->meta($definition));
     }
 
     public function data(): JsonResult
     {
-        [$query, $page] = $this->page();
+        [, $page] = $this->page();
+        $definition = $this->definition();
 
-        return JsonResult::of($page->toArray($this->listMeta()), headers: ['Cache-Control' => 'no-store']);
+        return $this->lists->data($definition, $page, $this->meta($definition));
     }
 
-    /**
-     * @return array<string,mixed>
-     */
-    private function listMeta(): array
+    private function definition(): ListDefinition
     {
-        return [
-            'unfilteredTotal' => $this->products->countAll($this->tenant()),
-            'filters' => [
+        $actions = [
+            new ListAction(
+                name: 'view',
+                label: 'View',
+                href: fn(array $row): string => $this->ctx()->url('admin:products:show', [
+                    'id' => (string) ($row['id'] ?? ''),
+                ]),
+            ),
+        ];
+
+        if ($this->ctx()->auth()->allows(Permission::PRODUCTS_UPDATE)) {
+            $actions[] = new ListAction(
+                name: 'edit',
+                label: 'Edit',
+                href: fn(array $row): string => $this->ctx()->url('admin:products:edit', [
+                    'id' => (string) ($row['id'] ?? ''),
+                ]),
+            );
+        }
+
+        if ($this->ctx()->auth()->allows(Permission::PRODUCTS_DEACTIVATE)) {
+            $actions[] = new ListAction(
+                name: 'deactivate',
+                label: 'Deactivate',
+                href: fn(array $row): string => $this->ctx()->url('admin:products:deactivate', [
+                    'id' => (string) ($row['id'] ?? ''),
+                ]),
+                intent: 'danger',
+                visible: static fn(array $row): bool => ($row['status'] ?? null) === 'active',
+            );
+        }
+
+        $headerActions = [];
+        if ($this->ctx()->auth()->allows(Permission::PRODUCTS_CREATE)) {
+            $headerActions[] = [
+                'label' => 'New product',
+                'href' => $this->ctx()->url('admin:products:new'),
+                'intent' => 'primary',
+            ];
+        }
+
+        return new ListDefinition(
+            nav: 'admin:products',
+            title: 'Products',
+            description: 'Tenant-scoped catalogue with the same list transport as customers.',
+            route: 'admin:products',
+            endpoint: 'admin:products:data',
+            columns: [
+                new ListColumn('id', 'ID'),
+                new ListColumn('sku', 'SKU'),
+                new ListColumn('name', 'Name'),
+                new ListColumn('price', 'Price'),
+                new ListColumn('status', 'Status', filter: 'select', cellTemplate: '@admin/_list-status'),
+                new ListColumn('updatedAt', 'Updated', cellTemplate: '@admin/_list-time'),
+            ],
+            filterOptions: [
                 'status' => [
                     ['value' => 'active', 'text' => 'Active'],
                     ['value' => 'inactive', 'text' => 'Inactive'],
                 ],
             ],
-        ];
+            rowActions: $actions,
+            headerActions: $headerActions,
+            emptyText: 'No products match this query.',
+        );
     }
 
     /**
-     * @param array<string,mixed> $meta
+     * @return array<string,mixed>
      */
-    private function render(string $template, array $meta = []): View
+    private function meta(ListDefinition $definition): array
     {
-        [$query, $page] = $this->page();
-
-        return View::of($template, [
-            'shell' => $this->shell,
-            'query' => $query,
-            'page' => $page,
-            'meta' => $meta,
-        ]);
+        return $this->lists->meta($this->products->countAll($this->tenant()), $definition->filterOptions);
     }
 
     /**

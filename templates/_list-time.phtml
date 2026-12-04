@@ -1,0 +1,13 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Generic timestamp cell. Keep the raw ISO value visible; no client-side
+ * formatting is required for the fallback or the enhanced grid.
+ *
+ * @var Kaly\Tpl\HtmlView $v
+ * @var mixed $value
+ */
+?>
+<time data-dg-text="value"><?= $v->e($value ?? '') ?></time>

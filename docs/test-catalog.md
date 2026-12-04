@@ -306,16 +306,17 @@ status, and a second POST that returns 409 without a second transition.
 
 ## U — User interface and delivery
 
-### U01.plain — Plain list works without JavaScript
+### U01.plain — Standard list works without JavaScript
 
-The server-rendered list, query links and record workflow are usable without
-scripts. The plain page does not load data-grid.
+The standard list page server-renders the table, rows and record links; they
+remain readable and navigable when scripts do not run. Search, filter, sort and
+pagination fallbacks are declared in a `noscript` form.
 
-### U01.grid — Enhanced grid preserves the initial query
+### U01.grid — Initial list state is preserved
 
-The opt-in grid page embeds the same query and page as its JSON endpoint in a
-server-rendered state block. The first load does not refetch page one or lose
-the current sort and filters.
+The standard list page can embed the same query and page as its JSON endpoint in
+a server-rendered state block. When present, the first enhanced load does not
+refetch page one or lose the current sort and filters.
 
 ### U02 — JavaScript enhancement works
 
