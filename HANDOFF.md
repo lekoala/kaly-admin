@@ -9,8 +9,8 @@ Read in this order: [AGENTS.md](AGENTS.md) (rules) → this file → [docs/integ
 - P3 done: customer detail/edit with kaly-forms + Kaly CSRF/InputMapper, archive with confirmation, failed-task retry, settings form, package `Flash`. Record-level permission and tenant scoping are checked in every handler.
 - P4 done: adopter guide, architecture/contract docs and audit fixes. Candidate 0.1, **not tagged or published**.
 - P5 done: a second ordinary resource (Products) with list/search/filter/sort, shared create/edit form, detail, deactivate confirmation, nav and separate create/update/deactivate permissions. Create is app-owned with DB-enforced per-tenant SKU uniqueness. Absolute budget and duplication are in `docs/p5-productivity.md`: **no Resource class**; a list responder/standard templates is the next prototype now that the upstream kaly-tpl/data-grid changes landed. No third resource. Delete remains absent.
-- P6a done: a Markdown test catalog (`docs/test-catalog.md`) with identifier-only PHP tests and an external presence comparator (`composer catalog`). It reports 49 documented, 46 implemented, 3 missing (U02/U03/U04), no unknown/duplicate references, and 6 deliberately uncatalogued tool tests. No kaly-tests changes.
-- `composer test` is green (format, lint, analyze, guard, 52 tests / 365 assertions). Keep it green on every commit.
+- P6a done: a Markdown test catalog (`docs/test-catalog.md`) with identifier-only PHP tests and an external presence comparator (`composer catalog`). It reports 49 documented, 46 implemented, 3 missing (U02/U03/U04), no unknown/duplicate references, and 7 deliberately uncatalogued tool tests. No kaly-tests changes.
+- `composer test` is green (format, lint, analyze, guard, 53 tests / 384 assertions). Keep it green on every commit.
 - Dependencies updated to Kaly 0.18.0, kaly-tpl 0.7.0, kaly-forms 0.4.0, kaly-tests 0.7.0, data-grid 3.12.0 and mago 1.63.2. The demo uses `App::addAssetSource()` and kaly-forms `ActualProfile`; the copied `Demo\Forms\ActualTheme` is gone.
 - Git: local repo on `main`, **no remote**. Do not push, tag or publish without maintainer approval.
 

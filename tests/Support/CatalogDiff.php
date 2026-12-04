@@ -16,6 +16,7 @@ final readonly class CatalogDiff
 {
     /**
      * @param array<string,list<string>> $implementations Scenario id => test ids
+     * @param list<string> $unknownPrefixes Identifier-shaped tests with an undeclared prefix
      * @param list<string> $unknown Identifier-shaped tests absent from the catalog
      * @param list<string> $invalid Tests that still carry a title or a combined id
      * @param list<string> $uncatalogued Ordinary tests outside the catalog
@@ -23,6 +24,7 @@ final readonly class CatalogDiff
     public function __construct(
         public TestCatalog $catalog,
         public array $implementations,
+        public array $unknownPrefixes,
         public array $unknown,
         public array $invalid,
         public array $uncatalogued,
@@ -38,6 +40,7 @@ final readonly class CatalogDiff
         /** @var list<array<string,mixed>> $tests */
         $tests = $plan['tests'];
         $implementations = [];
+        $unknownPrefixes = [];
         $unknown = [];
         $invalid = [];
         $uncatalogued = [];
@@ -50,6 +53,11 @@ final readonly class CatalogDiff
 
             $name = self::testName($id);
             if (preg_match('/^' . TestCatalog::ID_PATTERN . '$/u', $name) === 1) {
+                $prefix = $name[0];
+                if (!array_key_exists($prefix, $catalog->prefixes)) {
+                    $unknownPrefixes[] = $id;
+                    continue;
+                }
                 if (!array_key_exists($name, $catalog->scenarios)) {
                     $unknown[] = $id;
                     continue;
@@ -58,7 +66,7 @@ final readonly class CatalogDiff
                 continue;
             }
 
-            if (preg_match('/^[A-Z]\d{2}/u', $name) === 1) {
+            if (preg_match('/^[A-Z][0-9]/u', $name) === 1) {
                 $invalid[] = $id;
                 continue;
             }
@@ -66,7 +74,7 @@ final readonly class CatalogDiff
             $uncatalogued[] = $id;
         }
 
-        return new self($catalog, $implementations, $unknown, $invalid, $uncatalogued);
+        return new self($catalog, $implementations, $unknownPrefixes, $unknown, $invalid, $uncatalogued);
     }
 
     /**
@@ -104,7 +112,12 @@ final readonly class CatalogDiff
 
     public function hasErrors(): bool
     {
-        return $this->unknown !== [] || $this->invalid !== [] || $this->duplicates() !== [];
+        return (
+            $this->unknownPrefixes !== []
+            || $this->unknown !== []
+            || $this->invalid !== []
+            || $this->duplicates() !== []
+        );
     }
 
     /**

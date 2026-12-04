@@ -69,7 +69,7 @@ return [
         expect($demo->body('/admin/products'))->toContain('data-total="2"')->notToContain('p-1001');
     }),
 
-    test('P05.form', static function (DemoApp $demo): void {
+    test('F06.shared', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
         $create = $demo->body('/admin/products/new');
@@ -81,7 +81,7 @@ return [
         expect($edit)->toContain('value="KALY-MUG"')->toContain('value="Kaly Mug"')->toContain('value="1500"');
     }),
 
-    test('P05.create', static function (DemoApp $demo): void {
+    test('A05.create', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $token = $demo->csrfToken('/admin/products/new');
 
@@ -135,7 +135,7 @@ return [
         expect($demo->body('/admin/products'))->toContain('data-total="2"')->notToContain('P5 Created');
     }),
 
-    test('P05.permissions', static function (DemoApp $demo): void {
+    test('R08.permissions', static function (DemoApp $demo): void {
         $demo->signInAs('nina');
 
         expectResponse($demo->client->get('/admin/products')->response(), 'creator list')->toHaveStatus(200);
@@ -189,7 +189,7 @@ return [
         }
     }),
 
-    test('P05.edit', static function (DemoApp $demo): void {
+    test('A06.edit', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
         $token = $demo->csrfToken('/admin/products/p-1001/edit');
 
@@ -221,7 +221,7 @@ return [
         expect(findProductRow($demo, 'p-1001')['sku'])->toBe('KALY-MUG-2');
     }),
 
-    test('P05.deactivate', static function (DemoApp $demo): void {
+    test('A07.deactivate', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
         expectResponse($demo->client->get('/admin/products/p-1001/deactivate')->response(), 'confirm')->toHaveStatus(
@@ -245,7 +245,7 @@ return [
         expectResponse($second, 'deactivate twice')->toHaveStatus(409);
     }),
 
-    test('P05.security', static function (DemoApp $demo): void {
+    test('R09.security', static function (DemoApp $demo): void {
         $demo->signInAs('rita');
         expectResponse($demo->client->get('/admin/products')->response(), 'reader list')->toHaveStatus(200);
         expect($demo->body('/admin/products'))->notToContain('href="/admin/products/new"');

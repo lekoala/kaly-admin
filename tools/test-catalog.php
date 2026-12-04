@@ -159,7 +159,8 @@ try {
     fwrite(STDOUT, 'Scenarios documented: ' . count($catalog->scenarios) . PHP_EOL);
     fwrite(STDOUT, 'Implemented: ' . $diff->implementedCount() . PHP_EOL);
     fwrite(STDOUT, 'Missing: ' . count($missing) . PHP_EOL);
-    fwrite(STDOUT, 'Unknown identifiers: ' . count($diff->unknown) . PHP_EOL);
+    fwrite(STDOUT, 'Unknown prefixes: ' . count($diff->unknownPrefixes) . PHP_EOL);
+    fwrite(STDOUT, 'Unknown scenarios: ' . count($diff->unknown) . PHP_EOL);
     fwrite(STDOUT, 'Invalid references: ' . count($diff->invalid) . PHP_EOL);
     fwrite(STDOUT, 'Duplicate implementations: ' . count($duplicates) . PHP_EOL);
     fwrite(STDOUT, 'Uncatalogued tests: ' . count($diff->uncatalogued) . PHP_EOL);
@@ -168,8 +169,11 @@ try {
     foreach ($missing as $scenario) {
         fwrite(STDOUT, PHP_EOL . "MISSING  {$scenario->id} — {$scenario->title}");
     }
+    foreach ($diff->unknownPrefixes as $id) {
+        fwrite(STDOUT, PHP_EOL . "UNKNOWN PREFIX  {$id}");
+    }
     foreach ($diff->unknown as $id) {
-        fwrite(STDOUT, PHP_EOL . "UNKNOWN  {$id}");
+        fwrite(STDOUT, PHP_EOL . "UNKNOWN SCENARIO  {$id}");
     }
     foreach ($diff->invalid as $id) {
         fwrite(STDOUT, PHP_EOL . "INVALID  {$id} (identifier-only test name required)");

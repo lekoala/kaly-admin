@@ -1,26 +1,163 @@
 # Test catalog
 
-This file is the source of truth for the behaviours the Kaly Admin spike intends
-to verify. A PHP test references a scenario by its identifier only; the canonical
-title and description live here.
+This catalog describes the expected behavior of Kaly Admin independently of its
+test implementations. It is the source of truth for the scenarios the spike
+intends to verify.
 
-- `##` groups are documentation.
-- `### ID — Title` headings are executable scenarios and participate in
-  completeness checks.
-- Other `###` headings are ignored.
-- The identifier grammar is one uppercase letter, two digits, and optional
-  lowercase scenario segments: `Q04`, `U01.plain`, `P05.list`.
-- One test definition implements one scenario. Dataset cases do not count as
-  duplicate implementations.
-- Tests outside the catalog remain valid and are reported separately.
-- A documented scenario without a test is `MISSING`, not failed. This measures
-  traceability, not the quality or sufficiency of assertions.
+## Identifier conventions
+
+Scenario identifiers are stable references with the following structure:
+
+`<PREFIX><NUMBER>[.<scenario>]`
+
+Examples: `Q04`, `R06.tenant`, `U01.plain`.
+
+### Prefixes
+
+| Prefix | Family | Responsibility |
+| --- | --- | --- |
+| P | Pages | Server-rendered pages, navigation and resource presentation |
+| Q | Queries | Search, filtering, sorting, pagination and data sources |
+| R | Routing, access and request boundaries | Routing configuration, authentication, authorization, permissions and tenant isolation |
+| F | Forms | Form definitions, input allow-lists, validation and re-rendering |
+| A | Actions | Mutations, commands and their effects |
+| U | User interface and delivery | Progressive enhancement, browser behaviour and installability |
+
+`F` is retained from the original acceptance checklist (forms are a distinct
+family here). `R` is broader than "Rights" because the original checklist also
+used it for routing and request boundaries. `U04` covers the demo's installability
+guarantee because it historically belonged to that family. New prefixes require
+an explicit addition to this table.
+
+Classify scenarios according to the behavior they protect, not the technical
+mechanism used to verify it. A test may use HTTP, SQL and HTML and still belong
+to `R` because the guarantee is tenant isolation.
+
+### Identity rules
+
+- Identifiers are unique within the project.
+- Numbers identify behaviors; they do not represent priority or execution order.
+- Gaps in numbering are allowed.
+- Optional scenario suffixes use lowercase kebab-case.
+- A scenario identifier remains stable when its title, implementation or test
+  location changes.
+- Retired identifiers must not be reassigned to unrelated behaviors.
+- Combined identifiers such as `R03/R04` are not supported.
+- The identifier grammar is
+  `^[A-Z][0-9]{2}(?:\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*)?$`.
+- A test name is either an exact catalog identifier or an ordinary test name.
+  Names that start with an identifier-like prefix but contain a title, a slash
+  or an invalid suffix are rejected rather than silently treated as ordinary.
+
+### Implementation rules
+
+Each executable catalog scenario has a corresponding PHP test definition:
+
+```php
+test('Q04', static function (DemoApp $demo): void {
+    // Verify the documented behavior.
+});
+```
+
+The catalog owns the canonical title and expected behavior. PHP owns the
+implementation. Datasets may provide multiple execution cases for one scenario.
+
+Ordinary tests without a catalog identifier remain valid. Implementation
+completeness indicates whether a documented scenario has a corresponding test.
+It does not establish that its assertions are sufficient or that the behavior is
+correct.
 
 Run `composer catalog` for the presence report. Add `--require-complete` to make
 missing scenarios fail. The report consumes a full, unrestricted Kaly Tests plan
 and acquires no resources.
 
-## Routing and authorization
+## P — Pages and presentation
+
+### P01.shell — Shared shell and escaped account label
+
+An authorized editor gets the shared shell, navigation and account label. The
+label is escaped rather than rendered as trusted markup.
+
+### P01.nav — Shared navigation marks the active page
+
+Multiple pages share one navigation and each marks only its own entry as
+current.
+
+### P02.customers — Tenant-scoped customer list page
+
+The customer list page is tenant-scoped, searchable, filterable and sortable,
+and marks its navigation entry as active.
+
+### P02.invoices — Tenant-scoped invoice list page
+
+The invoice page presents a read-only, tenant-scoped external-style source
+without assuming an ORM or a writable resource.
+
+### P03.settings — Custom settings page
+
+A custom settings page uses the shared shell, navigation and form tooling
+without a resource-specific base class or generic CRUD machinery.
+
+### P05.list — Product list page
+
+The second ordinary resource renders a searchable, filterable and sortable
+product list with tenant-scoped rows and totals through the same list transport.
+
+### P05.escape — Product text is escaped
+
+Product text is escaped in the list, detail and form, including values that
+contain markup.
+
+## Q — Queries and data sources
+
+### Q01.defaults — Query defaults and canonical round trip
+
+A valid or absent page, page size, search and sort produce deterministic scoped
+results. The parsed query round-trips to data-grid's canonical query shape, and
+page size is capped by the resource specification.
+
+### Q01.filters — Sort toggles and multi-value filters
+
+Sort toggling, multi-column sort and supported filters (`in`, `between`, empty
+and non-empty) are parsed into the same allow-listed query model.
+
+### Q02.http — Invalid HTTP list queries are rejected or bounded
+
+Unknown query keys, fields, operators and directions are rejected with 400.
+Oversized input is rejected or capped as documented, never passed through as an
+unrestricted query.
+
+### Q02.parser — Malformed list query structures are rejected
+
+Malformed sort, filter and scalar structures are explicit 400s in the query
+parser. The parser never repairs an invalid shape into a broader query.
+
+### Q03 — Injection-like values remain parameterized
+
+Search terms, sort names and filter values containing SQL-like syntax never
+become SQL identifiers or unparameterized fragments.
+
+### Q04 — HTML and JSON return equivalent results
+
+For an identical query, both transports return the same row identities, ordering
+and total. This keeps the enhanced grid and the server-rendered list aligned.
+
+### Q05 — Empty, final and out-of-range pages
+
+Empty results, the final page and a page beyond the end are valid responses with
+a consistent total and no crash.
+
+### Q06 — External-style source failure is safe
+
+When an external-style source fails, the response is one safe error and never
+contains the upstream payload or private exception details.
+
+### Q07.source — External source reuses the validated list query
+
+The invoice source consumes the same validated `ListQuery` as the SQL-backed
+lists rather than maintaining a second query protocol.
+
+## R — Routing, access and request boundaries
 
 ### R01 — Duplicate navigation entries fail explicitly
 
@@ -67,51 +204,18 @@ responses. Tenant filtering applies before search, sorting and pagination.
 Unknown resources or actions are a predictable 404, unsupported methods are a
 405, and no route parameter is ever used for dynamic class or method invocation.
 
-## List query behaviour
+### R08.permissions — Create is independent of edit and deactivate
 
-### Q01.defaults — Query defaults and canonical round trip
+A principal with only `products.create` can create a product and is denied edit
+and deactivate through direct requests.
 
-A valid or absent page, page size, search and sort produce deterministic scoped
-results. The parsed query round-trips to data-grid's canonical query shape, and
-page size is capped by the resource specification.
+### R09.security — Product mutations enforce permissions, CSRF and tenant scope
 
-### Q01.filters — Sort toggles and multi-value filters
+Product create, update and deactivate enforce their separate permissions, CSRF
+and tenant-scoped lookups. A submitted tenant is ignored in favour of the
+authenticated principal.
 
-Sort toggling, multi-column sort and supported filters (`in`, `between`, empty
-and non-empty) are parsed into the same allow-listed query model.
-
-### Q02.http — Invalid HTTP list queries are rejected or bounded
-
-Unknown query keys, fields, operators and directions are rejected with 400.
-Oversized input is rejected or capped as documented, never passed through as an
-unrestricted query.
-
-### Q02.parser — Malformed list query structures are rejected
-
-Malformed sort, filter and scalar structures are explicit 400s in the query
-parser. The parser never repairs an invalid shape into a broader query.
-
-### Q03 — Injection-like values remain parameterized
-
-Search terms, sort names and filter values containing SQL-like syntax never
-become SQL identifiers or unparameterized fragments.
-
-### Q04 — HTML and JSON return equivalent results
-
-For an identical query, both transports return the same row identities, ordering
-and total. This keeps the enhanced grid and the server-rendered list aligned.
-
-### Q05 — Empty, final and out-of-range pages
-
-Empty results, the final page and a page beyond the end are valid responses with
-a consistent total and no crash.
-
-### Q06 — External-style source failure is safe
-
-When an external-style source fails, the response is one safe error and never
-contains the upstream payload or private exception details.
-
-## Forms and records
+## F — Forms and input handling
 
 ### F01 — Valid update
 
@@ -152,7 +256,12 @@ after a valid POST.
 Stored or untrusted text is escaped in HTML cells, labels, detail pages, form
 values and error messages, and is not rendered as trusted markup.
 
-## Actions
+### F06.shared — Create and edit share one form definition
+
+Create and edit use one `ProductForm` definition and one `ProductInput`
+allow-list, so the two flows cannot drift.
+
+## A — Actions and mutations
 
 ### A01 — Confirmation via GET has no side effect
 
@@ -178,7 +287,22 @@ returns 409 with no side effect.
 No submitted return URL can redirect an action elsewhere, and no request value
 selects a class or method to invoke.
 
-## Progressive enhancement and delivery
+### A05.create — Product create and duplicate SKU handling
+
+A product can be created. Invalid input and a duplicate SKU do not persist, and
+the duplicate is reported as a form error on `sku`.
+
+### A06.edit — Product edit persists and rejects duplicate SKUs
+
+A valid edit persists and redirects. An edit that would duplicate another SKU is
+rejected without mutating the record.
+
+### A07.deactivate — Product deactivation requires confirmation and POST
+
+Deactivation has a GET confirmation without side effect, a POST that changes the
+status, and a second POST that returns 409 without a second transition.
+
+## U — User interface and delivery
 
 ### U01.plain — Plain list works without JavaScript
 
@@ -205,78 +329,3 @@ forms, dialogs and grid controls are operable from the keyboard.
 
 The demo starts with the documented PHP steps and distributed frontend assets.
 No mandatory Node build, unpublished credential or hidden service is required.
-
-### U05 — Custom settings page
-
-A custom settings page uses the shared shell, navigation and form tooling
-without a resource-specific base class or generic CRUD machinery.
-
-## Shared shell and list resources
-
-### P01.shell — Shared shell and escaped account label
-
-An authorized editor gets the shared shell, navigation and account label. The
-label is escaped rather than rendered as trusted markup.
-
-### P01.nav — Shared navigation marks the active page
-
-Multiple pages share one navigation and each marks only its own entry as
-current.
-
-### P02.customers — Tenant-scoped customer list
-
-The customer list is tenant-scoped, searchable, filterable and sortable, and
-marks its navigation entry as active.
-
-### P02.invoices — Tenant-scoped external-style source
-
-The invoice list is a read-only, tenant-scoped source that presents the same
-list contract without assuming an ORM or a writable resource.
-
-### P02.query — External source reuses the validated list query
-
-The invoice source consumes the same validated `ListQuery` as the SQL-backed
-lists rather than maintaining a second query protocol.
-
-## Products resource
-
-### P05.list — Product list, search, filters, sorts and tenant scope
-
-The second ordinary resource supports search, status and SKU filters, sortable
-columns and tenant-scoped rows and totals through the same list transport.
-
-### P05.form — One shared create and edit form definition
-
-Create and edit use one `ProductForm` definition and one `ProductInput`
-allow-list, so the two flows cannot drift.
-
-### P05.create — Create and duplicate SKU handling
-
-A product can be created. Invalid input and a duplicate SKU do not persist, and
-the duplicate is reported as a form error on `sku`.
-
-### P05.permissions — Create is independent of edit and deactivate
-
-A principal with only `products.create` can create a product and is denied edit
-and deactivate through direct requests.
-
-### P05.escape — Product text is escaped
-
-Product text is escaped in the list, detail and form, including values that
-contain markup.
-
-### P05.edit — Edit persists and rejects duplicate SKUs
-
-A valid edit persists and redirects. An edit that would duplicate another SKU is
-rejected without mutating the record.
-
-### P05.deactivate — Deactivation requires confirmation and POST
-
-Deactivation has a GET confirmation without side effect, a POST that changes the
-status, and a second POST that returns 409 without a second transition.
-
-### P05.security — Product mutations enforce permissions, CSRF and tenant scope
-
-Product create, update and deactivate enforce their separate permissions, CSRF
-and tenant-scoped lookups. A submitted tenant is ignored in favour of the
-authenticated principal.

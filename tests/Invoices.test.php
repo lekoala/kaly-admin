@@ -35,7 +35,7 @@ return [
         expect($demo->body('/admin/invoices'))->toContain('data-total="2"')->notToContain('inv-1001');
     }),
 
-    test('P02.query', static function (DemoApp $demo): void {
+    test('Q07.source', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
         expect($demo->body('/admin/invoices?search=Ada'))->toContain('data-total="1"');

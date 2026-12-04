@@ -282,7 +282,7 @@ return [
         expect($demo->body('/admin'))->notToContain('href="/admin/settings"');
     }),
 
-    test('U05', static function (DemoApp $demo): void {
+    test('P03.settings', static function (DemoApp $demo): void {
         $demo->signInAs('alice');
 
         $page = $demo->client->get('/admin/settings')->response();

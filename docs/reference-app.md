@@ -1,4 +1,4 @@
-# Reference application — one demo, four cases + Products (P05)
+# Reference application — one demo, four cases + Products
 
 Use synthetic data only. Keep the demo runnable locally without external credentials or a frontend build. Follow the established Kaly installation/run conventions after P0. SQLite is the preferred customer fixture if PDO SQLite is available; an in-memory implementation is acceptable initially but prove update persistence across requests before claiming an end-to-end edit flow.
 
@@ -14,10 +14,10 @@ Use synthetic data only. Keep the demo runnable locally without external credent
 | Case | Demo route | Status / evidence |
 | --- | --- | --- |
 | Customers | `/admin/customers`, `/admin/customers/{id}`, `/edit`, `/archive`, `/data`, `/grid` | List/detail/edit/archive implemented; P02.customers, Q04, R06, F01–F05, A01–A03, R05, U01.plain, U01.grid |
-| Products (P05) | `/admin/products`, `/new`, `/{id}`, `/edit`, `/{id}/deactivate`, `/data`, `/grid` | Second ordinary resource, shared create/edit, deactivate; P05.list, P05.form, P05.create, P05.permissions, P05.escape, P05.edit, P05.deactivate, P05.security; duplicate analysis in docs/p5-productivity.md |
-| Invoices | `/admin/invoices`, `/admin/invoices/data` | Read-only fake, tenant-scoped, safe 502 on upstream failure; P02.invoices, P02.query, Q06 |
+| Products | `/admin/products`, `/new`, `/{id}`, `/edit`, `/{id}/deactivate`, `/data`, `/grid` | Second ordinary resource, shared create/edit, deactivate; P05.list, P05.escape, F06.shared, A05.create, A06.edit, A07.deactivate, R08.permissions, R09.security; duplicate analysis in docs/p5-productivity.md |
+| Invoices | `/admin/invoices`, `/admin/invoices/data` | Read-only fake, tenant-scoped, safe 502 on upstream failure; P02.invoices, Q07.source, Q06 |
 | Failed tasks | `/admin/tasks`, `/admin/tasks/{id}/retry` | One explicit retry action, confirmation + POST, tenant-scoped; A02.retry, A03 |
-| Settings | `/admin/settings` | kaly-forms on the shared shell, validation + persistence; U05, P01.shell, P01.nav |
+| Settings | `/admin/settings` | kaly-forms on the shared shell, validation + persistence; P03.settings, P01.shell, P01.nav |
 
 The four cases are covered by HTTP tests and a curl smoke run against
 `composer serve`. The data-grid JavaScript path is asserted at the markup, state-block and

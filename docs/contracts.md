@@ -16,7 +16,7 @@ implemented and are kept here only as rejected design directions.
 | `ListQuery::fromQuery(array, ListSpec)` | Validated data-grid query for HTML and JSON; 400 on unknown/invalid input. | Q01, Q02, Q04 |
 | `ListPage(rows, total, query)` | Projected rows + scoped total + `{rows,total,hasMore,meta}`. | Q04, R06 |
 | `ListSort`, `ListFilter` | One requested sort/filter value. | Q01 |
-| `Flash::add()` / `Flash::take()` | One-shot messages on Kaly's `SessionInterface`. | F01, U05 |
+| `Flash::add()` / `Flash::take()` | One-shot messages on Kaly's `SessionInterface`. | F01, P03.settings |
 
 There is **no** `Resource`, `ResourceRegistry`, `Navigation`, `Query`,
 `PageResult`, `DataSource`, `Action` or `Column` class. A resource is the

@@ -7,22 +7,26 @@ namespace Kaly\Admin\Tests\Support;
 use InvalidArgumentException;
 
 /**
- * Minimal Markdown catalog: `##` groups and `### ID — title` scenarios.
+ * Minimal Markdown catalog: declared prefixes, `##` groups and
+ * `### ID — title` scenarios.
  *
  * Only headings that match the reserved scenario id participate. Other `###`
  * headings are documentation and are ignored. The parser deliberately does not
- * support front matter, tables or a specification language.
+ * support front matter, tables beyond the prefix declaration, or a
+ * specification language.
  */
 final readonly class TestCatalog
 {
-    public const string ID_PATTERN = '[A-Z]\d{2}(?:\.[a-z0-9][a-z0-9-]*)?';
+    public const string ID_PATTERN = '[A-Z][0-9]{2}(?:\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*)?';
 
     /**
      * @param array<string,CatalogScenario> $scenarios Insertion order preserved
+     * @param array<string,string> $prefixes Prefix => family
      */
     private function __construct(
         public string $hash,
         public array $scenarios,
+        public array $prefixes,
     ) {}
 
     public static function fromMarkdown(string $markdown): self
@@ -32,7 +36,76 @@ final readonly class TestCatalog
             throw new InvalidArgumentException('The catalog could not be read');
         }
 
-        /** @var array<string,array{title:string,group:string,description:list<string>}> $entries */
+        $prefixes = self::parsePrefixes($lines);
+        $entries = self::parseScenarios($lines);
+        if ($prefixes === []) {
+            throw new InvalidArgumentException('No prefix declaration was found in the catalog');
+        }
+        if ($entries === []) {
+            throw new InvalidArgumentException('No scenario heading was found in the catalog');
+        }
+
+        $scenarios = [];
+        foreach ($entries as $id => $entry) {
+            $prefix = $id[0];
+            if (!array_key_exists($prefix, $prefixes)) {
+                throw new InvalidArgumentException("Scenario '{$id}' uses undeclared prefix '{$prefix}'");
+            }
+            $scenarios[$id] = new CatalogScenario(
+                $id,
+                $entry['title'],
+                $entry['group'],
+                trim(implode("\n", $entry['description'])),
+            );
+        }
+
+        return new self(hash('sha256', $markdown), $scenarios, $prefixes);
+    }
+
+    /**
+     * @param list<string> $lines
+     * @return array<string,string>
+     */
+    private static function parsePrefixes(array $lines): array
+    {
+        $prefixes = [];
+        $inConventions = false;
+
+        foreach ($lines as $line) {
+            $matches = [];
+            if (preg_match('/^##\s+(.+?)\s*$/u', $line, $matches) === 1) {
+                $inConventions = strcasecmp(trim($matches[1]), 'Identifier conventions') === 0;
+                continue;
+            }
+            if (!$inConventions) {
+                continue;
+            }
+
+            $matches = [];
+            if (preg_match('/^\|\s*([A-Z])\s*\|\s*([^|]+)\s*\|/u', $line, $matches) !== 1) {
+                continue;
+            }
+
+            $prefix = $matches[1];
+            $family = trim($matches[2]);
+            if ($family === '') {
+                throw new InvalidArgumentException("Prefix '{$prefix}' has no family");
+            }
+            if (array_key_exists($prefix, $prefixes)) {
+                throw new InvalidArgumentException("Duplicate prefix '{$prefix}' in the catalog");
+            }
+            $prefixes[$prefix] = $family;
+        }
+
+        return $prefixes;
+    }
+
+    /**
+     * @param list<string> $lines
+     * @return array<string,array{title:string,group:string,description:list<string>}>
+     */
+    private static function parseScenarios(array $lines): array
+    {
         $entries = [];
         $group = '';
         $current = null;
@@ -59,7 +132,7 @@ final readonly class TestCatalog
                     continue;
                 }
 
-                if (preg_match('/^[A-Z]\d/', $heading) === 1) {
+                if (preg_match('/^[A-Z][0-9]/', $heading) === 1) {
                     throw new InvalidArgumentException(
                         "Malformed scenario heading '{$heading}'; expected '### ID — Title'",
                     );
@@ -74,22 +147,8 @@ final readonly class TestCatalog
             }
         }
 
-        if ($entries === []) {
-            throw new InvalidArgumentException('No scenario heading was found in the catalog');
-        }
-
-        $scenarios = [];
-        foreach ($entries as $id => $entry) {
-            /** @var array{title:string,group:string,description:list<string>} $entry */
-            $scenarios[$id] = new CatalogScenario(
-                $id,
-                $entry['title'],
-                $entry['group'],
-                trim(implode("\n", $entry['description'])),
-            );
-        }
-
-        return new self(hash('sha256', $markdown), $scenarios);
+        /** @var array<string,array{title:string,group:string,description:list<string>}> $entries */
+        return $entries;
     }
 
     /**
