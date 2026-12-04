@@ -39,4 +39,4 @@ A working local spike, runnable demo, tests, concise README and filled SPIKE-REP
 
 ## Current state
 
-P0 is done and the skeleton is green: start with [HANDOFF.md](HANDOFF.md) (commands, conventions, traps, next steps). Keep `composer test` green on every commit.
+P0–P7 are done and P8 release evidence is in place: start with [HANDOFF.md](HANDOFF.md) (commands, conventions, traps, next steps). Keep `composer test` green on every commit.

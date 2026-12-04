@@ -52,6 +52,10 @@ jobs:
         if: success() || failure()
         run: composer mago:guard
 
+      - name: Catalog consistency
+        if: success() || failure()
+        run: composer catalog
+
   test:
     name: kaly-tests PHP ${{ matrix.php }}${{ matrix.variant && format(' ({0})', matrix.variant) || '' }}
     needs: lint
@@ -85,3 +89,59 @@ jobs:
 
       - name: Tests
         run: composer test:suite
+
+  cold-install:
+    name: Cold install and external consumer
+    needs: lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          coverage: none
+          tools: composer:v2
+
+      - name: Cold install and external consumer
+        run: composer verify:cold
+
+  browser:
+    name: Browser harness
+    needs: lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          coverage: none
+          tools: composer:v2
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Composer install
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Install Playwright
+        run: |
+          cd tools/browser
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Browser checks
+        run: tools/browser/run.sh

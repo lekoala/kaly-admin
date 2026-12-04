@@ -1,0 +1,31 @@
+{
+    "name": "kaly-admin/external-consumer",
+    "description": "Minimal external consumer for the Kaly Admin package (no demo classes).",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "lekoala/kaly-admin": "*",
+        "nyholm/psr7": "^1.8.3",
+        "nyholm/psr7-server": "^1.1"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../..",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Consumer\\": "src/"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "config": {
+        "sort-packages": true
+    }
+}

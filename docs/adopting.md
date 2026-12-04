@@ -271,7 +271,7 @@ JSON/row helpers. Cover both JS-off HTML and direct forbidden requests.
 
 ```sh
 composer test          # format, lint, analyze, guard, suite
-composer test:suite    # 46 tests
+composer test:suite    # 47 tests
 ```
 
 ## 8. Current limitations and decisions
@@ -283,7 +283,7 @@ composer test:suite    # 46 tests
   business operations stay in the app. The package owns the list query, the
   standard `ListDefinition`/`ListResponder` boundary and the templates. P7
   measured the tradeoff honestly: app list code drops from 966 to 512 lines,
-  shared package code adds 489, total +35; see `docs/p7-productivity.md`.
+  shared package code adds 512, total +58; see `docs/p7-productivity.md`.
 - data-grid is the standard list enhancement and browser JS is not automated
   yet (P8). The grid starts from an optional server-rendered `data-state` block;
   the HTML fallback and noscript controls remain usable without JavaScript.

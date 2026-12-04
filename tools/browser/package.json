@@ -1,0 +1,11 @@
+{
+    "name": "kaly-admin-browser-check",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "check": "node check.mjs"
+    },
+    "devDependencies": {
+        "playwright": "1.65.2"
+    }
+}

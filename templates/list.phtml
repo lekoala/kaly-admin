@@ -32,15 +32,6 @@ $state = $definition->remote && $definition->initialState && $page !== null
     ? json_encode($page->toInitialState($meta), JSON_THROW_ON_ERROR | JSON_HEX_TAG)
     : null;
 
-$filterValue = static function (string $field) use ($query): string {
-    $filter = $query->filters[$field] ?? null;
-    if ($filter === null || !is_string($filter->value)) {
-        return '';
-    }
-
-    return $filter->value;
-};
-
 $v->push('head');
 ?>
     <link rel="stylesheet" href="<?= $v->url($asset('@admin/vendor/data-grid/3.12.0/data-grid.min.css')) ?>">
@@ -68,80 +59,15 @@ $v->end();
 <?php endif ?>
 
 <?php if ($page !== null && $definition->remote): ?>
-<noscript>
-    <form class="cluster" method="get" action="<?= $v->url($url($definition->route)) ?>">
-<?php if ($definition->searchable): ?>
-        <label class="field">
-            <span class="field-label">Search</span>
-            <input class="input" type="search" name="search" value="<?= $v->attr($query->search) ?>" placeholder="Search">
-        </label>
-<?php endif ?>
-<?php foreach ($definition->columns as $column): ?>
-<?php if ($column->filter === null): ?>
-<?php continue ?>
-<?php endif ?>
-<?php if ($column->filter === 'select'): ?>
-        <label class="field">
-            <span class="field-label"><?= $v->e($column->label) ?></span>
-            <select class="select" name="filters[<?= $v->attr($column->field) ?>][value]">
-                <option value="">All</option>
-<?php foreach ($definition->filterOptions[$column->field] ?? [] as $option): ?>
-                <option value="<?= $v->attr($option['value']) ?>"<?= $filterValue($column->field) === $option['value'] ? ' selected' : '' ?>><?= $v->e($option['text']) ?></option>
-<?php endforeach ?>
-            </select>
-            <input type="hidden" name="filters[<?= $v->attr($column->field) ?>][operator]" value="eq">
-        </label>
-<?php else: ?>
-        <label class="field">
-            <span class="field-label"><?= $v->e($column->label) ?></span>
-            <input class="input" type="search" name="filters[<?= $v->attr($column->field) ?>][value]" value="<?= $v->attr($filterValue($column->field)) ?>">
-            <input type="hidden" name="filters[<?= $v->attr($column->field) ?>][operator]" value="contains">
-        </label>
-<?php endif ?>
-<?php endforeach ?>
-        <label class="field">
-            <span class="field-label">Sort</span>
-            <select class="select" name="sort[0][field]">
-<?php foreach ($definition->columns as $column): ?>
-                <option value="<?= $v->attr($column->field) ?>"<?= $activeSort?->field === $column->field ? ' selected' : '' ?>><?= $v->e($column->label) ?></option>
-<?php endforeach ?>
-            </select>
-        </label>
-        <label class="field">
-            <span class="field-label">Direction</span>
-            <select class="select" name="sort[0][direction]">
-                <option value="asc"<?= $activeSort?->direction !== 'desc' ? ' selected' : '' ?>>Ascending</option>
-                <option value="desc"<?= $activeSort?->direction === 'desc' ? ' selected' : '' ?>>Descending</option>
-            </select>
-        </label>
-        <input type="hidden" name="pageSize" value="<?= $v->attr($query->pageSize) ?>">
-        <button class="btn primary" type="submit">Apply</button>
-        <a class="btn neutral ghost" href="<?= $v->url($url($definition->route)) ?>">Reset</a>
-    </form>
-
-    <nav aria-label="Pagination">
-        <ol class="pagination">
-            <li>
-<?php if ($query->page > 1): ?>
-                <a class="btn ghost" href="<?= $v->url($url($definition->route, $query->withPage($query->page - 1)->toArray())) ?>">Previous</a>
-<?php else: ?>
-                <span aria-disabled="true">Previous</span>
-<?php endif ?>
-            </li>
-            <li><span aria-current="page">Page <?= $v->e($query->page) ?> of <?= $v->e($pageCount) ?></span></li>
-            <li>
-<?php if ($query->page < $pageCount): ?>
-                <a class="btn ghost" href="<?= $v->url($url($definition->route, $query->withPage($query->page + 1)->toArray())) ?>">Next</a>
-<?php else: ?>
-                <span aria-disabled="true">Next</span>
-<?php endif ?>
-            </li>
-        </ol>
-    </nav>
-</noscript>
+<?= $v->inc('@admin/_list-fallback', [
+    'definition' => $definition,
+    'query' => $query,
+    'page' => $page,
+    'pageCount' => $pageCount,
+]) ?>
 <?php endif ?>
 
-<?php if ($page !== null): ?>
+<?php if ($page !== null || ($definition->remote && $error === null)): ?>
 <data-grid
 <?php if ($definition->remote && $definition->endpoint !== null): ?>
     src="<?= $v->url($url($definition->endpoint)) ?>"
@@ -164,7 +90,7 @@ $v->end();
 <?php if ($state !== null): ?>
     <script type="application/json" data-state><?= $state ?></script>
 <?php endif ?>
-    <table class="table" data-total="<?= $v->attr($page->total) ?>" data-page-size="<?= $v->attr($query->pageSize) ?>">
+    <table class="table"<?php if ($page !== null): ?> data-total="<?= $v->attr($page->total) ?>"<?php endif ?> data-page-size="<?= $v->attr($query->pageSize) ?>">
         <thead>
             <tr>
 <?php foreach ($definition->columns as $column): ?>
@@ -179,14 +105,11 @@ $isActive = $activeSort?->field === $column->field;
             </tr>
         </thead>
         <tbody>
-<?php if ($page->rows === []): ?>
+<?php if ($page !== null && $page->rows === []): ?>
             <tr><td colspan="<?= $v->attr(count($definition->columns) + ($hasActions ? 1 : 0)) ?>"><?= $v->e($definition->emptyText) ?></td></tr>
 <?php endif ?>
-<?php foreach ($page->rows as $row): ?>
-<?php
-/** @var array<string,mixed> $row */
-$value = $row['id'] ?? '';
-?>
+<?php foreach ($page?->rows ?? [] as $row): ?>
+<?php $value = $row['id'] ?? ''; ?>
             <tr data-row-key="<?= $v->attr($value) ?>">
 <?php foreach ($definition->columns as $column): ?>
 <?php $cellValue = $row[$column->field] ?? ''; ?>

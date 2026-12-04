@@ -9,19 +9,19 @@ Use synthetic data only. Keep the demo runnable locally without external credent
 | Failed tasks | List, details, retry one task | Domain action without generic CRUD or kaly-tasks dependency |
 | Settings | Custom page with a form | Arbitrary page using shared shell, no Resource subclass required |
 
-## Implementation status (P4–P6a)
+## Implementation status (P8)
 
 | Case | Demo route | Status / evidence |
 | --- | --- | --- |
-| Customers | `/admin/customers`, `/admin/customers/{id}`, `/edit`, `/archive`, `/data`, `/grid` | List/detail/edit/archive implemented; P02.customers, Q04, R06, F01–F05, A01–A03, R05, U01.plain, U01.grid |
-| Products | `/admin/products`, `/new`, `/{id}`, `/edit`, `/{id}/deactivate`, `/data`, `/grid` | Second ordinary resource, shared create/edit, deactivate; P05.list, P05.escape, F06.shared, A05.create, A06.edit, A07.deactivate, R08.permissions, R09.security; duplicate analysis in docs/p5-productivity.md |
+| Customers | `/admin/customers`, `/admin/customers/{id}`, `/edit`, `/archive`, `/data` | List/detail/edit/archive implemented; P02.customers, Q04, R06, F01–F05, A01–A03, R05, U01.plain, U01.grid |
+| Products | `/admin/products`, `/new`, `/{id}`, `/edit`, `/{id}/deactivate`, `/data` | Second ordinary resource, shared create/edit, deactivate; P05.list, P05.escape, F06.shared, A05.create, A06.edit, A07.deactivate, R08.permissions, R09.security; duplicate analysis in docs/p5-productivity.md |
 | Invoices | `/admin/invoices`, `/admin/invoices/data` | Read-only fake, tenant-scoped, safe 502 on upstream failure; P02.invoices, Q07.source, Q06 |
 | Failed tasks | `/admin/tasks`, `/admin/tasks/{id}/retry` | One explicit retry action, confirmation + POST, tenant-scoped; A02.retry, A03 |
 | Settings | `/admin/settings` | kaly-forms on the shared shell, validation + persistence; P03.settings, P01.shell, P01.nav |
 
-The four cases are covered by HTTP tests and a curl smoke run against
-`composer serve`. The data-grid JavaScript path is asserted at the markup, state-block and
-wire-contract level; a real browser run is still open (U02/U03).
+The four cases are covered by HTTP tests, a cold-install/consumer check and the
+dev-only Playwright harness (`tools/browser`). U02/U03 remain browser-harness
+evidence rather than PHP catalog definitions.
 
 ## Fixture permissions
 

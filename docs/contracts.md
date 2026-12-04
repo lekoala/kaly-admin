@@ -1,6 +1,6 @@
 # Contracts — implemented in the spike
 
-**Status after P7:** the contracts below are the ones exercised by the demo and
+**Status after P8:** the contracts below are the ones exercised by the demo and
 the tests. The package still has no released public API; everything may change
 before 0.1. The original "Resource/DataSource/Action class" sketches were not
 implemented and are kept here only as rejected design directions.

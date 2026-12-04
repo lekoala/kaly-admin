@@ -332,3 +332,9 @@ forms, dialogs and grid controls are operable from the keyboard.
 
 The demo starts with the documented PHP steps and distributed frontend assets.
 No mandatory Node build, unpublished credential or hidden service is required.
+
+### U05 — Template override after boot
+
+An application can prepend one `@admin` template path after Kaly boots and
+override a package template without replacing the namespace or copying
+unrelated templates.

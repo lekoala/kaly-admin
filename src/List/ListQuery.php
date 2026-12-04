@@ -165,6 +165,7 @@ final readonly class ListQuery
             throw new BadRequestException('Invalid sort');
         }
 
+        /** @var array<string,ListSort> $sorts */
         $sorts = [];
         foreach ($raw as $entry) {
             $sort = self::sortEntry($entry, $spec);
@@ -224,6 +225,7 @@ final readonly class ListQuery
             throw new BadRequestException('Invalid filters');
         }
 
+        /** @var array<string,ListFilter> $filters */
         $filters = [];
         foreach ($raw as $field => $definition) {
             if (!is_string($field) || !array_key_exists($field, $spec->filters)) {
@@ -306,6 +308,7 @@ final readonly class ListQuery
         if ($value === []) {
             throw new BadRequestException('Invalid filter value');
         }
+        /** @var list<string> $values */
         $values = [];
         foreach ($value as $item) {
             if (!is_string($item) || strlen($item) > self::MAX_FILTER_VALUE_LENGTH) {

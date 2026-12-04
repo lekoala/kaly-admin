@@ -26,7 +26,7 @@ flowchart TD
 
 A resource is a logical set of administrable records, not necessarily a model. A custom page is a normal Kaly handler using the shared shell. An action is a named operation bound to an application service. These are concepts, not a requirement for three class hierarchies.
 
-## Implemented package shape (P7)
+## Implemented package shape (P8)
 
 ```text
 src/

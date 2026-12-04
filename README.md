@@ -3,7 +3,7 @@
 > A lean, server-first admin toolkit for Kaly applications.
 > Assemble existing components. Keep business logic in the application.
 
-**Status:** spike complete, candidate 0.1, not a released package. API sketches in the design bundle are non-normative; the implemented contracts are in [docs/contracts.md](docs/contracts.md). Date: 2026-12-04.
+**Status:** P0–P7 done and P8 release evidence complete; candidate 0.1, not a released package. Implemented contracts are in [docs/contracts.md](docs/contracts.md) and the candidate surface is in [docs/public-api.md](docs/public-api.md). Date: 2026-12-04.
 
 Kaly Admin aims to bring the productivity of SilverStripe ModelAdmin to Kaly without requiring an ORM, a CMS, an SPA, a frontend build or a second form system. It is an optional application-level composition package, not an expansion of Kaly core.
 
@@ -11,10 +11,10 @@ Kaly Admin aims to bring the productivity of SilverStripe ModelAdmin to Kaly wit
 
 1. Read [AGENTS.md](AGENTS.md): constraints and first assignment.
 2. Read [ROADMAP.md](ROADMAP.md): small, ordered deliverables and stop/go gates.
-3. Read [adopting](docs/adopting.md): the implemented setup, list, form and action patterns.
-4. Read [architecture](docs/architecture.md) and [contracts](docs/contracts.md): boundaries and the implemented contracts.
-5. Use [integration inventory](docs/integrations.md) to verify real dependency APIs before writing code.
-6. Follow [reference application](docs/reference-app.md) and [test catalog](docs/test-catalog.md).
+3. Read [getting started](docs/getting-started.md) for the minimal existing-app recipe.
+4. Read [adopting](docs/adopting.md) for the full setup, list, form and action patterns.
+5. Read [architecture](docs/architecture.md), [contracts](docs/contracts.md) and [public API](docs/public-api.md): boundaries and candidate surface.
+6. Use [integration inventory](docs/integrations.md) to verify dependency APIs; follow [reference application](docs/reference-app.md) and [test catalog](docs/test-catalog.md).
 7. Record decisions and evidence in [SPIKE-REPORT.md](SPIKE-REPORT.md).
 
 ## Target experience
@@ -33,6 +33,7 @@ composer serve          # http://127.0.0.1:8080/admin → sign in with a demo fi
 composer test           # Mago format/lint/analyze/guard + kaly-tests
 composer catalog        # scenario catalog completeness via native kaly-tests --catalog-check
 composer catalog:strict # same report, but fail on missing scenarios
+composer verify:cold    # cold install, production assets, external consumer
 ```
 
 The demo seeds `examples/demo/temp/demo.sqlite` on first boot (delete that file to reseed). Customers are tenant-scoped and support edit/archive; products support list/create/edit/deactivate; failed tasks support retry; settings has a form. Invoices use an in-memory external-style fake, so no credentials are needed. Sign in as `alice` (editor), `rita` (reader) or `bob` (editor, tenant B) from the login page.
@@ -44,8 +45,10 @@ src/            package code (Kaly\Admin\): Admin::mount(), AdminGuard, Shell, N
 templates/      package templates, registered as @admin (kaly-tpl)
 assets/         prebuilt files served as @admin (no Node): Actual CSS 0.22.0, data-grid 3.12.0, admin.css
 examples/demo/  the single runnable demo app (Demo\): modules/Login, modules/Admin, SQLite + invoice fakes, Products
+examples/external-consumer/  minimal consumer: no demo classes, --no-dev install
+tools/          cold-install and dev-only browser harness
 tests/          kaly-tests suites driving the demo through Kaly's TestClient
-docs/           design notes and the verified integration inventory
+docs/           design notes, contracts, public API and verified integrations
 ```
 
 An application enables the admin from its own `modules/Admin/config.php` (Kaly never loads modules from `vendor/`); see [examples/demo/modules/Admin/config.php](examples/demo/modules/Admin/config.php) and [examples/demo/bootstrap.php](examples/demo/bootstrap.php).
@@ -78,4 +81,4 @@ This is traceability, not a measure of assertion quality.
 
 ## Status
 
-Spike complete — P0–P5, P6a, P6b and P7 done; P8 release validation is in progress. Candidate 0.1 **not tagged or published**. See [SPIKE-REPORT.md](SPIKE-REPORT.md) for evidence, [docs/adopting.md](docs/adopting.md) for setup, [docs/p5-productivity.md](docs/p5-productivity.md) for the second-resource comparison, [docs/p7-productivity.md](docs/p7-productivity.md) for the standard-list tradeoff, and [HANDOFF.md](HANDOFF.md) for the remaining release steps. API and directory names may still change; the architectural constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.
+P0–P7 are done and the P8 release evidence is in place. Candidate 0.1 is **not tagged or published**; maintainer approval is the remaining gate. See [SPIKE-REPORT.md](SPIKE-REPORT.md), [docs/p7-productivity.md](docs/p7-productivity.md), [docs/public-api.md](docs/public-api.md) and [HANDOFF.md](HANDOFF.md). API and directory names may still change; the constraints in [AGENTS.md](AGENTS.md) do not change without an explicit decision.

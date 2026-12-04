@@ -13,8 +13,9 @@
 | data-grid | 3.11.0 | **3.12.0** | Declarative `<table>` drives columns/cells/actions; `<script type="application/json" data-state>` declares `initialQuery`/`initialResult` and skips the first fetch; server `row.$actions` and `meta.actions` are supported. The standard list template uses all four. |
 | mago | 1.62.0 | **1.63.2** | Config version 1.63; the analyzer's new error code is fixed and `prefer-static-closure` is enforced at warning level. |
 
-No known upstream blocker remains for the list prototype. A real-browser pass
-of data-grid is still missing (U02/U03).
+No known upstream blocker remains. A dev-only Playwright harness now covers the
+data-grid interactions, narrow viewport and keyboard focus; U02/U03 remain
+browser-harness evidence rather than PHP catalog definitions.
 
 | Component | Starting point | Verify before implementing |
 | --- | --- | --- |

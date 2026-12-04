@@ -7,3 +7,4 @@
 /examples/demo/.env.local
 /examples/demo/temp/
 /examples/demo/public/assets/
+/tools/browser/node_modules/
