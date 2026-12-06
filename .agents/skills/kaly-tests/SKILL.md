@@ -46,11 +46,61 @@ runner the project already uses for that behavior. When practical, verify that
 the regression fails for the expected reason before the fix. See the installed
 `exploration.md` for a probe example and its lifecycle.
 
+## Challenge important regressions
+
+When the installed runner supports targeted mutation proof and a new regression
+or boundary test protects an operator-sensitive implementation line, run it
+after the test passes:
+
+```sh
+vendor/bin/kaly-tests --mutate=src/Price.php:42 tests/Price.test.php
+```
+
+Analyze `UNDETECTED` results before strengthening the test: they can be real
+gaps, equivalent mutations or intentionally unspecified behavior. Use
+`--require-detected` only when this regression is explicitly expected to kill
+every generated mutation. Do not treat the ratio as a project-wide mutation
+score. Mutation proof requires explicit targeting, executes sequentially with a
+bounded subprocess timeout and must not run while another process edits or
+serves the same workspace. Read the installed `mutation-proof.md` when available.
+
+## Choose the web validation level
+
+When the installed version documents experimental semantic web testing, choose
+the cheapest truthful level: component test when HTTP is irrelevant, HTTP
+contract when HTML is irrelevant, semantic web test when forms, rendered
+documents, redirects or cookies matter, and a real browser when JavaScript,
+layout, visibility or browser input behavior matters. Do not use a semantic web
+success as evidence for browser-specific behavior.
+
+For a web test, submit forms extracted from the rendered page rather than
+reconstructing their action, hidden CSRF values or default controls manually.
+Prefer native HTML semantics, accessibility state and application effects over
+translated incidental text or presentation classes:
+
+| Fragile default | Preferred semantic proof |
+| --- | --- |
+| `text('main')->toContain('Product saved.')` | Verify the business effect and feedback channel |
+| `count('.field-error')` | `document()->attribute('input[name="sku"]', 'aria-invalid')` |
+| `formSelector('form.stack')` | `form('login')` when a stable native form name exists |
+| Ordered field-name comparison | Unordered presence unless order is the contract |
+| Manual valid POST reconstruction | Submission of the rendered form |
+| Mandatory client construction in every fixture | `WebClient` as an ordinary dependent resource |
+
+Text, CSS, translations and ordering are still correct assertions when they are
+the explicit contract. Keep missing-CSRF, malformed constraint-violating,
+mass-assignment and replayed submissions below the form API as explicit HTTP
+contracts. Read `web-testing.md` for the exact supported and explicitly
+unsupported form semantics before using the feature.
+
 ## Select and verify
 
 Use the project's scripts for focused diagnosis. When the installed runner
 supports direct targets, pass a test file or `FILE:LINE`, or use `--id=ID` with
 an exact case identity from the plan or report, including any dataset suffix.
+When the project has an active catalog, `--id=Q04` targets the definition that
+implements that scenario, with all its cases. Prefer these targets to rerunning
+the full suite or writing a throwaway script while iterating.
 
 Use `--changed --plan` to inspect candidate cases and resources, then
 `--changed` to execute the selection when it covers the behavior. Use
@@ -61,13 +111,13 @@ Read the installed `selection.md` for fallback and failure-history behavior.
 
 When tooling needs structured output, use `--plan --json=FILE` for a plan and
 `--events=FILE` for live execution events where supported. Use distinct files
-for plans, run reports, events and evidence.
+for plans, run reports and events.
 
 Run the project's required integration checks across all required compositions.
 Safety nets such as the full fresh suite and the project's static analysis keep
 their normal scope even during work that uses changed-file selection locally.
 
-## Optional catalogs and validation evidence
+## Optional catalogs and incremental validation
 
 - If the project uses a supported test catalog, follow its scenario identifier
   conventions and name the implementing definition with the exact catalog ID.
@@ -75,12 +125,17 @@ their normal scope even during work that uses changed-file selection locally.
   `--catalog-check` with the full configured inventory to inspect implementation
   presence. That inspection plans definitions; use a test run to verify
   behavior. Read the installed `catalog.md` for details.
-- If the project enables experimental portable validation evidence, read the
-  installed `validation-evidence.md` before declaring inputs or accepting
-  reuse. Where supported, declare class inputs with `reusable()` and relevant
-  file inputs with `dependsOnFiles()`. Prefer fresh execution when input
-  equivalence is uncertain. Follow the project's trusted CI policy for
-  publication.
+- If the project enables experimental incremental validation, read the installed
+  `incremental-validation.md` before relying on reuse. Use `--incremental`
+  explicitly in a usable Git worktree, keep periodic fresh full validation, and
+  treat reused results as local development provenance rather than release
+  evidence. Git tracking and ignore rules define the snapshot boundary. Do not
+  make behavioral expectations depend on ignored personal files such as
+  `.env.local` or incidental shell variables; keep behavioral configuration
+  distributed with the project and supply only infrastructure connection details
+  explicitly when they do not change the behavior under test. Prefer fresh
+  execution when the selection boundary, compatibility contract or workspace
+  stability is uncertain.
 
 Report which commands ran, which behavior and compositions they covered, and
 the results. Call out failures, skipped or risky cases, and required checks you

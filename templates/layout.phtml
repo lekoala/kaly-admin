@@ -117,7 +117,7 @@ $brandMark = $initials($shell->brand);
 <?php if ($logoutHref !== null): ?>
                     <li class="menu-separator" role="separator"></li>
                     <li role="none">
-                        <form method="post" action="<?= $v->url($logoutHref) ?>">
+                        <form name="logout" method="post" action="<?= $v->url($logoutHref) ?>">
                             <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
                             <button class="menu-item danger" type="submit" role="menuitem"><span class="menu-item-icon"><?= $v->inc('@admin/_icon', ['name' => 'logout']) ?></span><span class="menu-item-text"><?= $v->e($t('shell.sign_out')) ?></span></button>
                         </form>

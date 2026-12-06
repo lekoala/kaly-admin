@@ -16,9 +16,11 @@ a version.
 | Actual CSS | 0.22.0 | vendored asset, MIT | `actual.full.min.css` + `actual.full.js`, byte-identical to npm |
 | data-grid | 3.12.0 | vendored asset, MIT | `data-grid.min.js/css` + `theme-actual.css` |
 | Tabler Icons | 3.55.0 | vendored asset, MIT | Outline subset sprite, built by `tools/icons/build-sprite.php` |
-| lekoala/kaly-tests | ^0.8 | dev | Test runner and native Markdown catalog |
+| lekoala/kaly-tests | ^0.11 | dev | Test runner, native Markdown catalog and experimental semantic web client |
 | carthage-software/mago | 1.63.2 | dev | Format, lint, analyze, guard |
 | nyholm/psr7, psr7-server | ^1.8.3, ^1.1 | dev (demo) | 1.8.3 avoids a PHP 8.5 deprecation under `--prefer-lowest` |
+| masterminds/html5 | ^2.8 | dev, transitive floor | 2.8 avoids a PHP 8.3 deprecation under `--prefer-lowest` |
+| symfony/browser-kit, dom-crawler, css-selector | ^7.4 \|\| ^8.0 | dev, web-client pilot only | Browser-independent form/document semantics for the pilot |
 | Playwright | see `tools/browser/package.json` | dev, optional | Browser harness only |
 
 Vendored assets live under `assets/vendor/<name>/<version>/` with their

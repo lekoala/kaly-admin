@@ -36,7 +36,7 @@ $inactive = $product->status === 'inactive';
     <p><a class="btn neutral outline" href="<?= $v->url($url->for([ProductController::class, 'show'], [$product->id])) ?>"><?= $v->e($t('products.back')) ?></a></p>
 <?php else: ?>
     <p><?= $v->e($t('products.deactivate_explain')) ?></p>
-    <form class="cluster" method="post" action="<?= $v->url($url->for([ProductController::class, 'deactivatePost'], [$product->id])) ?>">
+    <form class="cluster" name="product-deactivation" method="post" action="<?= $v->url($url->for([ProductController::class, 'deactivatePost'], [$product->id])) ?>">
         <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
         <button class="btn danger" type="submit"><?= $v->e($t('products.deactivate_title')) ?></button>
         <a class="btn neutral ghost" href="<?= $v->url($url->for([ProductController::class, 'show'], [$product->id])) ?>"><?= $v->e($t('common.cancel')) ?></a>

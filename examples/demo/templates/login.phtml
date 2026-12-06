@@ -60,7 +60,7 @@ $initials = static function (string $label): string {
 <?php if ($error !== null): ?>
         <div class="alert danger" role="alert"><?= $v->e($error) ?></div>
 <?php endif ?>
-        <form class="stack" method="post" action="<?= $v->url($url('login:submit')) ?>">
+        <form class="stack" name="login" method="post" action="<?= $v->url($url('login:submit')) ?>">
             <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
             <fieldset class="stack demo-profiles">
                 <legend class="sr-only"><?= $v->e($t('login.profile')) ?></legend>
@@ -80,7 +80,7 @@ $initials = static function (string $label): string {
             <button class="btn primary" type="submit"><?= $v->e($t('login.submit')) ?></button>
         </form>
     </section>
-    <form class="cluster demo-login-note" method="post" action="<?= $v->url($url('login:language')) ?>" aria-label="<?= $v->attr($t('login.language')) ?>">
+    <form class="cluster demo-login-note" name="login-language" method="post" action="<?= $v->url($url('login:language')) ?>" aria-label="<?= $v->attr($t('login.language')) ?>">
         <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
 <?php foreach ($languages as $code => $language): ?>
         <button class="btn neutral ghost sm" type="submit" name="locale" value="<?= $v->attr($code) ?>" lang="<?= $v->attr($code) ?>"<?= $i18n->locale() === $code ? ' aria-current="true"' : '' ?>><?= $v->e($language) ?></button>
