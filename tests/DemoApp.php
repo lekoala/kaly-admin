@@ -9,9 +9,6 @@ use Kaly\Di\Definitions;
 use Kaly\Http\Session\SessionProviderInterface;
 use Kaly\Test\MemorySessionProvider;
 use Kaly\Test\TestClient;
-use Kaly\Tests\Web\WebClient;
-use Psr\Http\Message\ServerRequestFactoryInterface;
-use Psr\Http\Message\StreamFactoryInterface;
 use RuntimeException;
 
 /**
@@ -22,20 +19,12 @@ use RuntimeException;
  */
 final readonly class DemoApp
 {
-    public WebClient $web;
-
     private function __construct(
         public App $app,
         public TestClient $client,
         private string $databasePath,
         private bool $ownsDatabase,
-    ) {
-        /** @var ServerRequestFactoryInterface $requests */
-        $requests = $app->container()->get(ServerRequestFactoryInterface::class);
-        /** @var StreamFactoryInterface $streams */
-        $streams = $app->container()->get(StreamFactoryInterface::class);
-        $this->web = new WebClient($app, $requests, $streams);
-    }
+    ) {}
 
     public static function boot(): self
     {
@@ -138,21 +127,6 @@ final readonly class DemoApp
     public function signInAs(string $user): void
     {
         self::signIn($this->client, $user);
-    }
-
-    /**
-     * Sign in through the semantic web client, including its cookie jar,
-     * rendered radio choice and hidden CSRF control.
-     */
-    public function signInWebAs(string $user): void
-    {
-        $this->web->visit('/');
-        $this->web->formSelector('form.stack')->submit(['user' => $user]);
-
-        $status = $this->web->response()->getStatusCode();
-        if ($status !== 303) {
-            throw new RuntimeException("Semantic sign-in as {$user} failed with HTTP {$status}");
-        }
     }
 
     /**
