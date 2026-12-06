@@ -20,6 +20,7 @@
     "require-dev": {
         "carthage-software/mago": "1.63.2",
         "lekoala/kaly-tests": "dev-main",
+        "masterminds/html5": "^2.8",
         "nyholm/psr7": "^1.8.3",
         "nyholm/psr7-server": "^1.1",
         "symfony/browser-kit": "^7.4 || ^8.0",
