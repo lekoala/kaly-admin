@@ -58,7 +58,7 @@ echo "Installing the demo workspace (the demo is an example and uses its autoloa
 composer update --no-interaction --no-progress --prefer-dist >/dev/null
 
 echo "Publishing production assets"
-APP_DEBUG=false APP_ASSETS_VERSION=cold-verify composer demo:publish >/dev/null
+APP_DEBUG=false APP_ASSETS_VERSION=cold-verify php examples/demo/bin/publish-assets.php >/dev/null
 [ -f examples/demo/public/assets/.version ] || fail 'asset publication did not write .version'
 VERSION="$(cat examples/demo/public/assets/.version)"
 [ -n "$VERSION" ] || fail 'asset publication wrote an empty version'

@@ -6,7 +6,7 @@ uses synthetic data, and is what the test suite drives.
 ```sh
 # from the repository root
 composer install
-composer serve   # http://127.0.0.1:8080/
+make serve   # http://127.0.0.1:8080/
 ```
 
 The first boot seeds `temp/demo.sqlite`. Delete that file to start over.

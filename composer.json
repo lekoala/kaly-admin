@@ -41,26 +41,6 @@
     "config": {
         "sort-packages": true
     },
-    "scripts": {
-        "serve": "php -S 127.0.0.1:8080 -t examples/demo/public examples/demo/public/index.php",
-        "test": [
-            "@mago:format",
-            "@mago:lint",
-            "@mago:analyze",
-            "@mago:guard",
-            "@test:suite"
-        ],
-        "test:suite": "kaly-tests --bootstrap=tests/bootstrap.php",
-        "catalog": "kaly-tests catalog --bootstrap=tests/bootstrap.php --catalog=docs/test-catalog.md",
-        "catalog:strict": "kaly-tests catalog --bootstrap=tests/bootstrap.php --catalog=docs/test-catalog.md --require-complete",
-        "mago:format": "mago fmt --check",
-        "mago:lint": "mago lint --minimum-report-level warning",
-        "mago:analyze": "mago analyze",
-        "fmt": "mago fmt",
-        "mago:guard": "mago guard",
-        "demo:publish": "@php examples/demo/bin/publish-assets.php",
-        "verify:cold": "tools/cold-install.sh"
-    },
     "minimum-stability": "stable",
     "prefer-stable": true
 }
