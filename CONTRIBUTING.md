@@ -8,18 +8,22 @@ without an explicit decision. This file is the working manual.
 | Goal | Command |
 | --- | --- |
 | Install | `composer install` |
-| Run the demo | `composer serve` → http://127.0.0.1:8080/ |
-| Full gate (what CI runs) | `composer test` (Mago format/lint/analyze/guard + suite) |
-| Suite only / one scenario | `composer test:suite` / `vendor/bin/kaly-tests --bootstrap=tests/bootstrap.php --id=tests/Forms.test.php::F09` (or `--filter='F0[78]'`) |
+| Run the demo | `make serve` → http://127.0.0.1:8080/ |
+| Full gate (what CI runs) | `make test` (Mago format/lint/analyze/guard + suite) |
+| Suite only / one scenario | `make test-suite` / `vendor/bin/kaly-tests --bootstrap=tests/bootstrap.php --id=tests/Forms.test.php::F09` (or `--filter='F0[78]'`) |
 | What a change affects | `vendor/bin/kaly-tests plan --bootstrap=tests/bootstrap.php --changed`, then `vendor/bin/kaly-tests --bootstrap=tests/bootstrap.php --changed` |
-| Catalog presence / strict | `composer catalog` / `composer catalog:strict` |
-| Cold install + external consumer | `composer verify:cold` |
+| Catalog presence / strict | `make catalog` / `make catalog-strict` |
+| Cold install + external consumer | `make verify-cold` |
 | Browser harness | see [tools/browser](tools/browser/README.md) |
-| Format | `composer fmt` |
+| Format | `make format` |
 | Reset demo data | delete `examples/demo/temp/demo.sqlite` |
-| Publish demo assets | `composer demo:publish` with `APP_DEBUG=false` and `APP_ASSETS_VERSION` |
+| Publish demo assets | `make demo-publish` with `APP_DEBUG=false` and `APP_ASSETS_VERSION` |
 
-Keep `composer test` green on every commit. `composer catalog` must report 0
+Composer installs dependencies and autoloading; Make is the development task
+catalog. Its targets invoke the underlying PHP and `vendor/bin` commands
+directly, without Composer respawning PHP. Run `make help` for the overview.
+
+Keep `make test` green on every commit. `make catalog` must report 0
 unknown, duplicate or uncatalogued scenarios. The three missing ones (U02, U03,
 U04) are covered by the browser harness and the cold-install script.
 
@@ -111,8 +115,8 @@ U04) are covered by the browser harness and the cold-install script.
 
 Nothing is pushed, tagged or published without the maintainer's approval.
 
-1. Run `composer test`, `composer catalog`, `composer verify:cold` and
-   `tools/browser/run.sh` with `CONSUMER_URL`.
+1. Run `make test`, `make catalog`, `make verify-cold` and
+   `make browser` with `CONSUMER_URL`.
 2. Have the maintainer review [docs/public-api.md](docs/public-api.md).
 3. Date the [CHANGELOG](CHANGELOG.md) entry, then tag it.
 

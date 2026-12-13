@@ -8,7 +8,7 @@ cd tools/browser
 npm ci
 npx playwright install chromium
 cd ../..
-BASE_URL=http://127.0.0.1:8096 tools/browser/run.sh
+make browser
 ```
 
 Set `CONSUMER_URL=http://127.0.0.1:8098` to also check the external consumer's

@@ -17,5 +17,5 @@ list has `ListDefinition::$initialState = false`, so the first request is a
 data-grid fetch rather than a server-rendered state block. The consumer is a
 release-validation fixture, not a production application.
 
-`composer verify:cold` installs it from scratch, without development
+`make verify-cold` installs it from scratch, without development
 dependencies, and checks that it renders.

@@ -48,13 +48,13 @@ or reviewing validation output, load
 [.agents/skills/kaly-tests/SKILL.md](.agents/skills/kaly-tests/SKILL.md). Follow
 this repository's actual commands and conventions:
 
-- `composer test` is the full gate (Mago format/lint/analyze/guard plus the
-  suite); `composer test:suite` runs only kaly-tests.
+- `make test` is the full gate (Mago format/lint/analyze/guard plus the
+  suite); `make test-suite` runs only kaly-tests.
 - Tests are `tests/*.test.php` files returning `[test(...)]`; one booted
   `DemoApp` per test comes from `tests/resources.php`.
 - Scenario names are bare catalog IDs; `docs/test-catalog.md` owns titles and
-  behavior descriptions. `composer catalog` checks inventory presence;
-  `composer catalog:strict` treats the three intentional gaps as failures.
+  behavior descriptions. `make catalog` checks inventory presence;
+  `make catalog-strict` treats the three intentional gaps as failures.
 - Keep resource setup and cleanup in the lifecycle, not in the test body; use
   throw-away SQLite and the Kaly `TestClient` for real HTTP paths.
 
@@ -100,7 +100,7 @@ rather than mandatory progressive enhancement.
 - Start with [CONTRIBUTING.md](CONTRIBUTING.md): commands, conventions, traps
   and the release checklist. The guide, public API, architecture and dependency
   facts live under [docs/](docs/).
-- Focused commits; keep `composer test` green on every commit and update the
+- Focused commits; keep `make test` green on every commit and update the
   affected docs, the [test catalog](docs/test-catalog.md) and
   [CHANGELOG.md](CHANGELOG.md) in the same commit. Do not add status reports or
   milestone journals: git history is the record.

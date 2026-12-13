@@ -38,23 +38,23 @@ jobs:
         run: composer validate --strict
 
       - name: Mago format check
-        run: composer mago:format
+        run: make format-check
 
       - name: Mago lint
         if: success() || failure()
-        run: composer mago:lint
+        run: make lint
 
       - name: Mago analyze
         if: success() || failure()
-        run: composer mago:analyze
+        run: make analyze
 
       - name: Mago guard
         if: success() || failure()
-        run: composer mago:guard
+        run: make guard
 
       - name: Catalog consistency
         if: success() || failure()
-        run: composer catalog
+        run: make catalog
 
   test:
     name: kaly-tests PHP ${{ matrix.php }}${{ matrix.variant && format(' ({0})', matrix.variant) || '' }}
@@ -88,7 +88,7 @@ jobs:
         run: composer update --no-interaction --no-progress --prefer-dist ${{ matrix.composer-flags }}
 
       - name: Tests
-        run: composer test:suite
+        run: make test-suite
 
   cold-install:
     name: Cold install and external consumer
@@ -109,7 +109,7 @@ jobs:
           tools: composer:v2
 
       - name: Cold install and external consumer
-        run: composer verify:cold
+        run: make verify-cold
 
   browser:
     name: Browser harness
@@ -144,4 +144,4 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Browser checks
-        run: tools/browser/run.sh
+        run: make browser

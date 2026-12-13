@@ -45,12 +45,12 @@ identity, permissions, tenant scope, SQL and business operations.
 
 ## Try the demo
 
-Requirements: PHP ≥ 8.3 with `pdo_sqlite`, Composer. No Node, no database
-server.
+Requirements: PHP ≥ 8.3 with `pdo_sqlite`, Composer and Make. No Node, no
+database server.
 
 ```sh
 composer install
-composer serve   # http://127.0.0.1:8080/ → pick a profile → /admin
+make serve   # http://127.0.0.1:8080/ → pick a profile → /admin
 ```
 
 The demo has customers, products, invoices from a fake external source, failed
