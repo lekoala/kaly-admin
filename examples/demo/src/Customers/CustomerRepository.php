@@ -7,8 +7,8 @@ namespace Demo\Customers;
 use Kaly\Admin\List\ListPage;
 use Kaly\Admin\List\ListQuery;
 use Kaly\Admin\List\ListSpec;
+use Kaly\Db\Database;
 use LogicException;
-use PDO;
 
 /**
  * The application-owned read model for customers. Every query is scoped by the
@@ -38,7 +38,7 @@ final readonly class CustomerRepository
     ];
 
     public function __construct(
-        private PDO $pdo,
+        private Database $db,
     ) {}
 
     public static function listSpec(): ListSpec
@@ -59,7 +59,10 @@ final readonly class CustomerRepository
     public function list(string $tenant, ListQuery $query): ListPage
     {
         [$where, $params] = $this->where($tenant, $query);
-        $total = $this->count('SELECT COUNT(*) FROM customers WHERE ' . implode(' AND ', $where), $params);
+        $total = (int) $this->db->fetchValue(
+            'SELECT COUNT(*) FROM customers WHERE ' . implode(' AND ', $where),
+            $params,
+        );
 
         $sql =
             'SELECT id, tenant, name, email, status, updated_at, archived_at'
@@ -69,19 +72,11 @@ final readonly class CustomerRepository
             . $this->orderBy($query)
             . ' LIMIT :limit OFFSET :offset';
 
-        $statement = $this->pdo->prepare($sql);
-        foreach ($params as $name => $value) {
-            $statement->bindValue($name, $value);
-        }
-        $statement->bindValue(':limit', $query->pageSize, PDO::PARAM_INT);
-        $statement->bindValue(':offset', $query->offset(), PDO::PARAM_INT);
-        $statement->execute();
+        $listParams = [...$params, 'limit' => $query->pageSize, 'offset' => $query->offset()];
 
-        /** @var list<array<string,mixed>> $fetched */
-        $fetched = $statement->fetchAll();
         $rows = [];
-        foreach ($fetched as $row) {
-            $rows[] = $this->hydrate($row)->toArray();
+        foreach ($this->db->fetchAll($sql, $listParams, $this->hydrate(...)) as $customer) {
+            $rows[] = $customer->toArray();
         }
 
         return new ListPage($rows, $total, $query);
@@ -89,7 +84,7 @@ final readonly class CustomerRepository
 
     public function countAll(string $tenant): int
     {
-        return $this->count('SELECT COUNT(*) FROM customers WHERE tenant = :tenant', [':tenant' => $tenant]);
+        return $this->db->table('customers')->count(['tenant' => $tenant]);
     }
 
     /**
@@ -98,24 +93,19 @@ final readonly class CustomerRepository
     public function update(string $id, string $tenant, string $name, string $email, string $status): bool
     {
         $now = gmdate('Y-m-d\TH:i:s\Z');
-        $statement = $this->pdo->prepare(
-            'UPDATE customers SET name = :name, email = :email, status = :status,'
-            . " archived_at = CASE WHEN :archived = '1' THEN COALESCE(archived_at, :archived_at) ELSE NULL END,"
-            . ' updated_at = :updated_at'
-            . ' WHERE id = :id AND tenant = :tenant',
-        );
-        $statement->execute([
-            ':name' => $name,
-            ':email' => $email,
-            ':status' => $status,
-            ':archived' => $status === 'archived' ? 1 : 0,
-            ':archived_at' => $now,
-            ':updated_at' => $now,
-            ':id' => $id,
-            ':tenant' => $tenant,
-        ]);
-
-        return $statement->rowCount() > 0;
+        return $this->db->execute('UPDATE customers SET name = :name, email = :email, status = :status,'
+        . ' archived_at = CASE WHEN :archived = 1 THEN COALESCE(archived_at, :archived_at) ELSE NULL END,'
+        . ' updated_at = :updated_at'
+        . ' WHERE id = :id AND tenant = :tenant', [
+            'name' => $name,
+            'email' => $email,
+            'status' => $status,
+            'archived' => $status === 'archived' ? 1 : 0,
+            'archived_at' => $now,
+            'updated_at' => $now,
+            'id' => $id,
+            'tenant' => $tenant,
+        ]) > 0;
     }
 
     /**
@@ -125,40 +115,20 @@ final readonly class CustomerRepository
     public function archive(string $id, string $tenant): bool
     {
         $now = gmdate('Y-m-d\TH:i:s\Z');
-        $statement = $this->pdo->prepare(
-            "UPDATE customers SET status = 'archived', archived_at = :archived_at, updated_at = :updated_at"
-            . " WHERE id = :id AND tenant = :tenant AND status != 'archived'",
-        );
-        $statement->execute([
-            ':archived_at' => $now,
-            ':updated_at' => $now,
-            ':id' => $id,
-            ':tenant' => $tenant,
-        ]);
-
-        return $statement->rowCount() > 0;
+        return $this->db->execute("UPDATE customers SET status = 'archived', archived_at = :archived_at, updated_at = :updated_at"
+        . " WHERE id = :id AND tenant = :tenant AND status != 'archived'", [
+            'archived_at' => $now,
+            'updated_at' => $now,
+            'id' => $id,
+            'tenant' => $tenant,
+        ]) > 0;
     }
 
     public function find(string $id, string $tenant): ?Customer
     {
-        $statement = $this->pdo->prepare('SELECT id, tenant, name, email, status, updated_at, archived_at'
-        . ' FROM customers WHERE id = :id AND tenant = :tenant');
-        $statement->execute([':id' => $id, ':tenant' => $tenant]);
-        /** @var array<string,mixed>|false $row */
-        $row = $statement->fetch();
+        $row = $this->db->table('customers')->fetchOneBy(['id' => $id, 'tenant' => $tenant]);
 
-        return is_array($row) ? $this->hydrate($row) : null;
-    }
-
-    /**
-     * @param array<string,string> $params
-     */
-    private function count(string $sql, array $params): int
-    {
-        $statement = $this->pdo->prepare($sql);
-        $statement->execute($params);
-
-        return (int) $statement->fetchColumn();
+        return $row === null ? null : $this->hydrate($row);
     }
 
     /**
@@ -167,18 +137,18 @@ final readonly class CustomerRepository
     private function where(string $tenant, ListQuery $query): array
     {
         $where = ['tenant = :tenant'];
-        $params = [':tenant' => $tenant];
+        $params = ['tenant' => $tenant];
 
         if ($query->search !== '') {
             $where[] = "(name LIKE :search ESCAPE '\\' OR email LIKE :search ESCAPE '\\')";
-            $params[':search'] = '%' . self::escapeLike($query->search) . '%';
+            $params['search'] = '%' . self::escapeLike($query->search) . '%';
         }
 
         foreach ($query->filters as $filter) {
             $column = self::FILTER_COLUMNS[$filter->field] ?? throw new LogicException(
                 "Unmapped customer filter '{$filter->field}'",
             );
-            $parameter = ':filter_' . $filter->field;
+            $parameter = 'filter_' . $filter->field;
             $value = $filter->value;
 
             switch ($filter->operator) {
@@ -187,7 +157,7 @@ final readonly class CustomerRepository
                     if (!is_string($value)) {
                         throw new LogicException('A scalar filter needs a string value');
                     }
-                    $where[] = $column . ($filter->operator === 'eq' ? ' = ' : ' != ') . $parameter;
+                    $where[] = $column . ($filter->operator === 'eq' ? ' = ' : ' != ') . ':' . $parameter;
                     $params[$parameter] = $value;
                     break;
                 case 'contains':
@@ -200,7 +170,7 @@ final readonly class CustomerRepository
                         throw new LogicException('A pattern filter needs a string value');
                     }
                     $operator = str_starts_with($filter->operator, 'not') ? 'NOT LIKE' : 'LIKE';
-                    $where[] = "{$column} {$operator} {$parameter} ESCAPE '\\'";
+                    $where[] = "{$column} {$operator} :{$parameter} ESCAPE '\\'";
                     $params[$parameter] = self::pattern($value, $filter->operator);
                     break;
                 case 'empty':

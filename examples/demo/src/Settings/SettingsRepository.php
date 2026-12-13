@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Demo\Settings;
 
-use PDO;
+use Kaly\Db\Database;
 
 /**
  * Demo application settings. A normal application table, not an admin
@@ -13,7 +13,7 @@ use PDO;
 final readonly class SettingsRepository
 {
     public function __construct(
-        private PDO $pdo,
+        private Database $db,
     ) {}
 
     /**
@@ -21,15 +21,12 @@ final readonly class SettingsRepository
      */
     public function all(): array
     {
-        $statement = $this->pdo->query('SELECT key, value FROM settings');
-        if ($statement === false) {
-            return [];
-        }
+        /** @var array<int|string,string> $pairs */
+        $pairs = $this->db->fetchPairs('SELECT key, value FROM settings');
 
         $values = [];
-        /** @var array<string,mixed> $row */
-        foreach ($statement->fetchAll() as $row) {
-            $values[(string) $row['key']] = (string) $row['value'];
+        foreach ($pairs as $key => $value) {
+            $values[(string) $key] = $value;
         }
 
         return $values;
@@ -37,23 +34,21 @@ final readonly class SettingsRepository
 
     public function get(string $key, string $default = ''): string
     {
-        $statement = $this->pdo->prepare('SELECT value FROM settings WHERE key = :key');
-        $statement->execute([':key' => $key]);
-        $value = $statement->fetchColumn();
+        $row = $this->db->table('settings')->fetchOneBy(['key' => $key]);
+        if ($row === null || !isset($row['value']) || !is_string($row['value'])) {
+            return $default;
+        }
 
-        return is_string($value) ? $value : $default;
+        return $row['value'];
     }
 
     public function set(string $key, string $value): void
     {
-        $statement = $this->pdo->prepare(
-            'INSERT INTO settings (key, value, updated_at) VALUES (:key, :value, :updated_at)'
-            . ' ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
-        );
-        $statement->execute([
-            ':key' => $key,
-            ':value' => $value,
-            ':updated_at' => gmdate('Y-m-d\TH:i:s\Z'),
+        $this->db->execute('INSERT INTO settings (key, value, updated_at) VALUES (:key, :value, :updated_at)'
+        . ' ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at', [
+            'key' => $key,
+            'value' => $value,
+            'updated_at' => gmdate('Y-m-d\TH:i:s\Z'),
         ]);
     }
 }

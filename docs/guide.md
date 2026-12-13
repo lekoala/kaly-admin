@@ -12,7 +12,7 @@ messages are presented. Messages themselves are Kaly's `Kaly\Core\Feedback`.
 
 ## 1. Install
 
-Requirements: PHP ≥ 8.3, Kaly 0.20, kaly-tpl 0.7,
+Requirements: PHP ≥ 8.4, Kaly 0.20, kaly-tpl 0.7,
 kaly-forms 0.4. Users need a modern browser with JavaScript; the shell shows a
 notice when scripts are off. No Node step at any point.
 
@@ -240,7 +240,10 @@ It rejects unknown keys, fields, operators and directions with a 400. It caps
 
 **Load the rows.** Your repository maps the allowed public names to its own
 columns, adds the tenant to every `WHERE` (the count included), binds every
-value, and returns a `ListPage` with projected rows and the scoped total.
+value, and returns a `ListPage` with projected rows and the scoped total. The
+demo uses `lekoala/kaly-db` for this persistence boundary: simple equality CRUD
+uses `Table`, while filtered list queries remain explicit SQL. Kaly Admin does
+not require that choice.
 
 **Describe and serve the list.** One controller answers both the page and the
 data endpoint:

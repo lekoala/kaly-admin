@@ -77,6 +77,7 @@ rm -rf vendor composer.lock
 composer install --no-dev --no-interaction --no-progress --prefer-dist >/dev/null
 [ -d vendor/lekoala/kaly-admin ] || fail 'external consumer did not install kaly-admin'
 [ ! -d vendor/lekoala/kaly-tests ] || fail 'kaly-tests leaked into the consumer install'
+[ ! -d vendor/lekoala/kaly-db ] || fail 'kaly-db leaked into the consumer install'
 [ ! -d vendor/carthage-software/mago ] || fail 'Mago leaked into the consumer install'
 
 php -S "127.0.0.1:${CONSUMER_PORT}" -t public public/index.php >"$LOGS/consumer.log" 2>&1 &

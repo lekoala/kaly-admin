@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Demo\Tasks;
 
-use PDO;
+use Kaly\Db\Database;
+use Kaly\Db\Sql;
 
 /**
  * Failed-task fixture and its one explicit domain operation: retry. There is
@@ -13,7 +14,7 @@ use PDO;
 final readonly class TaskRepository
 {
     public function __construct(
-        private PDO $pdo,
+        private Database $db,
     ) {}
 
     /**
@@ -21,14 +22,13 @@ final readonly class TaskRepository
      */
     public function failedFor(string $tenant): array
     {
-        $statement = $this->pdo->prepare(
-            'SELECT id, tenant, name, status, attempts, last_error, updated_at'
-            . " FROM tasks WHERE tenant = :tenant AND status = 'failed' ORDER BY updated_at DESC, id ASC",
-        );
-        $statement->execute([':tenant' => $tenant]);
+        $rows = $this->db->table('tasks')->fetchBy(['tenant' => $tenant, 'status' => 'failed'], [
+            'updated_at' => 'DESC',
+            'id' => 'ASC',
+        ]);
 
         $tasks = [];
-        foreach ($this->rows($statement) as $row) {
+        foreach ($rows as $row) {
             $tasks[] = $this->hydrate($row);
         }
 
@@ -37,13 +37,9 @@ final readonly class TaskRepository
 
     public function find(string $id, string $tenant): ?Task
     {
-        $statement = $this->pdo->prepare('SELECT id, tenant, name, status, attempts, last_error, updated_at'
-        . ' FROM tasks WHERE id = :id AND tenant = :tenant');
-        $statement->execute([':id' => $id, ':tenant' => $tenant]);
-        /** @var array<string,mixed>|false $row */
-        $row = $statement->fetch();
+        $row = $this->db->table('tasks')->fetchOneBy(['id' => $id, 'tenant' => $tenant]);
 
-        return is_array($row) ? $this->hydrate($row) : null;
+        return $row === null ? null : $this->hydrate($row);
     }
 
     /**
@@ -53,29 +49,12 @@ final readonly class TaskRepository
      */
     public function retry(string $id, string $tenant): bool
     {
-        $statement = $this->pdo->prepare(
-            "UPDATE tasks SET status = 'queued', attempts = attempts + 1, last_error = NULL, updated_at = :updated_at"
-            . " WHERE id = :id AND tenant = :tenant AND status = 'failed'",
-        );
-        $statement->execute([
-            ':updated_at' => gmdate('Y-m-d\TH:i:s\Z'),
-            ':id' => $id,
-            ':tenant' => $tenant,
-        ]);
-
-        return $statement->rowCount() > 0;
-    }
-
-    /**
-     * @return list<array<string,mixed>>
-     */
-    private function rows(\PDOStatement $statement): array
-    {
-        /** @var list<array<string,mixed>> $rows */
-        // @mago-expect lint:inline-variable-return
-        $rows = $statement->fetchAll();
-
-        return $rows;
+        return $this->db->table('tasks')->update([
+            'status' => 'queued',
+            'attempts' => Sql::expr('attempts + ?', [1]),
+            'last_error' => null,
+            'updated_at' => gmdate('Y-m-d\TH:i:s\Z'),
+        ], ['id' => $id, 'tenant' => $tenant, 'status' => 'failed']) > 0;
     }
 
     /**

@@ -62,7 +62,11 @@ First release candidate. Not tagged or published; see the release checklist in
   admin router. A four-list extraction showed that one shared responder was
   worth it, so per-resource list templates disappeared; nothing broader was
   justified.
+- The demo's repositories use `lekoala/kaly-db` as a strict PDO companion:
+  simple equality CRUD goes through `Table`, while dynamic filters, upserts and
+  domain-specific updates remain handwritten SQL. The package itself still has
+  no database dependency.
 
 ### Requires
 
-- PHP ^8.3, Kaly 0.20, kaly-tpl 0.7, kaly-forms 0.4.
+- PHP ^8.4, Kaly 0.20, kaly-tpl 0.7, kaly-forms 0.4.

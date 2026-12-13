@@ -70,11 +70,11 @@ $app->configure(static function (Definitions $di): void {
     // Demo-only fixtures. A file keeps edits visible across requests; tests
     // override DEMO_DB_PATH with a throw-away file.
     $database = $_ENV['DEMO_DB_PATH'] ?? __DIR__ . '/temp/demo.sqlite';
-    $pdo = Database::connect($database);
-    $di->instance(CustomerRepository::class, new CustomerRepository($pdo));
-    $di->instance(ProductRepository::class, new ProductRepository($pdo));
-    $di->instance(TaskRepository::class, new TaskRepository($pdo));
-    $di->instance(SettingsRepository::class, new SettingsRepository($pdo));
+    $db = Database::connect($database);
+    $di->instance(CustomerRepository::class, new CustomerRepository($db));
+    $di->instance(ProductRepository::class, new ProductRepository($db));
+    $di->instance(TaskRepository::class, new TaskRepository($db));
+    $di->instance(SettingsRepository::class, new SettingsRepository($db));
 
     // Form presentation is an environment decision: Actual CSS is a theme,
     // never a dependency of a form definition. kaly-forms ships the profile.
@@ -85,7 +85,7 @@ $app->configure(static function (Definitions $di): void {
     // failing so the safe error path can be tested.
     $invoices = FakeInvoiceSource::fixtures(($_ENV['DEMO_INVOICES_FAIL'] ?? '0') === '1');
     $di->instance(FakeInvoiceSource::class, $invoices);
-    $di->instance(Overview::class, new Overview($pdo, $invoices));
+    $di->instance(Overview::class, new Overview($db, $invoices));
 });
 
 // Development asset server (/_assets/...). Production publishes assets with

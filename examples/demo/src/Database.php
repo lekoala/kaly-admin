@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Demo;
 
+use Kaly\Db\Database as KalyDatabase;
 use PDO;
 use RuntimeException;
 
@@ -13,7 +14,7 @@ use RuntimeException;
  */
 final class Database
 {
-    public static function connect(string $path): PDO
+    public static function connect(string $path): KalyDatabase
     {
         if ($path !== ':memory:') {
             $directory = dirname($path);
@@ -29,9 +30,10 @@ final class Database
         $pdo->exec('PRAGMA foreign_keys = ON');
 
         self::migrate($pdo);
-        self::seed($pdo);
+        $db = new KalyDatabase($pdo);
+        self::seed($db);
 
-        return $pdo;
+        return $db;
     }
 
     private static function migrate(PDO $pdo): void
@@ -88,21 +90,19 @@ final class Database
         $pdo->exec('CREATE INDEX IF NOT EXISTS products_tenant_name ON products (tenant, name)');
     }
 
-    private static function seed(PDO $pdo): void
+    private static function seed(KalyDatabase $db): void
     {
-        self::seedCustomers($pdo);
-        self::seedTasks($pdo);
-        self::seedSettings($pdo);
-        self::seedProducts($pdo);
+        $db->transactional(static function (KalyDatabase $tx): void {
+            self::seedCustomers($tx);
+            self::seedTasks($tx);
+            self::seedSettings($tx);
+            self::seedProducts($tx);
+        });
     }
 
-    private static function seedCustomers(PDO $pdo): void
+    private static function seedCustomers(KalyDatabase $db): void
     {
-        $statement = $pdo->query('SELECT COUNT(*) FROM customers');
-        if ($statement === false) {
-            throw new RuntimeException('Could not count the seeded customers');
-        }
-        if ((int) $statement->fetchColumn() > 0) {
+        if ($db->table('customers')->count() > 0) {
             return;
         }
 
@@ -144,27 +144,17 @@ final class Database
             ['c-2004', 'b', 'Ada Lovelace', 'ada@example.test', 'active', '2026-11-09T15:00:00Z', null],
         ];
 
-        $statement = $pdo->prepare('INSERT INTO customers (id, tenant, name, email, status, updated_at, archived_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?)');
-        $pdo->beginTransaction();
-        try {
-            foreach ($rows as $row) {
-                $statement->execute($row);
-            }
-            $pdo->commit();
-        } catch (\Throwable $e) {
-            $pdo->rollBack();
-            throw $e;
-        }
+        self::insertRows(
+            $db,
+            'customers',
+            ['id', 'tenant', 'name', 'email', 'status', 'updated_at', 'archived_at'],
+            $rows,
+        );
     }
 
-    private static function seedTasks(PDO $pdo): void
+    private static function seedTasks(KalyDatabase $db): void
     {
-        $statement = $pdo->query('SELECT COUNT(*) FROM tasks');
-        if ($statement === false) {
-            throw new RuntimeException('Could not count the seeded tasks');
-        }
-        if ((int) $statement->fetchColumn() > 0) {
+        if ($db->table('tasks')->count() > 0) {
             return;
         }
 
@@ -182,32 +172,31 @@ final class Database
             ['task-2001', 'b', 'Import billing export', 'failed', 1, '401 from upstream', '2026-11-19T18:00:00Z'],
         ];
 
-        $insert = $pdo->prepare('INSERT INTO tasks (id, tenant, name, status, attempts, last_error, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?)');
-        foreach ($rows as $row) {
-            $insert->execute($row);
-        }
+        self::insertRows(
+            $db,
+            'tasks',
+            ['id', 'tenant', 'name', 'status', 'attempts', 'last_error', 'updated_at'],
+            $rows,
+        );
     }
 
-    private static function seedSettings(PDO $pdo): void
+    private static function seedSettings(KalyDatabase $db): void
     {
-        $insert = $pdo->prepare('INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, ?)');
+        $settings = $db->table('settings');
         foreach ([
             ['siteName',     'Kaly Admin demo'],
             ['supportEmail', 'support@example.test'],
             ['itemsPerPage', '10'],
         ] as [$key, $value]) {
-            $insert->execute([$key, $value, '2026-11-01T00:00:00Z']);
+            if (!$settings->exists(['key' => $key])) {
+                $settings->insert(['key' => $key, 'value' => $value, 'updated_at' => '2026-11-01T00:00:00Z']);
+            }
         }
     }
 
-    private static function seedProducts(PDO $pdo): void
+    private static function seedProducts(KalyDatabase $db): void
     {
-        $statement = $pdo->query('SELECT COUNT(*) FROM products');
-        if ($statement === false) {
-            throw new RuntimeException('Could not count the seeded products');
-        }
-        if ((int) $statement->fetchColumn() > 0) {
+        if ($db->table('products')->count() > 0) {
             return;
         }
 
@@ -230,10 +219,33 @@ final class Database
             ['p-2002', 'b', 'STICKERS', 'Sticker Pack', 500, 'active', '2026-11-12T11:00:00Z', null],
         ];
 
-        $insert = $pdo->prepare('INSERT INTO products (id, tenant, sku, name, price_cents, status, updated_at, deactivated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        self::insertRows(
+            $db,
+            'products',
+            ['id', 'tenant', 'sku', 'name', 'price_cents', 'status', 'updated_at', 'deactivated_at'],
+            $rows,
+        );
+    }
+
+    /**
+     * Tuple rows keep the fixture compact; the explicit column list is the
+     * boundary at which they become kaly-db's named records.
+     *
+     * @param list<string> $columns
+     * @param list<list<mixed>> $rows
+     */
+    private static function insertRows(KalyDatabase $db, string $table, array $columns, array $rows): void
+    {
+        $records = [];
         foreach ($rows as $row) {
-            $insert->execute($row);
+            $record = array_combine($columns, $row);
+            // @mago-expect analysis:redundant-condition-given-docblock-type,docblock-type-contradiction
+            if ($record === false) {
+                throw new RuntimeException("A {$table} fixture row does not match its columns");
+            }
+            $records[] = $record;
         }
+
+        $db->table($table)->insertMany($records);
     }
 }

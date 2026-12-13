@@ -29,7 +29,7 @@ U04) are covered by the browser harness and the cold-install script.
 
 ## Conventions
 
-- PHP ^8.3, `declare(strict_types=1)`, `final`/`readonly` by default, English
+- PHP ^8.4, `declare(strict_types=1)`, `final`/`readonly` by default, English
   only.
 - `Kaly\Admin\` may depend only on Kaly and PSR (`mago guard` enforces it).
   Demo and consumer code never leaks into `src/`.
@@ -108,8 +108,8 @@ U04) are covered by the browser harness and the cold-install script.
   such as the demo's root `templates/`, has a `.gitkeep`.
   `verify:cold` copies only what a clone would contain, and it prints the
   server logs and the failing response.
-- PDO/JSON return `mixed`, so Mago needs local assertions or `@var`
-  annotations. The remaining warnings are reviewed, not suppressed.
+- Database rows and JSON return `mixed`, so Mago needs local assertions or
+  `@var` annotations. The remaining warnings are reviewed, not suppressed.
 
 ## Releasing 0.1.0
 
