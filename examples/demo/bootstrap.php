@@ -15,13 +15,14 @@ use Kaly\Admin\Admin;
 use Kaly\Asset\Middleware\AssetServer;
 use Kaly\Core\App;
 use Kaly\Di\Definitions;
+use Kaly\Di\Literal;
 use Kaly\Forms\Fields;
 use Kaly\Forms\FormFactory;
 use Kaly\Forms\Theme\ActualProfile;
-use Kaly\Http\Middleware\FileServer;
 use Kaly\I18n\Translator;
 use Kaly\I18n\TranslatorInterface;
 use Kaly\Tpl\DefaultValueFormatter;
+use Kaly\Tpl\ValueFormatter;
 use Kaly\Tpl\ViewEngine;
 use Kaly\View\Adapter\KalyTplRenderer;
 use Kaly\View\RendererInterface;
@@ -45,11 +46,14 @@ $app->configure(static function (Definitions $di): void {
     $di->instance(ViewEngine::class, new ViewEngine(__DIR__ . '/templates'));
     $di->bind(RendererInterface::class, KalyTplRenderer::class);
     // Numbers, money and dates rendered on the server follow the request locale.
-    // A closure parameter is a DI factory, hence the closure returning one.
-    $di->parameter(
+    // Keep one formatter per locale so their ICU formatters are reused.
+    $formatters = [
+        'en' => new DefaultValueFormatter('en'),
+        'fr' => new DefaultValueFormatter('fr'),
+    ];
+    $di->parameters(
         KalyTplRenderer::class,
-        'formatterFor',
-        static fn(): Closure => static fn(string $locale): DefaultValueFormatter => new DefaultValueFormatter($locale),
+        formatterFor: new Literal(static fn(string $locale): ?ValueFormatter => $formatters[$locale] ?? null),
     );
 
     // Application catalogs (lang/messages.*.php, plus French text for Kaly's
@@ -84,7 +88,6 @@ $app->configure(static function (Definitions $di): void {
     $di->instance(Overview::class, new Overview($pdo, $invoices));
 });
 
-$app->middleware()->incoming(FileServer::class, priority: -100);
 // Development asset server (/_assets/...). Production publishes assets with
 // Kaly\Asset\AssetPublisher instead.
 $app->middleware()->incoming(AssetServer::class, when: $app->isDebug(...));

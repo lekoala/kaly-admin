@@ -16,6 +16,11 @@ Requirements: PHP ≥ 8.3, Kaly 0.20, kaly-tpl 0.7,
 kaly-forms 0.4. Users need a modern browser with JavaScript; the shell shows a
 notice when scripts are off. No Node step at any point.
 
+Kaly uses its zero-configuration kaly-tpl renderer when the package is
+installed: ordinary applications register no `ViewEngine` or
+`RendererInterface` themselves. The demo only keeps explicit renderer wiring
+because it customizes the formatter of each request locale.
+
 Until 0.1 is published, install through a path or VCS repository:
 
 ```json
@@ -465,9 +470,20 @@ yourself. Everything else follows the request locale that Kaly resolves:
 3. let server-side numbers, money and dates follow the locale:
 
    ```php
-   $di->parameter(KalyTplRenderer::class, 'formatterFor', static fn(): Closure =>
-       static fn(string $locale): DefaultValueFormatter => new DefaultValueFormatter($locale));
+   $formatters = [
+       'en' => new DefaultValueFormatter('en'),
+       'fr' => new DefaultValueFormatter('fr'),
+   ];
+
+   $di->parameters(
+       KalyTplRenderer::class,
+       formatterFor: new Literal(static fn(string $locale): ?ValueFormatter => $formatters[$locale] ?? null),
+   );
    ```
+
+   `Literal` injects the closure itself instead of treating it as a DI factory.
+   Keeping the formatter instances lets each `DefaultValueFormatter` reuse its
+   ICU formatters across renders.
 
 Where each kind of text is translated:
 

@@ -124,19 +124,27 @@ return [
 
         $demo = null;
         try {
-            file_put_contents($dir . '/list.phtml', 'OVERRIDE-LIST');
+            file_put_contents($dir . '/_page-header.phtml', 'OVERRIDE-PACKAGE-HEADER');
+            file_put_contents($dir . '/dashboard.phtml', 'PACKAGE-DASHBOARD');
             $demo = DemoApp::bootWith([], static function (Definitions $di) use ($dir): void {
                 $di->callback(ViewEngine::class, static function (ViewEngine $engine) use ($dir): void {
                     $engine->prependPath('kaly-admin', $dir);
                 });
             });
             $demo->signInAs('alice');
-            expect($demo->body('/admin/customers'))->toContain('OVERRIDE-LIST');
+
+            $body = $demo->body('/admin');
+            expect($body)->toContain('OVERRIDE-PACKAGE-HEADER');
+            expect($body)->toContain('<title>Dashboard · Kaly Admin demo</title>');
+            expect($body)->toContain('class="grid admin-stats"');
+            expect($body)->notToContain('PACKAGE-DASHBOARD');
         } finally {
             $demo?->shutdown();
-            $file = $dir . '/list.phtml';
-            if (is_file($file)) {
-                unlink($file);
+            foreach (['_page-header.phtml', 'dashboard.phtml'] as $name) {
+                $file = $dir . '/' . $name;
+                if (is_file($file)) {
+                    unlink($file);
+                }
             }
             if (is_dir($dir)) {
                 rmdir($dir);

@@ -42,7 +42,7 @@
         "sort-packages": true
     },
     "scripts": {
-        "serve": "php -S 127.0.0.1:8080 -t examples/demo/public examples/demo/public/router.php",
+        "serve": "php -S 127.0.0.1:8080 -t examples/demo/public examples/demo/public/index.php",
         "test": [
             "@mago:format",
             "@mago:lint",
