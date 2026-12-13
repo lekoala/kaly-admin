@@ -48,7 +48,7 @@ if (is_array($item->route)) {
     $href = $url($item->route, $namedParams);
 }
 ?>
-        <li><a class="nav-link" href="<?= $v->url($href) ?>"<?= $item->key === $current ? ' aria-current="page"' : '' ?> data-nav-key="<?= $v->attr($item->key) ?>"<?php if ($group['label'] !== null): ?> data-nav-group="<?= $v->attr($group['label']) ?>"<?php endif ?>><?php if ($item->icon !== null): ?><?= $v->inc('@admin/_icon', ['name' => $item->icon]) ?><?php endif ?><span><?= $v->e($i18n->resolve($item->label)) ?></span></a></li>
+        <li><a class="nav-link" href="<?= $v->url($href) ?>"<?= $item->key === $current ? ' aria-current="page"' : '' ?> data-nav-key="<?= $v->attr($item->key) ?>"<?php if ($group['label'] !== null): ?> data-nav-group="<?= $v->attr($group['label']) ?>"<?php endif ?>><?php if ($item->icon !== null): ?><?= $v->inc('@kaly-admin/_icon', ['name' => $item->icon]) ?><?php endif ?><span><?= $v->e($i18n->resolve($item->label)) ?></span></a></li>
 <?php endforeach ?>
     </ul>
 </div>

@@ -14,7 +14,7 @@ use Admin\Controller\CustomersController;
  * @var Kaly\Http\Csrf\CsrfView $csrf
  * @var Kaly\I18n\LocalizedTranslator $i18n
  */
-$v->layout('@admin/layout', [
+$v->layout('@kaly-admin/layout', [
     'shell' => $shell,
     'current' => 'customers',
     'messages' => $messages,
@@ -24,7 +24,7 @@ $t = static fn(string $id, array $parameters = []): string => $i18n->translate($
 $v->title($t('customers.archive_page', ['%name%' => $customer->name]));
 $archived = $customer->status === 'archived';
 ?>
-<?= $v->inc('@admin/_page-header', [
+<?= $v->inc('@kaly-admin/_page-header', [
     'title' => $t($archived ? 'customers.already_archived_title' : 'customers.archive_title'),
     'description' => $customer->name . ' · ' . $customer->id,
     'back' => ['label' => $customer->name, 'href' => $url->for([CustomersController::class, 'show'], [$customer->id])],

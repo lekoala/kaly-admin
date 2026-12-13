@@ -51,7 +51,7 @@ modules/Admin/config.php            Admin::mount(): shell, navigation, guard, id
 modules/Admin/src/Controller/       admin controllers (convention routing)
 modules/Login/                      demo sign-in with profile cards
 src/                                application code: auth, repositories, inputs, forms, read models
-templates/admin/                    admin pages (records, forms, confirmations, dashboard)
+modules/Admin/templates/            admin pages resolved module-locally (records, forms, confirmations, dashboard)
 assets/demo.css                     sign-in page styles
 bin/publish-assets.php              production asset publication recipe
 lang/                               en/fr catalogs of the demo

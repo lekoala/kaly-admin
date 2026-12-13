@@ -67,9 +67,9 @@ Do not put substantial business logic in controllers.
 ## Module composition
 
 A module exists because its directory contains `config.php`. That file is the
-composition root: it receives the `Module` and its `Definitions`, declares
-module services, and either contains a small routing declaration or leaves
-routing to `routes.php`.
+composition root: it receives the `ModuleConfig` and its `Definitions`,
+declares module services, and either contains a small routing declaration or
+leaves routing to `routes.php`.
 
 `routes.php` is optional and runs after `config.php`. When present, it owns all
 routing declarations for the module — mount, localization, route tables,
@@ -110,12 +110,15 @@ final class FileRepository
 {
     public function __construct(Paths $paths)
     {
-        $this->file = $paths->resources() . '/data.txt';
+        $this->file = $paths->data('data.txt');
     }
 }
 ```
 
 over reconstructing paths with `dirname()` or hard-coded absolute locations.
+`Paths` methods accept optional segments (`data('app.sqlite')`,
+`public('uploads')`, `temp('cache')`). In a module `config.php`, read the same
+object through `$module->paths()`; it is configuration context, never a service locator.
 
 Kaly's conventional directories include:
 
@@ -124,8 +127,14 @@ modules/
 public/
 resources/
 assets/
+data/
 temp/
 ```
+
+Their content lifetimes are distinct: `resources()` is for files provided by the
+application, `data()` for persistent data produced by the application, and
+`temp()` for disposable runtime data. `Paths` only builds paths; use
+`Fs::ensureDir()` explicitly when a service requires a directory to exist.
 
 ## External integrations
 

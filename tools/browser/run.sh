@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PORT="${PORT:-8096}"
 LOG="${TMPDIR:-/tmp}/kaly-admin-browser-server.log"
 
-php -S "127.0.0.1:${PORT}" -t "$ROOT/examples/demo/public" "$ROOT/examples/demo/public/router.php" >"$LOG" 2>&1 &
+php -S "127.0.0.1:${PORT}" -t "$ROOT/examples/demo/public" "$ROOT/examples/demo/public/index.php" >"$LOG" 2>&1 &
 SERVER_PID=$!
 trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
 

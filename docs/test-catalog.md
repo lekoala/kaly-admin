@@ -391,11 +391,12 @@ forms, dialogs and grid controls are operable from the keyboard.
 The demo starts with the documented PHP steps and distributed frontend assets.
 No mandatory Node build, unpublished credential or hidden service is required.
 
-### U05 — Template override after boot
+### U05 — Package template override
 
-An application can prepend one `@admin` template path after Kaly boots and
-override a package template without replacing the namespace or copying
-unrelated templates.
+An application can prepend one `@kaly-admin` template path while composing the
+application and override a package template before the first request. Other
+package templates still resolve, and a same-named template in the application
+module's `@admin` namespace remains independent.
 
 ### U06.locale — The interface follows the request language
 

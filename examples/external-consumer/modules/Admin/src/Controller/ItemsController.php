@@ -62,7 +62,7 @@ final class ItemsController extends AbstractController
             columns: [
                 new ListColumn('id', 'ID'),
                 new ListColumn('name', 'Name'),
-                new ListColumn('status', 'Status', filter: 'select', cellTemplate: '@admin/_list-status'),
+                new ListColumn('status', 'Status', filter: 'select', cellTemplate: '@kaly-admin/_list-status'),
                 new ListColumn('updatedAt', 'Updated', format: 'datetime'),
             ],
             filterOptions: [

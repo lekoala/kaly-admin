@@ -16,12 +16,12 @@ use Admin\Controller\ProductsController;
  * @var Kaly\Router\UrlView $url
  * @var Kaly\I18n\LocalizedTranslator $i18n
  */
-$v->layout('@admin/layout', ['shell' => $shell, 'current' => 'products']);
+$v->layout('@kaly-admin/layout', ['shell' => $shell, 'current' => 'products']);
 /** @param array<string,mixed> $parameters */
 $t = static fn(string $id, array $parameters = []): string => $i18n->translate($id, $parameters);
 $v->title($product === null ? $t('products.new') : $t('products.edit_page', ['%name%' => $product->name]));
 ?>
-<?= $v->inc('@admin/_page-header', [
+<?= $v->inc('@kaly-admin/_page-header', [
     'title' => $t($product === null ? 'products.new' : 'products.edit_title'),
     'description' => $product === null ? $t('products.new_lede') : $t('products.edit_lede', ['%id%' => $product->id]),
     'back' => $product === null

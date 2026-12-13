@@ -8,7 +8,7 @@ use Kaly\Admin\Admin;
 use Kaly\Admin\AdminGuard;
 use Kaly\Admin\NavItem;
 use Kaly\Admin\Shell;
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 use Kaly\Di\Definitions;
 
 /**
@@ -16,7 +16,7 @@ use Kaly\Di\Definitions;
  * list. No demo namespace or demo fixture is imported. Convention routing
  * serves the list and its data endpoint; no route table is declared.
  */
-return static function (Module $module, Definitions $di): void {
+return static function (ModuleConfig $module, Definitions $di): void {
     Admin::mount(
         $module,
         $di,

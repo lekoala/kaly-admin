@@ -3,10 +3,16 @@
 declare(strict_types=1);
 
 use Kaly\Core\App;
+use Kaly\Http\Middleware\FileServer;
+use Kaly\Http\Middleware\PreventSensitivePathAccess;
 
 require dirname(__DIR__, 3) . '/vendor/autoload.php';
 
 /** @var App $app */
 $app = require dirname(__DIR__) . '/bootstrap.php';
+
+if (PHP_SAPI === 'cli-server') {
+    $app->middleware()->incoming(FileServer::class, priority: -100)->incoming(PreventSensitivePathAccess::class);
+}
 
 $app->run();

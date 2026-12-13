@@ -53,7 +53,7 @@ final class TasksController extends DemoAdminController
     {
         $this->requirePermission(Permission::TasksRetry);
 
-        return $this->view('admin/task-retry', ['task' => $this->find($id), 'messages' => $this->messages()]);
+        return $this->view('tasks/retry', ['task' => $this->find($id), 'messages' => $this->messages()]);
     }
 
     public function retryPost(string $id): never

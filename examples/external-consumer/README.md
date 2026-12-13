@@ -2,12 +2,13 @@
 
 A minimal application that installs `lekoala/kaly-admin` through a Composer
 path repository and uses no demo classes. It mounts the admin with a stub
-identity, one remote AJAX-only list and the package list template.
+identity, one remote AJAX-only list and the package list template. It has no
+manual renderer wiring: Kaly uses its zero-configuration kaly-tpl renderer.
 
 ```sh
 cd examples/external-consumer
 composer install --no-dev
-php -S 127.0.0.1:8098 -t public public/router.php
+php -S 127.0.0.1:8098 -t public public/index.php
 # http://127.0.0.1:8098/admin/items
 ```
 

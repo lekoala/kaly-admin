@@ -72,7 +72,8 @@ Arr::groupBy($records, $key);
 
 - `Kaly\Util\Env` reads deployment values with typed accessors
   (`getString`, `getInt`, `getBool`, `getList`...). `Env::parse()` validates
-  a `.env.example` in a test without touching the environment.
+  a versioned `.env` in a test without touching the environment; the strict
+  dotenv grammar has no interpolation or INI semantics.
 - `Kaly\Util\Json` encodes and decodes with exceptions and typed shapes
   (`decodeMap`, `decodeList`); do not call `json_decode()` and check errors by
   hand.
@@ -80,6 +81,23 @@ Arr::groupBy($records, $key);
 - `Kaly\Validation\Validator` collects violations into a `ValidationResult`;
   parsing input is not validating it. Read the input-and-forms reference for
   HTTP input mapping and validation.
+
+## CLI arguments
+
+`Kaly\Util\Args` is the small input contract for ordinary PHP scripts in `bin/`.
+Call `Args::cli()` before loading the application bootstrap. Declare accepted
+flags, value options and required positionals as simple arrays; use
+`name => description` when usage should be self-documenting. Positionals are an
+exact contract: declared names are required, extra values are rejected, and values
+are readable by name or index.
+
+`cli()` handles `--help`, short input errors and exit codes before application
+boot. Use `Args::parse()` only for a custom boundary: it never prints or exits,
+throws `ArgsInputException` for invalid input, and leaves output and status codes
+to the script. `parse()` does not add `help` implicitly; declare and handle that
+flag explicitly in a custom boundary. Require explicit confirmation flags such as
+`--force` for destructive operations. Do not introduce a second argument parser
+or a console framework for ordinary scripts.
 
 ## Time values
 

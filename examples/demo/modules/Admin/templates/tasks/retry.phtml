@@ -14,7 +14,7 @@ use Admin\Controller\TasksController;
  * @var Kaly\Http\Csrf\CsrfView $csrf
  * @var Kaly\I18n\LocalizedTranslator $i18n
  */
-$v->layout('@admin/layout', [
+$v->layout('@kaly-admin/layout', [
     'shell' => $shell,
     'current' => 'tasks',
     'messages' => $messages,
@@ -23,7 +23,7 @@ $v->layout('@admin/layout', [
 $t = static fn(string $id, array $parameters = []): string => $i18n->translate($id, $parameters);
 $v->title($t('tasks.retry_page', ['%name%' => $task->name]));
 ?>
-<?= $v->inc('@admin/_page-header', [
+<?= $v->inc('@kaly-admin/_page-header', [
     'title' => $t('tasks.retry_title'),
     'description' => $task->name . ' · ' . $task->id,
     'back' => ['label' => $t('tasks.title'), 'href' => $url->for([TasksController::class, 'index'])],

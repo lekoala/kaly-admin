@@ -40,7 +40,7 @@ final class ProductController extends DemoAdminController
 
     public function show(string $id): View
     {
-        return $this->view('admin/product', ['product' => $this->find($id), 'messages' => $this->messages()]);
+        return $this->view('products/show', ['product' => $this->find($id), 'messages' => $this->messages()]);
     }
 
     public function create(): View
@@ -107,7 +107,7 @@ final class ProductController extends DemoAdminController
     {
         $this->requirePermission(Permission::ProductsDeactivate);
 
-        return $this->view('admin/product-deactivate', [
+        return $this->view('products/deactivate', [
             'product' => $this->find($id),
             'messages' => $this->messages(),
         ]);
@@ -132,7 +132,7 @@ final class ProductController extends DemoAdminController
     private function formView(?Product $product, FormContext $context): View
     {
         return $this->view(
-            'admin/product-form',
+            'products/form',
             ['product' => $product, 'form' => $this->form->create($context, $product)],
             $context->status,
         );

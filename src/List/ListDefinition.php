@@ -29,7 +29,7 @@ final readonly class ListDefinition
         public array $filterOptions = [],
         public array $rowActions = [],
         public array $headerActions = [],
-        public string $template = '@admin/list',
+        public string $template = '@kaly-admin/list',
         public bool $remote = true,
         public bool $searchable = true,
         public bool $filterable = true,

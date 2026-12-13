@@ -59,7 +59,7 @@ final class SettingsController extends DemoAdminController
     private function page(FormContext $context): View
     {
         return $this->view(
-            'admin/settings',
+            'settings',
             ['form' => $this->form->create($context, $this->settings->all()), 'messages' => $this->messages()],
             $context->status,
         );

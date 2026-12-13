@@ -6,14 +6,14 @@ use Demo\Auth\ResolveUser;
 use Demo\Http\LoginController;
 use Demo\I18n\PreferredLocale;
 use Kaly\Core\Middleware\CsrfMiddleware;
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 use Kaly\Di\Definitions;
 use Kaly\Router\Routes;
 
 /**
  * Demo-only sign-in, outside the guarded admin scope (Kaly has no `except()`).
  */
-return static function (Module $module, Definitions $di): void {
+return static function (ModuleConfig $module, Definitions $di): void {
     $module
         ->mount('/')
         ->withoutConventionRouting()

@@ -5,11 +5,14 @@ description: Design and run application validation with lekoala/kaly-tests in PH
 
 # Validate applications with Kaly Tests
 
-Follow the application's repository instructions and CI policy. Read its
-Composer scripts, installed Kaly Tests version, existing tests and datasets, and
-the resource, bootstrap and selection configuration relevant to the task. Use
-the installed runner's `--help` and package documentation under
-`vendor/lekoala/kaly-tests/docs/` (adjust for a custom Composer vendor directory).
+Follow the application's repository instructions and CI policy. Discover the
+project's actual task interface instead of assuming Composer scripts: inspect
+repository documentation, CI commands, and any Make, Just, Task, Mise, other
+task-runner or existing Composer script configuration. Read the installed
+Kaly Tests version, existing tests and datasets, and the resource, bootstrap
+and selection configuration relevant to the task. Use the installed runner's `--help` and
+package documentation under `vendor/lekoala/kaly-tests/docs/` (adjust for a
+custom Composer vendor directory).
 Start with `public-api.md` when checking which commands or APIs are available.
 
 Identify the observable behavior at risk and the smallest check that exercises
@@ -53,7 +56,7 @@ or boundary test protects an operator-sensitive implementation line, run it
 after the test passes:
 
 ```sh
-vendor/bin/kaly-tests --mutate=src/Price.php:42 tests/Price.test.php
+php vendor/bin/kaly-tests mutate src/Price.php:42 tests/Price.test.php
 ```
 
 Analyze `UNDETECTED` results before strengthening the test: they can be real
@@ -66,7 +69,7 @@ serves the same workspace. Read the installed `mutation-proof.md` when available
 
 ## Choose the web validation level
 
-When the installed version documents experimental semantic web testing, choose
+When the installed version documents semantic web testing, choose
 the cheapest truthful level: component test when HTTP is irrelevant, HTTP
 contract when HTML is irrelevant, semantic web test when forms, rendered
 documents, redirects or cookies matter, and a real browser when JavaScript,
@@ -93,51 +96,62 @@ mass-assignment and replayed submissions below the form API as explicit HTTP
 contracts. Read `web-testing.md` for the exact supported and explicitly
 unsupported form semantics before using the feature.
 
+## Analyze tests with Mago
+
+For a project that uses Mago, add the Kaly Tests package sources to the
+existing `[source].includes` in `mago.toml`.
+
+```toml
+[source]
+includes = ["vendor/lekoala/kaly-tests/**/*.php"]
+```
+
 ## Select and verify
 
-Use the project's scripts for focused diagnosis. When the installed runner
-supports direct targets, pass a test file or `FILE:LINE`, or use `--id=ID` with
-an exact case identity from the plan or report, including any dataset suffix.
-When the project has an active catalog, `--id=Q04` targets the definition that
+Use the project's discovered task interface for focused diagnosis, or invoke
+`php vendor/bin/kaly-tests` directly when no project wrapper exists. When the
+installed runner supports direct targets, pass a test file or `FILE:LINE`, or
+use `--id=ID` with an exact case identity from the plan or report, including
+any dataset suffix. When the project has an active catalog, `--id=Q04` targets the definition that
 implements that scenario, with all its cases. Prefer these targets to rerunning
 the full suite or writing a throwaway script while iterating.
 
-Use `--changed --plan` to inspect candidate cases and resources, then
+Use `plan --changed` to inspect candidate cases and resources, then
 `--changed` to execute the selection when it covers the behavior. Use
 `--changed=REF` to include changes since the merge base with that Git ref.
 If the plan omits a relevant case or the dependency mapping is uncertain, check
 the mappings and widen the run. An empty plan provides no execution evidence.
-Read the installed `selection.md` for fallback and failure-history behavior.
+Read the installed `selection.md` for impact, fallback and empty-selection behavior.
 
-When tooling needs structured output, use `--plan --json=FILE` for a plan and
+When tooling needs structured output, use `plan --json=FILE` for a plan and
 `--events=FILE` for live execution events where supported. Use distinct files
-for plans, run reports and events.
+for plans, run reports and events. Review the final text report's slowest-case
+and resource-cost sections before starting separate profiling; where supported,
+`--slowest=N` changes their row count and `--slowest=0` disables them. These
+current-run measurements are reporting signals, not thresholds or persistent
+performance history. Resource acquisition timings include dependency
+acquisition and may overlap; do not treat them as additive exclusive costs or
+total wall-clock time.
 
 Run the project's required integration checks across all required compositions.
 Safety nets such as the full fresh suite and the project's static analysis keep
 their normal scope even during work that uses changed-file selection locally.
 
-## Optional catalogs and incremental validation
+## Optional catalogs and fresh evidence
 
 - If the project uses a supported test catalog, follow its scenario identifier
   conventions and name the implementing definition with the exact catalog ID.
   Keep the behavioral intent and the PHP assertions in sync. Use
-  `--catalog-check` with the full configured inventory to inspect implementation
-  presence. That inspection plans definitions; use a test run to verify
+  the `catalog` command with the full configured inventory to inspect
+  implementation presence. That inspection plans definitions; use a test run to verify
   behavior. Read the installed `catalog.md` for details.
-- If the project enables experimental incremental validation, read the installed
-  `incremental-validation.md` before relying on reuse. Use `--incremental`
-  explicitly in a usable Git worktree, keep periodic fresh full validation, and
-  treat reused results as local development provenance rather than release
-  evidence. Git tracking and ignore rules define the snapshot boundary. Do not
-  make behavioral expectations depend on ignored personal files such as
-  `.env.local` or incidental shell variables; keep behavioral configuration
-  distributed with the project and supply only infrastructure connection details
-  explicitly when they do not change the behavior under test. Prefer fresh
-  execution when the selection boundary, compatibility contract or workspace
-  stability is uncertain.
+- Treat every verdict as fresh evidence for the explicit scope that produced
+  it. Do not infer full-project validation from a scoped run, and do not rely on
+  persistent validation memory: an interrupted, incomplete or failed run is not
+  proof for a later invocation. Choose a wider or full scope explicitly when the
+  impact boundary is uncertain.
 
 Report which commands ran, which behavior and compositions they covered, and
 the results. Call out failures, skipped or risky cases, and required checks you
-could not run. When applicable, distinguish catalog findings and reused results
-from fresh execution.
+could not run. When applicable, distinguish catalog findings and scoped execution
+from full fresh validation.

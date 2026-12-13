@@ -92,7 +92,7 @@ actions and permissions.
 
 ```text
 src/                         package code (Kaly\Admin\)
-templates/                   package templates, registered as @admin
+templates/                   package templates, registered as @kaly-admin
 assets/                      prebuilt assets: Actual CSS + runtime, data-grid, icon sprite, admin.css/js
 examples/demo/               the runnable demo application
 examples/external-consumer/  minimal consumer used for release validation

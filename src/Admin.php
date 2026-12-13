@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace Kaly\Admin;
 
 use Kaly\Core\Middleware\CsrfMiddleware;
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 use Kaly\Di\Definitions;
 use Kaly\I18n\Translator;
 use Kaly\I18n\TranslatorInterface;
-use Kaly\View\RendererInterface;
-use Kaly\View\TemplatePathRegistryInterface;
+use Kaly\Tpl\ViewEngine;
 use Psr\Http\Server\MiddlewareInterface;
 
 /**
@@ -24,12 +23,15 @@ use Psr\Http\Server\MiddlewareInterface;
 final class Admin
 {
     /**
-     * Template namespace (`@admin/...`) and asset namespace (`@admin/...`).
+     * Asset namespace (`@admin/...`) and conventional mount segment.
      *
-     * It matches the id Kaly derives from an application module folder named
-     * `Admin`, so routes named `admin:*` and templates `@admin/*` line up.
+     * Application modules keep their own template namespace; package templates
+     * use `@kaly-admin` instead of monopolizing the application's `@admin`.
      */
     public const string NAMESPACE = 'admin';
+
+    /** Template namespace of the package layouts and partials. */
+    private const string TEMPLATE_NAMESPACE = 'kaly-admin';
 
     public static function templatesDir(): string
     {
@@ -63,23 +65,22 @@ final class Admin
      * keeps Kaly's convention routing, and an application that wants only
      * explicit routes calls `$module->withoutConventionRouting()` itself.
      *
-     * The module folder must not contain a `templates/` directory: kaly-tpl
-     * keeps one directory per namespace and `@admin` belongs to the package.
+     * The module may contain ordinary templates. Their unnamespaced names are
+     * resolved in the module's own namespace by Kaly; package templates stay
+     * under `@kaly-admin` and are referenced explicitly.
      *
      * @param list<class-string<MiddlewareInterface>> $identity Middlewares restoring the principal
      */
     public static function mount(
-        Module $module,
+        ModuleConfig $module,
         Definitions $di,
         Shell $shell,
         AdminGuard $guard,
         array $identity = [],
         string $path = self::NAMESPACE,
-    ): Module {
-        $di->callback(RendererInterface::class, static function (RendererInterface $renderer): void {
-            if ($renderer instanceof TemplatePathRegistryInterface) {
-                $renderer->setPath(self::NAMESPACE, self::templatesDir());
-            }
+    ): ModuleConfig {
+        $di->callback(ViewEngine::class, static function (ViewEngine $engine): void {
+            $engine->appendPath(self::TEMPLATE_NAMESPACE, self::templatesDir());
         });
         $di->callback(TranslatorInterface::class, static function (TranslatorInterface $translator): void {
             if ($translator instanceof Translator) {
@@ -87,8 +88,8 @@ final class Admin
                 $translator->setPaths([self::langDir(), ...$translator->getPaths()]);
             }
         });
-        $di->set(Shell::class, $shell);
-        $di->set(AdminGuard::class, $guard);
+        $di->instance(Shell::class, $shell);
+        $di->instance(AdminGuard::class, $guard);
 
         return $module->mount($path)->middleware(...$identity, ...[CsrfMiddleware::class, AdminGuard::class]);
     }

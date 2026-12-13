@@ -63,7 +63,7 @@ APP_DEBUG=false APP_ASSETS_VERSION=cold-verify composer demo:publish >/dev/null
 VERSION="$(cat examples/demo/public/assets/.version)"
 [ -n "$VERSION" ] || fail 'asset publication wrote an empty version'
 
-php -S "127.0.0.1:${DEMO_PORT}" -t examples/demo/public examples/demo/public/router.php >"$LOGS/demo.log" 2>&1 &
+php -S "127.0.0.1:${DEMO_PORT}" -t examples/demo/public examples/demo/public/index.php >"$LOGS/demo.log" 2>&1 &
 DEMO_PID=$!
 wait_for "http://127.0.0.1:${DEMO_PORT}/"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${DEMO_PORT}/admin")" = '303' ] || fail 'demo admin did not redirect anonymous users'
@@ -79,7 +79,7 @@ composer install --no-dev --no-interaction --no-progress --prefer-dist >/dev/nul
 [ ! -d vendor/lekoala/kaly-tests ] || fail 'kaly-tests leaked into the consumer install'
 [ ! -d vendor/carthage-software/mago ] || fail 'Mago leaked into the consumer install'
 
-php -S "127.0.0.1:${CONSUMER_PORT}" -t public public/router.php >"$LOGS/consumer.log" 2>&1 &
+php -S "127.0.0.1:${CONSUMER_PORT}" -t public public/index.php >"$LOGS/consumer.log" 2>&1 &
 CONSUMER_PID=$!
 wait_for "http://127.0.0.1:${CONSUMER_PORT}/admin/items"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${CONSUMER_PORT}/admin/items")" = '200' ] || fail 'consumer admin did not render'

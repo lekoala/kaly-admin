@@ -85,7 +85,7 @@ final class InvoicesController extends DemoAdminController
                     'status',
                     $t->translate('common.status'),
                     filter: 'select',
-                    cellTemplate: '@admin/_list-status',
+                    cellTemplate: '@kaly-admin/_list-status',
                 ),
                 new ListColumn('amount', $t->translate('invoices.amount'), align: 'end'),
                 new ListColumn('issuedAt', $t->translate('invoices.issued'), format: 'date'),
