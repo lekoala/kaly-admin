@@ -11,7 +11,7 @@ without an explicit decision. This file is the working manual.
 | Run the demo | `composer serve` → http://127.0.0.1:8080/ |
 | Full gate (what CI runs) | `composer test` (Mago format/lint/analyze/guard + suite) |
 | Suite only / one scenario | `composer test:suite` / `vendor/bin/kaly-tests --bootstrap=tests/bootstrap.php --id=tests/Forms.test.php::F09` (or `--filter='F0[78]'`) |
-| What a change affects | `vendor/bin/kaly-tests --bootstrap=tests/bootstrap.php --changed --plan`, then without `--plan` |
+| What a change affects | `vendor/bin/kaly-tests plan --bootstrap=tests/bootstrap.php --changed`, then `vendor/bin/kaly-tests --bootstrap=tests/bootstrap.php --changed` |
 | Catalog presence / strict | `composer catalog` / `composer catalog:strict` |
 | Cold install + external consumer | `composer verify:cold` |
 | Browser harness | see [tools/browser](tools/browser/README.md) |
@@ -71,9 +71,10 @@ U04) are covered by the browser harness and the cold-install script.
   definitions are shared; the context is built per request.
 - Template data keys `url`, `asset`, `auth`, `csrf`, `csp`, `i18n` are
   reserved. Layouts do not see page data: pass `shell`/`current` explicitly.
-- `modules/Admin/templates/` must not exist: it would replace `@admin`.
-  Override one package template with `ViewEngine::prependPath('admin', $dir)`
-  (U05).
+- `modules/Admin/templates/` must not exist: it would be replaced by the
+  package's `@admin` registration. Application pages use an explicit `@app-admin`
+  namespace; override one package template with
+  `ViewEngine::prependPath('admin', $dir)` (U05).
 - With `APP_DEBUG=false`, assets need a published version or
   `APP_ASSETS_VERSION`.
 - kaly-forms: render with `<?= $form ?>`. Never escape it or pass it to `raw()`.

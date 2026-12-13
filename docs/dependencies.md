@@ -8,15 +8,15 @@ a version.
 
 | Component | Version | Kind | Notes |
 | --- | --- | --- | --- |
-| lekoala/kaly | ^0.19.0 | runtime | First release with `UrlView::for()` |
-| lekoala/kaly-di | ^0.6.1 | runtime | |
+| lekoala/kaly | ^0.20.0 | runtime | `ModuleConfig` and module-first controller views |
+| lekoala/kaly-di | ^0.7.0 | runtime | Explicit `instance()`/`bind()`/`factory()` registrations |
 | lekoala/kaly-contracts | ^1.2 | runtime | |
 | lekoala/kaly-tpl | ^0.7.0 | runtime | |
 | lekoala/kaly-forms | ^0.4 | runtime | Ships `ActualTheme` / `ActualProfile` |
 | Actual CSS | 0.22.0 | vendored asset, MIT | `actual.full.min.css` + `actual.full.js`, byte-identical to npm |
 | data-grid | 3.12.0 | vendored asset, MIT | `data-grid.min.js/css` + `theme-actual.css` |
 | Tabler Icons | 3.55.0 | vendored asset, MIT | Outline subset sprite, built by `tools/icons/build-sprite.php` |
-| lekoala/kaly-tests | ^0.11 | dev | Test runner, native Markdown catalog and experimental semantic web client |
+| lekoala/kaly-tests | ^0.14 | dev | Test runner, native Markdown catalog and experimental semantic web client |
 | carthage-software/mago | 1.63.2 | dev | Format, lint, analyze, guard |
 | nyholm/psr7, psr7-server | ^1.8.3, ^1.1 | dev (demo) | 1.8.3 avoids a PHP 8.5 deprecation under `--prefer-lowest` |
 | masterminds/html5 | ^2.8 | dev, transitive floor | 2.8 avoids a PHP 8.3 deprecation under `--prefer-lowest` |
@@ -33,7 +33,8 @@ and run the browser harness.
 ### Kaly
 
 - Kaly never loads modules from `vendor/`: the application's
-  `modules/Admin/config.php` calls `Admin::mount()`.
+  `modules/Admin/config.php` calls `Admin::mount()`. The configuration closure
+  receives the public `ModuleConfig`; the loaded `Module` model is internal.
 - Convention routing maps `<Module>\Controller\XController::action` to
   `/<prefix>/x/action`; a `Post` suffix answers POST; bare actions answer
   GET/HEAD. Explicit routing for an action removes its conventional URL.
@@ -62,6 +63,10 @@ and run the browser harness.
   locale-specific value formatter.
 - Template variables `url`, `asset`, `auth`, `csrf`, `csp`, `i18n` are reserved.
   `$csp->nonce()` signs the shell's inline theme script.
+- An unnamespaced controller view belongs to the module that owns the route.
+  In the `Admin` module it therefore resolves under `@admin`; application
+  pages use an explicit application namespace such as `@app-admin/dashboard`
+  rather than depending on a root-template fallback.
 
 ### kaly-tpl 0.7
 
@@ -69,8 +74,8 @@ and run the browser harness.
   schemes become `#`). Trusted markup goes only through `Kaly\Tpl\Html`.
 - Each namespace has an ordered list of paths. `prependPath()` overrides single
   files; a file that is not overridden still comes from the package.
-  `addPath()` replaces the namespace, which is why `modules/Admin/templates/`
-  must not exist.
+  `addPath()`/`setPath()` replaces the namespace, which is why
+  `modules/Admin/templates/` must not exist.
 - Blocks: `start()/end()/block()`. Stacks: `push()/end()/stack()`. Layouts do
   not receive page data.
 - Formatters: `$v->datetime()`, `date()`, `number()`, `money()` (intl when

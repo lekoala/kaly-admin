@@ -20,9 +20,9 @@ $app = App::default(__DIR__);
 $app->addAssetSource(Admin::NAMESPACE, Admin::assetsDir());
 
 $app->configure(static function (Definitions $di): void {
-    $di->set(ViewEngine::class, new ViewEngine(__DIR__ . '/templates'));
+    $di->instance(ViewEngine::class, new ViewEngine(__DIR__ . '/templates'));
     $di->bind(RendererInterface::class, KalyTplRenderer::class);
-    $di->set(InMemoryItems::class, InMemoryItems::fixtures());
+    $di->instance(InMemoryItems::class, InMemoryItems::fixtures());
 });
 
 $app->middleware()->incoming(FileServer::class, priority: -100);

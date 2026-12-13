@@ -65,4 +65,4 @@ First release candidate. Not tagged or published; see the release checklist in
 
 ### Requires
 
-- PHP ^8.3, Kaly 0.19, kaly-tpl 0.7, kaly-forms 0.4.
+- PHP ^8.3, Kaly 0.20, kaly-tpl 0.7, kaly-forms 0.4.

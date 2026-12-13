@@ -31,7 +31,7 @@ final class IndexController extends DemoAdminController
         $principal = $this->user();
         $tenant = $principal->tenant;
 
-        return $this->view('admin/dashboard', [
+        return $this->view('@app-admin/dashboard', [
             'user' => $principal,
             'customers' => $this->overview->statusCounts('customers', $tenant),
             'products' => $this->overview->statusCounts('products', $tenant),

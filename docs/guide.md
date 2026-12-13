@@ -12,7 +12,7 @@ messages are presented. Messages themselves are Kaly's `Kaly\Core\Feedback`.
 
 ## 1. Install
 
-Requirements: PHP ≥ 8.3, Kaly 0.19, kaly-tpl 0.7,
+Requirements: PHP ≥ 8.3, Kaly 0.20, kaly-tpl 0.7,
 kaly-forms 0.4. Users need a modern browser with JavaScript; the shell shows a
 notice when scripts are off. No Node step at any point.
 
@@ -59,10 +59,10 @@ use Kaly\Admin\Admin;
 use Kaly\Admin\AdminGuard;
 use Kaly\Admin\NavItem;
 use Kaly\Admin\Shell;
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 use Kaly\Di\Definitions;
 
-return static function (Module $module, Definitions $di): void {
+return static function (ModuleConfig $module, Definitions $di): void {
     Admin::mount(
         $module,
         $di,
@@ -102,8 +102,23 @@ return static function (Module $module, Definitions $di): void {
   lacks are hidden; consecutive items that share a `group` are rendered under
   one heading. `icon` names a
   symbol of the bundled sprite (see `tools/icons/icons.txt`).
-- **Do not create `modules/Admin/templates/`.** Kaly would register it with
-  `addPath()`, replacing the `@admin` namespace. Put pages in app templates.
+- **Do not create `modules/Admin/templates/`.** Kaly would register it in the
+  `@admin` namespace, and the package registration would replace it. Keep
+  `@admin` package-owned and give application pages their own namespace.
+
+Kaly 0.20 resolves an unnamespaced controller view in the module that owns the
+route. Register an application namespace once, then reference those pages
+explicitly:
+
+```php
+$viewEngine = new ViewEngine(__DIR__ . '/templates');
+$viewEngine->addPath('app-admin', __DIR__ . '/templates/admin');
+$di->instance(ViewEngine::class, $viewEngine);
+```
+
+With `templates/admin/dashboard.phtml` in place, the controller returns
+`@app-admin/dashboard`; the `@admin` namespace remains available for the
+package layout and partials.
 
 ## 3. Add a page
 
@@ -125,7 +140,7 @@ final class DashboardController extends AdminController
 
     public function index(): View
     {
-        return $this->view('admin/dashboard', ['messages' => $this->messages()]);
+        return $this->view('@app-admin/dashboard', ['messages' => $this->messages()]);
     }
 }
 ```
@@ -384,7 +399,7 @@ public function editPost(string $id): View
 
 private function editView(Customer $customer, FormContext $form): View
 {
-    return $this->view('admin/customer-edit', ['form' => $this->form->create($form, $customer)], $form->status);
+    return $this->view('@app-admin/customer-edit', ['form' => $this->form->create($form, $customer)], $form->status);
 }
 ```
 

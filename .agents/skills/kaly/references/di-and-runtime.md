@@ -18,14 +18,24 @@ Therefore:
 Controllers are created per request and may receive `ServerRequestInterface` or
 `HttpContext` through their constructor.
 
+Retrieve the context through constructor injection, `HttpContext::from()` or
+`tryFrom()`; do not create or attach the pipeline context manually. Reading
+established state is the default, with `useLocale()` and `useSession()` as the
+legitimate application-side mutations.
+
 Do not assume arbitrary services receive request-context injection.
 
 A stateful resource (entity manager, unit of work) belongs to the operation,
 not the request: inject a shared factory and open a fresh resource per
 `with()` call, closing it explicitly. There is no request-scope container.
 
-Use the module `config.php` or `App::configure()` to bind services explicitly
-when autowiring cannot determine them.
+Use the module `config.php` or `App::configure()` to register services explicitly
+when autowiring cannot determine them. Choose the primitive that matches the
+intention: `instance()` for an already constructed object, `factory()` for lazy
+construction, `bind()` for construction of a class, and `alias()` when two ids
+must share exactly the same service instance. Use `rebind()` only for an
+intentional replacement of an existing definition; use `remove()` before a
+factory replacement or before dropping parameters and callbacks.
 
 Primitive constructor arguments normally need an explicit definition.
 

@@ -11,15 +11,15 @@
     ],
     "require": {
         "php": "^8.3",
-        "lekoala/kaly": "^0.19.0",
+        "lekoala/kaly": "^0.20.0",
         "lekoala/kaly-contracts": "^1.2",
-        "lekoala/kaly-di": "^0.6.1",
+        "lekoala/kaly-di": "^0.7.0",
         "lekoala/kaly-forms": "^0.4",
         "lekoala/kaly-tpl": "^0.7.0"
     },
     "require-dev": {
         "carthage-software/mago": "1.63.2",
-        "lekoala/kaly-tests": "^0.11",
+        "lekoala/kaly-tests": "^0.14",
         "masterminds/html5": "^2.8",
         "nyholm/psr7": "^1.8.3",
         "nyholm/psr7-server": "^1.1",
@@ -51,8 +51,8 @@
             "@test:suite"
         ],
         "test:suite": "kaly-tests --bootstrap=tests/bootstrap.php",
-        "catalog": "kaly-tests --bootstrap=tests/bootstrap.php --catalog=docs/test-catalog.md --catalog-check",
-        "catalog:strict": "kaly-tests --bootstrap=tests/bootstrap.php --catalog=docs/test-catalog.md --catalog-check --require-complete",
+        "catalog": "kaly-tests catalog --bootstrap=tests/bootstrap.php --catalog=docs/test-catalog.md",
+        "catalog:strict": "kaly-tests catalog --bootstrap=tests/bootstrap.php --catalog=docs/test-catalog.md --require-complete",
         "mago:format": "mago fmt --check",
         "mago:lint": "mago lint --minimum-report-level warning",
         "mago:analyze": "mago analyze",

@@ -42,7 +42,10 @@ $app->locales(PreferredLocale::LOCALES);
 $app->addAssetSource(Admin::NAMESPACE, Admin::assetsDir());
 
 $app->configure(static function (Definitions $di): void {
-    $di->set(ViewEngine::class, new ViewEngine(__DIR__ . '/templates'));
+    $viewEngine = new ViewEngine(__DIR__ . '/templates');
+    // Application pages use @app-admin explicitly, so @admin stays package-owned.
+    $viewEngine->addPath('app-admin', __DIR__ . '/templates/admin');
+    $di->instance(ViewEngine::class, $viewEngine);
     $di->bind(RendererInterface::class, KalyTplRenderer::class);
     // Numbers, money and dates rendered on the server follow the request locale.
     // A closure parameter is a DI factory, hence the closure returning one.
@@ -61,27 +64,27 @@ $app->configure(static function (Definitions $di): void {
     });
 
     // Demo-only identity store: fixed principals, no passwords.
-    $di->set(DemoUsers::class, DemoUsers::fixtures());
+    $di->instance(DemoUsers::class, DemoUsers::fixtures());
 
     // Demo-only fixtures. A file keeps edits visible across requests; tests
     // override DEMO_DB_PATH with a throw-away file.
     $database = $_ENV['DEMO_DB_PATH'] ?? __DIR__ . '/temp/demo.sqlite';
     $pdo = Database::connect($database);
-    $di->set(CustomerRepository::class, new CustomerRepository($pdo));
-    $di->set(ProductRepository::class, new ProductRepository($pdo));
-    $di->set(TaskRepository::class, new TaskRepository($pdo));
-    $di->set(SettingsRepository::class, new SettingsRepository($pdo));
+    $di->instance(CustomerRepository::class, new CustomerRepository($pdo));
+    $di->instance(ProductRepository::class, new ProductRepository($pdo));
+    $di->instance(TaskRepository::class, new TaskRepository($pdo));
+    $di->instance(SettingsRepository::class, new SettingsRepository($pdo));
 
     // Form presentation is an environment decision: Actual CSS is a theme,
     // never a dependency of a form definition. kaly-forms ships the profile.
-    $di->set(FormFactory::class, new FormFactory(profile: ActualProfile::create()));
-    $di->set(Fields::class, new Fields());
+    $di->instance(FormFactory::class, new FormFactory(profile: ActualProfile::create()));
+    $di->instance(Fields::class, new Fields());
 
     // External-style fixture. DEMO_INVOICES_FAIL simulates the upstream
     // failing so the safe error path can be tested.
     $invoices = FakeInvoiceSource::fixtures(($_ENV['DEMO_INVOICES_FAIL'] ?? '0') === '1');
-    $di->set(FakeInvoiceSource::class, $invoices);
-    $di->set(Overview::class, new Overview($pdo, $invoices));
+    $di->instance(FakeInvoiceSource::class, $invoices);
+    $di->instance(Overview::class, new Overview($pdo, $invoices));
 });
 
 $app->middleware()->incoming(FileServer::class, priority: -100);

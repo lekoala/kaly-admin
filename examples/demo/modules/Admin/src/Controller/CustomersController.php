@@ -61,7 +61,7 @@ final class CustomersController extends DemoAdminController
 
     public function show(string $id): View
     {
-        return $this->view('admin/customer', ['customer' => $this->find($id), 'messages' => $this->messages()]);
+        return $this->view('@app-admin/customer', ['customer' => $this->find($id), 'messages' => $this->messages()]);
     }
 
     public function edit(string $id): View
@@ -97,7 +97,10 @@ final class CustomersController extends DemoAdminController
     {
         $this->requirePermission(Permission::CustomersUpdate);
 
-        return $this->view('admin/customer-archive', ['customer' => $this->find($id), 'messages' => $this->messages()]);
+        return $this->view('@app-admin/customer-archive', [
+            'customer' => $this->find($id),
+            'messages' => $this->messages(),
+        ]);
     }
 
     public function archivePost(string $id): never
@@ -119,7 +122,7 @@ final class CustomersController extends DemoAdminController
     private function editView(Customer $customer, FormContext $form): View
     {
         return $this->view(
-            'admin/customer-edit',
+            '@app-admin/customer-edit',
             ['customer' => $customer, 'form' => $this->form->create($form, $customer)],
             $form->status,
         );

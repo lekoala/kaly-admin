@@ -16,7 +16,7 @@ use Kaly\Admin\Admin;
 use Kaly\Admin\AdminGuard;
 use Kaly\Admin\NavItem;
 use Kaly\Admin\Shell;
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 use Kaly\Di\Definitions;
 
 /**
@@ -24,7 +24,7 @@ use Kaly\Di\Definitions;
  * Admin::mount() always installs identity restoration, CSRF and the guard.
  * Admin actions use Kaly's convention routing; no route table is declared.
  */
-return static function (Module $module, Definitions $di): void {
+return static function (ModuleConfig $module, Definitions $di): void {
     // Demo-only override, so the acceptance suite can prove a non-default
     // mount (R02). Every URL is generated from the controller/action pair.
     $prefix = $_ENV['DEMO_ADMIN_PREFIX'] ?? Admin::NAMESPACE;

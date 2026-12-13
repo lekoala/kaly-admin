@@ -74,7 +74,7 @@ Navigation keys and list `nav` values are stable section identities, not route
 names. Destinations accept a named route (`string`) or a controller/action pair
 (`array`). Templates use `$url('name', $params)` for named routes and
 `$url->for([Controller::class, 'action'], $args)` for conventional actions
-(Kaly 0.19).
+(Kaly 0.20).
 
 Not public: `examples/`, `tools/`, `tests/` and the package's Composer
 `autoload-dev`.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Kaly\Admin;
 
 use Kaly\Core\Middleware\CsrfMiddleware;
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 use Kaly\Di\Definitions;
 use Kaly\I18n\Translator;
 use Kaly\I18n\TranslatorInterface;
@@ -63,19 +63,20 @@ final class Admin
      * keeps Kaly's convention routing, and an application that wants only
      * explicit routes calls `$module->withoutConventionRouting()` itself.
      *
-     * The module folder must not contain a `templates/` directory: kaly-tpl
-     * keeps one directory per namespace and `@admin` belongs to the package.
+     * The module folder must not contain a `templates/` directory: Kaly would
+     * register it under the same `@admin` namespace that belongs to the
+     * package. Application pages use their own explicit namespace instead.
      *
      * @param list<class-string<MiddlewareInterface>> $identity Middlewares restoring the principal
      */
     public static function mount(
-        Module $module,
+        ModuleConfig $module,
         Definitions $di,
         Shell $shell,
         AdminGuard $guard,
         array $identity = [],
         string $path = self::NAMESPACE,
-    ): Module {
+    ): ModuleConfig {
         $di->callback(RendererInterface::class, static function (RendererInterface $renderer): void {
             if ($renderer instanceof TemplatePathRegistryInterface) {
                 $renderer->setPath(self::NAMESPACE, self::templatesDir());
@@ -87,8 +88,8 @@ final class Admin
                 $translator->setPaths([self::langDir(), ...$translator->getPaths()]);
             }
         });
-        $di->set(Shell::class, $shell);
-        $di->set(AdminGuard::class, $guard);
+        $di->instance(Shell::class, $shell);
+        $di->instance(AdminGuard::class, $guard);
 
         return $module->mount($path)->middleware(...$identity, ...[CsrfMiddleware::class, AdminGuard::class]);
     }
