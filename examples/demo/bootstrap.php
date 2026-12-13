@@ -42,10 +42,7 @@ $app->locales(PreferredLocale::LOCALES);
 $app->addAssetSource(Admin::NAMESPACE, Admin::assetsDir());
 
 $app->configure(static function (Definitions $di): void {
-    $viewEngine = new ViewEngine(__DIR__ . '/templates');
-    // Application pages use @app-admin explicitly, so @admin stays package-owned.
-    $viewEngine->addPath('app-admin', __DIR__ . '/templates/admin');
-    $di->instance(ViewEngine::class, $viewEngine);
+    $di->instance(ViewEngine::class, new ViewEngine(__DIR__ . '/templates'));
     $di->bind(RendererInterface::class, KalyTplRenderer::class);
     // Numbers, money and dates rendered on the server follow the request locale.
     // A closure parameter is a DI factory, hence the closure returning one.

@@ -14,7 +14,7 @@ use Admin\Controller\ProductController;
  * @var Kaly\Http\Csrf\CsrfView $csrf
  * @var Kaly\I18n\LocalizedTranslator $i18n
  */
-$v->layout('@admin/layout', [
+$v->layout('@kaly-admin/layout', [
     'shell' => $shell,
     'current' => 'products',
     'messages' => $messages,
@@ -24,7 +24,7 @@ $t = static fn(string $id, array $parameters = []): string => $i18n->translate($
 $v->title($t('products.deactivate_page', ['%name%' => $product->name]));
 $inactive = $product->status === 'inactive';
 ?>
-<?= $v->inc('@admin/_page-header', [
+<?= $v->inc('@kaly-admin/_page-header', [
     'title' => $t($inactive ? 'products.already_inactive_title' : 'products.deactivate_title'),
     'description' => $product->name . ' · ' . $product->sku,
     'back' => ['label' => $product->name, 'href' => $url->for([ProductController::class, 'show'], [$product->id])],

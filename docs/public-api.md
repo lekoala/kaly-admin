@@ -10,7 +10,7 @@ escape hatch.
 
 | Symbol | Responsibility |
 | --- | --- |
-| `Kaly\Admin\Admin::mount()` | Install the `@admin` template namespace, the `admin` catalogs, shell, guard and identity middleware. It leaves the routing strategy to the application. |
+| `Kaly\Admin\Admin::mount()` | Install the `@kaly-admin` template namespace, the `admin` catalogs, shell, guard and identity middleware. It leaves the routing strategy to the application. |
 | `Kaly\Admin\Admin::langDir()` | Directory of the package catalogs (`admin.en.php`, `admin.fr.php`), for applications that use another translation engine. |
 | `Kaly\Admin\AdminGuard` | Deny-by-default permission check on Kaly authentication (a string or backed enum, as Kaly accepts); login is a named route or controller/action destination. |
 | `Kaly\Admin\Shell`, `NavItem` | Explicit navigation with stable section keys, named/controller-action destinations, optional sprite icon, optional sidebar group and optional logout destination. A nav label or group is a string (literal) or a `TranslationKey`, resolved in the request locale. |
@@ -32,20 +32,20 @@ contract: an application changes a wording or adds a language by registering
 its own `admin.<locale>.php` after the package path (later paths win key by
 key).
 
-Templates exposed as `@admin`:
+Templates exposed as `@kaly-admin`:
 
-- `@admin/layout` — shell: grouped sidebar, drawer below 64rem, account menu
+- `@kaly-admin/layout` — shell: grouped sidebar, drawer below 64rem, account menu
   with theme choice and sign-out, command palette (Ctrl/⌘ K), `messages`, a
   `list<Kaly\Core\Feedback\Message>` (success → status bar, error → `danger`
   alert, warning → `warning` alert, info → plain alert), `noscript` notice and asset stacks.
-- `@admin/list` — standard list: page header, data-grid columns, optional
+- `@kaly-admin/list` — standard list: page header, data-grid columns, optional
   declarative state and local rows.
-- `@admin/_page-header` — title, lede, optional back link and trailing actions
+- `@kaly-admin/_page-header` — title, lede, optional back link and trailing actions
   (captured with `$v->start('actions')` / `$v->block('actions')`).
-- `@admin/_icon` — one sprite icon (`name` from `tools/icons/icons.txt`).
-- `@admin/_time` — a date or instant in the reader's locale and time zone.
-- `@admin/_list-status` — default status cell.
-- `@admin/_nav` — navigation partial.
+- `@kaly-admin/_icon` — one sprite icon (`name` from `tools/icons/icons.txt`).
+- `@kaly-admin/_time` — a date or instant in the reader's locale and time zone.
+- `@kaly-admin/_list-status` — default status cell.
+- `@kaly-admin/_nav` — navigation partial.
 
 CSS hooks in `admin.css` (all derived from Actual tokens): `.admin-stats` /
 `.admin-stat` / `.admin-stat-label` / `.admin-stat-value` for key figures,

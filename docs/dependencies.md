@@ -64,9 +64,11 @@ and run the browser harness.
 - Template variables `url`, `asset`, `auth`, `csrf`, `csp`, `i18n` are reserved.
   `$csp->nonce()` signs the shell's inline theme script.
 - An unnamespaced controller view belongs to the module that owns the route.
-  In the `Admin` module it therefore resolves under `@admin`; application
-  pages use an explicit application namespace such as `@app-admin/dashboard`
-  rather than depending on a root-template fallback.
+  In the `Admin` module it therefore resolves under the application's `@admin`;
+  package templates use the separate `@kaly-admin` namespace and are appended
+  as lower-priority fallbacks. kaly-tpl resolves names referenced inside a
+  template through the engine rather than relatively to the current template,
+  so cross-template references stay explicit.
 
 ### kaly-tpl 0.7
 
@@ -74,8 +76,8 @@ and run the browser harness.
   schemes become `#`). Trusted markup goes only through `Kaly\Tpl\Html`.
 - Each namespace has an ordered list of paths. `prependPath()` overrides single
   files; a file that is not overridden still comes from the package.
-  `addPath()`/`setPath()` replaces the namespace, which is why
-  `modules/Admin/templates/` must not exist.
+  `addPath()`/`setPath()` replaces every path of a namespace; ordered overlays
+  use `prependPath()` or `appendPath()`.
 - Blocks: `start()/end()/block()`. Stacks: `push()/end()/stack()`. Layouts do
   not receive page data.
 - Formatters: `$v->datetime()`, `date()`, `number()`, `money()` (intl when

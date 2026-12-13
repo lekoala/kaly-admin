@@ -6,6 +6,7 @@ use Kaly\Admin\NavItem;
 use Kaly\Admin\Shell;
 use Kaly\Admin\Tests\DemoApp;
 use Kaly\Admin\Tests\StaffDemoApp;
+use Kaly\Di\Definitions;
 use Kaly\Tpl\ViewEngine;
 
 use function Kaly\Tests\expect;
@@ -115,19 +116,24 @@ return [
         expectResponse($demo->client->get('/logout')->response(), 'GET logout')->toHaveStatus(405);
     }),
 
-    test('U05', static function (DemoApp $demo): void {
-        $demo->signInAs('alice');
+    test('U05', static function (): void {
         $dir = sys_get_temp_dir() . '/kaly-admin-override-' . bin2hex(random_bytes(4));
         if (!mkdir($dir, 0o775, true) && !is_dir($dir)) {
             throw new RuntimeException("Could not create {$dir}");
         }
 
+        $demo = null;
         try {
             file_put_contents($dir . '/list.phtml', 'OVERRIDE-LIST');
-            $engine = $demo->app->container()->get(ViewEngine::class);
-            $engine->prependPath('admin', $dir);
+            $demo = DemoApp::bootWith([], static function (Definitions $di) use ($dir): void {
+                $di->callback(ViewEngine::class, static function (ViewEngine $engine) use ($dir): void {
+                    $engine->prependPath('kaly-admin', $dir);
+                });
+            });
+            $demo->signInAs('alice');
             expect($demo->body('/admin/customers'))->toContain('OVERRIDE-LIST');
         } finally {
+            $demo?->shutdown();
             $file = $dir . '/list.phtml';
             if (is_file($file)) {
                 unlink($file);

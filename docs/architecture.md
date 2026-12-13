@@ -20,7 +20,7 @@ flowchart TD
   C --> Q[Application repository or service]
   C --> F[kaly-forms]
   C --> L[ListResponder / View]
-  L --> UI[@admin templates · Actual CSS · data-grid]
+  L --> UI[@kaly-admin templates · Actual CSS · data-grid]
 ```
 
 A resource is a logical set of administrable records: the application's
@@ -66,6 +66,13 @@ lang/                   admin.en.php, admin.fr.php: the package's own interface 
 assets/                 admin.css, admin.js, vendored Actual CSS, data-grid, icon sprite
 ```
 
+Template ownership follows the same boundary. Templates of the application's
+`Admin` module belong to its own `@admin` namespace, so controller views are
+module-local (`dashboard`, `customers/edit`). Templates provided by this package
+belong to `@kaly-admin` and are referenced explicitly. Inside a template,
+kaly-tpl resolves names through the engine rather than relatively to the
+current template, so references to another template stay namespaced.
+
 ## Routing
 
 Ordinary admin pages use Kaly's convention routing. A module named `Admin` maps
@@ -104,7 +111,7 @@ page or data-grid request
   → ListPage (projected rows + scoped total)
   → ListDefinition (columns, filter options, real row-action URLs)
   → ListResponder::view / data / local
-  → @admin/list + optional data-state   |   JSON {rows, total, hasMore, meta}
+  → @kaly-admin/list + optional data-state   |   JSON {rows, total, hasMore, meta}
 ```
 
 - **Query shape:** `page`, `pageSize`, `search`, `sort[i][field|direction]`,
@@ -161,14 +168,14 @@ Rows, totals, record lookups and dashboard figures are scoped by tenant in SQL.
 
 ## Extension seams
 
-1. A custom page: an ordinary controller and template on `@admin/layout`.
+1. A custom page: an ordinary controller and template on `@kaly-admin/layout`.
 2. A standard list: a `ListSpec` and repository, then a `ListDefinition`
    rendered by `ListResponder`. Add a cell template only when escaped text is
    not enough.
 3. Forms and actions: application services, composed with Kaly DI. A form
    definition is a shared service that takes a request-local `FormContext`.
 4. Presentation: override one package template with
-   `ViewEngine::prependPath('admin', $dir)`, or point one list at its own
+   `ViewEngine::prependPath('kaly-admin', $dir)`, or point one list at its own
    template with `ListDefinition::$template`. Theme through Actual tokens.
 
 ## Non-goals

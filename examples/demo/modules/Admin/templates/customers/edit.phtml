@@ -13,12 +13,12 @@ use Admin\Controller\CustomersController;
  * @var Kaly\Router\UrlView $url
  * @var Kaly\I18n\LocalizedTranslator $i18n
  */
-$v->layout('@admin/layout', ['shell' => $shell, 'current' => 'customers']);
+$v->layout('@kaly-admin/layout', ['shell' => $shell, 'current' => 'customers']);
 /** @param array<string,mixed> $parameters */
 $t = static fn(string $id, array $parameters = []): string => $i18n->translate($id, $parameters);
 $v->title($t('customers.edit_page', ['%name%' => $customer->name]));
 ?>
-<?= $v->inc('@admin/_page-header', [
+<?= $v->inc('@kaly-admin/_page-header', [
     'title' => $t('customers.edit_title'),
     'description' => $t('customers.edit_lede', ['%id%' => $customer->id]),
     'back' => ['label' => $customer->name, 'href' => $url->for([CustomersController::class, 'show'], [$customer->id])],

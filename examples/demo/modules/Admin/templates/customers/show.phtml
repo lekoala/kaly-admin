@@ -14,7 +14,7 @@ use Admin\Controller\CustomersController;
  * @var Kaly\Auth\AuthView $auth
  * @var Kaly\I18n\LocalizedTranslator $i18n
  */
-$v->layout('@admin/layout', [
+$v->layout('@kaly-admin/layout', [
     'shell' => $shell,
     'current' => 'customers',
     'messages' => $messages,
@@ -27,12 +27,12 @@ $canUpdate = $auth->allows(Demo\Auth\Permission::CustomersUpdate);
 <?php $v->start('actions') ?>
 <?php if ($canUpdate): ?>
 <?php if ($customer->status !== 'archived'): ?>
-    <a class="btn danger outline" href="<?= $v->url($url->for([CustomersController::class, 'archive'], [$customer->id])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'archive']) ?><?= $v->e($t('customers.archive')) ?></a>
+    <a class="btn danger outline" href="<?= $v->url($url->for([CustomersController::class, 'archive'], [$customer->id])) ?>"><?= $v->inc('@kaly-admin/_icon', ['name' => 'archive']) ?><?= $v->e($t('customers.archive')) ?></a>
 <?php endif ?>
-    <a class="btn primary" href="<?= $v->url($url->for([CustomersController::class, 'edit'], [$customer->id])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'pencil']) ?><?= $v->e($t('common.edit')) ?></a>
+    <a class="btn primary" href="<?= $v->url($url->for([CustomersController::class, 'edit'], [$customer->id])) ?>"><?= $v->inc('@kaly-admin/_icon', ['name' => 'pencil']) ?><?= $v->e($t('common.edit')) ?></a>
 <?php endif ?>
 <?php $v->end() ?>
-<?= $v->inc('@admin/_page-header', [
+<?= $v->inc('@kaly-admin/_page-header', [
     'title' => $customer->name,
     'description' => $t('customers.subtitle', ['%id%' => $customer->id]),
     'back' => ['label' => $t('customers.title'), 'href' => $url->for([CustomersController::class, 'index'])],
@@ -48,10 +48,10 @@ $canUpdate = $auth->allows(Demo\Auth\Permission::CustomersUpdate);
         <dt><?= $v->e($t('common.status')) ?></dt>
         <dd><span class="badge" data-value="<?= $v->attr($customer->status) ?>"><?= $v->e($t('status.' . $customer->status)) ?></span></dd>
         <dt><?= $v->e($t('common.updated')) ?></dt>
-        <dd><?= $v->inc('@admin/_time', ['value' => $customer->updatedAt]) ?></dd>
+        <dd><?= $v->inc('@kaly-admin/_time', ['value' => $customer->updatedAt]) ?></dd>
 <?php if ($customer->archivedAt !== null): ?>
         <dt><?= $v->e($t('customers.archived_at')) ?></dt>
-        <dd><?= $v->inc('@admin/_time', ['value' => $customer->archivedAt]) ?></dd>
+        <dd><?= $v->inc('@kaly-admin/_time', ['value' => $customer->archivedAt]) ?></dd>
 <?php endif ?>
     </dl>
 </section>

@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Page heading: optional back link, title, lede and trailing actions.
  *
  *   $v->start('actions'); ?><a class="btn primary" href="…">New</a><?php $v->end();
- *   echo $v->inc('@admin/_page-header', [
+ *   echo $v->inc('@kaly-admin/_page-header', [
  *       'title' => 'Customers',
  *       'description' => 'Tenant-scoped customers.',
  *       'back' => ['label' => 'Customers', 'href' => $url->for([...])],
@@ -28,7 +28,7 @@ $hasActions = $actions !== null && trim((string) $actions) !== '';
 <header class="admin-page-head">
     <div class="stack admin-page-title">
 <?php if ($back !== null): ?>
-        <a class="admin-back" href="<?= $v->url($back['href']) ?>"><?= $v->inc('@admin/_icon', ['name' => 'arrow-left']) ?><span><?= $v->e($back['label']) ?></span></a>
+        <a class="admin-back" href="<?= $v->url($back['href']) ?>"><?= $v->inc('@kaly-admin/_icon', ['name' => 'arrow-left']) ?><span><?= $v->e($back['label']) ?></span></a>
 <?php endif ?>
         <h1><?= $v->e($title) ?></h1>
 <?php if ($description !== null && $description !== ''): ?>

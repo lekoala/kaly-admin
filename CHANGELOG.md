@@ -7,7 +7,7 @@ First release candidate. Not tagged or published; see the release checklist in
 
 ### Package
 
-- `Admin::mount()` installs the `@admin` templates, the shell and the
+- `Admin::mount()` installs the `@kaly-admin` templates, the shell and the
   identity → CSRF → guard middleware chain. It leaves Kaly's convention
   routing enabled, so ordinary admin pages are plain controllers.
 - `AdminGuard`: deny-by-default permission check on Kaly authentication,
@@ -23,8 +23,8 @@ First release candidate. Not tagged or published; see the release checklist in
   local lists are supported. Row actions can have a default action, used when
   the user clicks a row.
 - Templates: `layout`, `list`, `_page-header`, `_icon`, `_time`, `_nav`,
-  `_list-status`. Any one of them can be overridden with
-  `ViewEngine::prependPath()`.
+  `_list-status`. Any one of them can be overridden by prepending a path to
+  the `@kaly-admin` namespace.
 - Shell UX: grouped sidebar, drawer below 64rem, account menu with
   light/dark/system theme, Ctrl/⌘ K command palette, Kaly feedback messages
   (success in the status bar, others as alerts), dates in the reader's locale

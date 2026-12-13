@@ -9,8 +9,7 @@ use Kaly\Core\ModuleConfig;
 use Kaly\Di\Definitions;
 use Kaly\I18n\Translator;
 use Kaly\I18n\TranslatorInterface;
-use Kaly\View\RendererInterface;
-use Kaly\View\TemplatePathRegistryInterface;
+use Kaly\Tpl\ViewEngine;
 use Psr\Http\Server\MiddlewareInterface;
 
 /**
@@ -24,12 +23,15 @@ use Psr\Http\Server\MiddlewareInterface;
 final class Admin
 {
     /**
-     * Template namespace (`@admin/...`) and asset namespace (`@admin/...`).
+     * Asset namespace (`@admin/...`) and conventional mount segment.
      *
-     * It matches the id Kaly derives from an application module folder named
-     * `Admin`, so routes named `admin:*` and templates `@admin/*` line up.
+     * Application modules keep their own template namespace; package templates
+     * use `@kaly-admin` instead of monopolizing the application's `@admin`.
      */
     public const string NAMESPACE = 'admin';
+
+    /** Template namespace of the package layouts and partials. */
+    private const string TEMPLATE_NAMESPACE = 'kaly-admin';
 
     public static function templatesDir(): string
     {
@@ -63,9 +65,9 @@ final class Admin
      * keeps Kaly's convention routing, and an application that wants only
      * explicit routes calls `$module->withoutConventionRouting()` itself.
      *
-     * The module folder must not contain a `templates/` directory: Kaly would
-     * register it under the same `@admin` namespace that belongs to the
-     * package. Application pages use their own explicit namespace instead.
+     * The module may contain ordinary templates. Their unnamespaced names are
+     * resolved in the module's own namespace by Kaly; package templates stay
+     * under `@kaly-admin` and are referenced explicitly.
      *
      * @param list<class-string<MiddlewareInterface>> $identity Middlewares restoring the principal
      */
@@ -77,10 +79,8 @@ final class Admin
         array $identity = [],
         string $path = self::NAMESPACE,
     ): ModuleConfig {
-        $di->callback(RendererInterface::class, static function (RendererInterface $renderer): void {
-            if ($renderer instanceof TemplatePathRegistryInterface) {
-                $renderer->setPath(self::NAMESPACE, self::templatesDir());
-            }
+        $di->callback(ViewEngine::class, static function (ViewEngine $engine): void {
+            $engine->appendPath(self::TEMPLATE_NAMESPACE, self::templatesDir());
         });
         $di->callback(TranslatorInterface::class, static function (TranslatorInterface $translator): void {
             if ($translator instanceof Translator) {

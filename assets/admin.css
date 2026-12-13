@@ -232,7 +232,7 @@ a.admin-stat:hover {
 }
 
 /* Conventional status vocabulary ------------------------------------------
- * `@admin/_list-status` renders a neutral soft badge; data-grid exposes the
+ * `@kaly-admin/_list-status` renders a neutral soft badge; data-grid exposes the
  * raw value as td[data-value], and a detail page writes
  * <span class="badge" data-value="…">. Common lifecycle words pick an intent;
  * an application maps its own words with one rule of the same shape. */

@@ -113,7 +113,7 @@ final class ProductsController extends DemoAdminController
                     'status',
                     $t->translate('common.status'),
                     filter: 'select',
-                    cellTemplate: '@admin/_list-status',
+                    cellTemplate: '@kaly-admin/_list-status',
                 ),
                 new ListColumn('updatedAt', $t->translate('common.updated'), format: 'datetime'),
             ],

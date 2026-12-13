@@ -71,10 +71,9 @@ U04) are covered by the browser harness and the cold-install script.
   definitions are shared; the context is built per request.
 - Template data keys `url`, `asset`, `auth`, `csrf`, `csp`, `i18n` are
   reserved. Layouts do not see page data: pass `shell`/`current` explicitly.
-- `modules/Admin/templates/` must not exist: it would be replaced by the
-  package's `@admin` registration. Application pages use an explicit `@app-admin`
-  namespace; override one package template with
-  `ViewEngine::prependPath('admin', $dir)` (U05).
+- `modules/Admin/templates/` owns the application module's `@admin` namespace.
+  Package templates live in `@kaly-admin`; override one during composition with
+  `ViewEngine::prependPath('kaly-admin', $dir)` (U05).
 - With `APP_DEBUG=false`, assets need a published version or
   `APP_ASSETS_VERSION`.
 - kaly-forms: render with `<?= $form ?>`. Never escape it or pass it to `raw()`.
@@ -87,7 +86,7 @@ U04) are covered by the browser harness and the cold-install script.
   close. Do not re-implement an Actual behaviour there.
 - The palette reads the sidebar links, which the server has already filtered by
   permission, and the current page's header actions. Put a page's primary links
-  in `@admin/_page-header` actions to make them commands.
+  in `@kaly-admin/_page-header` actions to make them commands.
 - Icons come from the sprite only. Add the Tabler name to
   `tools/icons/icons.txt`, run `tools/icons/build-sprite.php` on an extracted
   `@tabler/icons` package and commit the regenerated `icons.svg`.
@@ -95,7 +94,7 @@ U04) are covered by the browser harness and the cold-install script.
   'admin')`), never a literal in a template. Add each key to every
   `lang/admin.*.php`; U06.catalogs fails otherwise. data-grid's own labels are
   the `grid.*` keys, passed in a `<script data-labels>` block, not an attribute.
-- Render instants through `@admin/_time` (data-grid `datetime` columns follow
+- Render instants through `@kaly-admin/_time` (data-grid `datetime` columns follow
   the same rule). Never print raw ISO strings.
 - Status colours come from the vocabulary in `admin.css`, never from per-page
   classes.

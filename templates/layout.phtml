@@ -10,7 +10,7 @@ declare(strict_types=1);
  * affordance.
  *
  * Page templates opt in with:
- *   $v->layout('@admin/layout', ['shell' => $shell, 'current' => 'dashboard']);
+ *   $v->layout('@kaly-admin/layout', ['shell' => $shell, 'current' => 'dashboard']);
  *
  * @kaly-template
  * @var Kaly\Tpl\HtmlView $v
@@ -43,7 +43,7 @@ $initials = static function (string $label): string {
 
     return implode('', $letters);
 };
-$nav = $v->inc('@admin/_nav', ['shell' => $shell, 'current' => $current]);
+$nav = $v->inc('@kaly-admin/_nav', ['shell' => $shell, 'current' => $current]);
 $home = null;
 foreach ($shell->nav as $item) {
     if ($item->permission === null || $auth->allows($item->permission)) {
@@ -93,9 +93,9 @@ $brandMark = $initials($shell->brand);
     </aside>
     <div class="admin-column">
         <header class="topbar admin-topbar">
-            <button class="btn neutral ghost sm admin-drawer-trigger" type="button" command="show-modal" commandfor="admin-drawer" aria-haspopup="dialog" aria-controls="admin-drawer" aria-label="<?= $v->attr($t('shell.open_navigation')) ?>"><?= $v->inc('@admin/_icon', ['name' => 'menu-2']) ?></button>
+            <button class="btn neutral ghost sm admin-drawer-trigger" type="button" command="show-modal" commandfor="admin-drawer" aria-haspopup="dialog" aria-controls="admin-drawer" aria-label="<?= $v->attr($t('shell.open_navigation')) ?>"><?= $v->inc('@kaly-admin/_icon', ['name' => 'menu-2']) ?></button>
             <button class="btn neutral outline sm admin-palette-trigger" type="button" command="show-modal" commandfor="admin-palette" aria-haspopup="dialog" aria-controls="admin-palette" aria-keyshortcuts="Control+K Meta+K">
-                <?= $v->inc('@admin/_icon', ['name' => 'search']) ?>
+                <?= $v->inc('@kaly-admin/_icon', ['name' => 'search']) ?>
                 <span class="admin-palette-label"><?= $v->e($t('palette.open')) ?></span>
                 <span class="cluster admin-shortcut" aria-hidden="true"><kbd class="key" data-admin-mod>Ctrl</kbd><kbd class="key">K</kbd></span>
             </button>
@@ -107,7 +107,7 @@ $brandMark = $initials($shell->brand);
 <?php if ($principalName !== null): ?>
                     <span class="admin-account-name"><?= $v->e($principalName) ?></span>
 <?php endif ?>
-                    <?= $v->inc('@admin/_icon', ['name' => 'chevron-down']) ?>
+                    <?= $v->inc('@kaly-admin/_icon', ['name' => 'chevron-down']) ?>
                 </button>
                 <menu class="flyout sm menu admin-account-menu" role="menu" id="admin-account-menu" aria-labelledby="admin-account-trigger" hidden>
                     <li role="none"><span class="menu-label"><?= $v->e($t('shell.theme')) ?></span></li>
@@ -119,7 +119,7 @@ $brandMark = $initials($shell->brand);
                     <li role="none">
                         <form name="logout" method="post" action="<?= $v->url($logoutHref) ?>">
                             <input type="hidden" name="<?= $v->attr($csrf->fieldName()) ?>" value="<?= $v->attr($csrf->token()) ?>">
-                            <button class="menu-item danger" type="submit" role="menuitem"><span class="menu-item-icon"><?= $v->inc('@admin/_icon', ['name' => 'logout']) ?></span><span class="menu-item-text"><?= $v->e($t('shell.sign_out')) ?></span></button>
+                            <button class="menu-item danger" type="submit" role="menuitem"><span class="menu-item-icon"><?= $v->inc('@kaly-admin/_icon', ['name' => 'logout']) ?></span><span class="menu-item-text"><?= $v->e($t('shell.sign_out')) ?></span></button>
                         </form>
                     </li>
 <?php endif ?>
@@ -152,7 +152,7 @@ $brandMark = $initials($shell->brand);
 
 <dialog class="modal admin-palette" id="admin-palette" aria-label="<?= $v->attr($t('palette.title')) ?>" data-label-this-page="<?= $v->attr($t('palette.this_page')) ?>" data-label-go-to="<?= $v->attr($t('palette.go_to')) ?>" closedby="any" data-dialog-dismissible>
     <div class="admin-palette-search">
-        <?= $v->inc('@admin/_icon', ['name' => 'search']) ?>
+        <?= $v->inc('@kaly-admin/_icon', ['name' => 'search']) ?>
         <input class="input" type="text" role="combobox" aria-expanded="true" aria-controls="admin-palette-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="<?= $v->attr($t('palette.placeholder')) ?>" aria-label="<?= $v->attr($t('palette.input')) ?>">
         <kbd class="key">Esc</kbd>
     </div>

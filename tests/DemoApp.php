@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kaly\Admin\Tests;
 
+use Closure;
 use Kaly\Core\App;
 use Kaly\Di\Definitions;
 use Kaly\Http\Session\SessionProviderInterface;
@@ -34,7 +35,7 @@ final readonly class DemoApp
     /**
      * @param array<string,string> $env Per-test environment overrides (eg: the admin prefix)
      */
-    public static function bootWith(array $env): self
+    public static function bootWith(array $env, ?Closure $configure = null): self
     {
         $ownsDatabase = !array_key_exists('DEMO_DB_PATH', $env);
         if ($ownsDatabase) {
@@ -59,8 +60,9 @@ final readonly class DemoApp
         try {
             /** @var App $app */
             $app = require dirname(__DIR__) . '/examples/demo/bootstrap.php';
-            $app->configure(static function (Definitions $di): void {
+            $app->configure(static function (Definitions $di) use ($configure): void {
                 $di->rebind(SessionProviderInterface::class, new MemorySessionProvider());
+                $configure?->__invoke($di);
             });
             $app->boot();
         } finally {

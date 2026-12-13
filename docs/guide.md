@@ -102,23 +102,10 @@ return static function (ModuleConfig $module, Definitions $di): void {
   lacks are hidden; consecutive items that share a `group` are rendered under
   one heading. `icon` names a
   symbol of the bundled sprite (see `tools/icons/icons.txt`).
-- **Do not create `modules/Admin/templates/`.** Kaly would register it in the
-  `@admin` namespace, and the package registration would replace it. Keep
-  `@admin` package-owned and give application pages their own namespace.
-
-Kaly 0.20 resolves an unnamespaced controller view in the module that owns the
-route. Register an application namespace once, then reference those pages
-explicitly:
-
-```php
-$viewEngine = new ViewEngine(__DIR__ . '/templates');
-$viewEngine->addPath('app-admin', __DIR__ . '/templates/admin');
-$di->instance(ViewEngine::class, $viewEngine);
-```
-
-With `templates/admin/dashboard.phtml` in place, the controller returns
-`@app-admin/dashboard`; the `@admin` namespace remains available for the
-package layout and partials.
+- `modules/Admin/templates/` is the natural place for application admin
+  pages. Kaly registers it as the module's own `@admin` namespace. Package
+  templates never use that namespace: layouts and partials provided by this
+  package live under `@kaly-admin`.
 
 ## 3. Add a page
 
@@ -140,7 +127,7 @@ final class DashboardController extends AdminController
 
     public function index(): View
     {
-        return $this->view('@app-admin/dashboard', ['messages' => $this->messages()]);
+        return $this->view('dashboard', ['messages' => $this->messages()]);
     }
 }
 ```
@@ -150,6 +137,10 @@ gathers the HTTP plumbing of an admin page into protected helpers. Its one
 dependency, `AdminServices`, groups the shared services, so a subclass passes
 one argument to its parent. A plain `AbstractController` that injects `Shell`
 works just as well.
+
+The example resolves `modules/Admin/templates/dashboard.phtml`: controller
+views are module-local, so `dashboard` needs no namespace and a nested page is
+simply `customers/edit`. Namespaces are for crossing ownership boundaries.
 
 Application context stays in the application. The demo adds it with its own
 abstract `Demo\Http\DemoAdminController extends AdminController`, which adds
@@ -172,13 +163,13 @@ and the current nav key explicitly:
 
 ```php
 <?php
-$v->layout('@admin/layout', ['shell' => $shell, 'current' => 'dashboard']);
+$v->layout('@kaly-admin/layout', ['shell' => $shell, 'current' => 'dashboard']);
 $v->title('Dashboard');
 
 $v->start('actions') ?>
-    <a class="btn primary" href="<?= $v->url($url->for([ProductController::class, 'create'])) ?>"><?= $v->inc('@admin/_icon', ['name' => 'plus']) ?>New product</a>
+    <a class="btn primary" href="<?= $v->url($url->for([ProductController::class, 'create'])) ?>"><?= $v->inc('@kaly-admin/_icon', ['name' => 'plus']) ?>New product</a>
 <?php $v->end() ?>
-<?= $v->inc('@admin/_page-header', [
+<?= $v->inc('@kaly-admin/_page-header', [
     'title' => 'Dashboard',
     'description' => 'What changed today.',
     'actions' => $v->block('actions'),
@@ -188,13 +179,19 @@ $v->start('actions') ?>
 In templates, `$url('name', $params)` generates a named route and
 `$url->for([Controller::class, 'action'], $args)` a conventional action.
 
+kaly-tpl 0.7 does not resolve a template reference relative to the template
+that contains it: names inside templates are resolved by the engine. Use an
+explicit `@admin/...` for another template of the application module and
+`@kaly-admin/...` for a package template. The initial controller view remains
+unnamespaced.
+
 ### Building blocks
 
 | Need | Use |
 | --- | --- |
-| Page title, lede, back link, primary actions | `@admin/_page-header` with `title`, `description`, `back: {label, href}` and `actions`. Its actions also appear in the command palette. |
-| An icon | `@admin/_icon` with `name` |
-| A date or an instant | `@admin/_time` with `value`, `format` (`datetime` or `date`) and `style` (`short`, `medium`, `long`). The server renders a UTC fallback; the browser switches to the reader's locale and time zone. |
+| Page title, lede, back link, primary actions | `@kaly-admin/_page-header` with `title`, `description`, `back: {label, href}` and `actions`. Its actions also appear in the command palette. |
+| An icon | `@kaly-admin/_icon` with `name` |
+| A date or an instant | `@kaly-admin/_time` with `value`, `format` (`datetime` or `date`) and `style` (`short`, `medium`, `long`). The server renders a UTC fallback; the browser switches to the reader's locale and time zone. |
 | A status | `<span class="badge" data-value="active">active</span>`. Common words are coloured: `active`, `paid`, `done`… in green, `open`, `pending`, `queued`… in amber, `overdue`, `failed`, `error`… in red. Add your own words with one CSS rule of the same shape (see `assets/admin.css`). |
 | Key figures | `.grid.admin-stats` of `.card.admin-stat` with `.admin-stat-label` and `.admin-stat-value` |
 | Record or form page | wrap the content in `.admin-narrow` |
@@ -277,7 +274,7 @@ final class CustomersController extends AbstractController
             columns: [
                 new ListColumn('id', 'ID'),
                 new ListColumn('name', 'Name'),
-                new ListColumn('status', 'Status', filter: 'select', cellTemplate: '@admin/_list-status'),
+                new ListColumn('status', 'Status', filter: 'select', cellTemplate: '@kaly-admin/_list-status'),
                 new ListColumn('updatedAt', 'Updated', format: 'datetime'),
             ],
             filterOptions: ['status' => [['value' => 'active', 'text' => 'Active']]],
@@ -399,7 +396,7 @@ public function editPost(string $id): View
 
 private function editView(Customer $customer, FormContext $form): View
 {
-    return $this->view('@app-admin/customer-edit', ['form' => $this->form->create($form, $customer)], $form->status);
+    return $this->view('customers/edit', ['form' => $this->form->create($form, $customer)], $form->status);
 }
 ```
 
@@ -491,13 +488,18 @@ every key of `admin.en.php` to one of your catalog paths.
 ## 9. Override a package template
 
 To change one package template, prepend a directory that contains only that
-file:
+file while composing the application:
 
 ```php
-$app->container()->get(ViewEngine::class)->prependPath('admin', __DIR__ . '/templates/admin-overrides');
+$app->configure(static function (Definitions $di): void {
+    $di->callback(ViewEngine::class, static function (ViewEngine $engine): void {
+        $engine->prependPath('kaly-admin', __DIR__ . '/templates/admin-overrides');
+    });
+});
 ```
 
-Every other template is still served by the package. To use an override for one
+The package contributes its own directory as a lower-priority fallback, so
+every other template still comes from the package. To use an override for one
 list only, set `ListDefinition::$template`.
 
 ## 10. Test

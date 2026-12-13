@@ -61,7 +61,7 @@ final class CustomersController extends DemoAdminController
 
     public function show(string $id): View
     {
-        return $this->view('@app-admin/customer', ['customer' => $this->find($id), 'messages' => $this->messages()]);
+        return $this->view('customers/show', ['customer' => $this->find($id), 'messages' => $this->messages()]);
     }
 
     public function edit(string $id): View
@@ -97,7 +97,7 @@ final class CustomersController extends DemoAdminController
     {
         $this->requirePermission(Permission::CustomersUpdate);
 
-        return $this->view('@app-admin/customer-archive', [
+        return $this->view('customers/archive', [
             'customer' => $this->find($id),
             'messages' => $this->messages(),
         ]);
@@ -122,7 +122,7 @@ final class CustomersController extends DemoAdminController
     private function editView(Customer $customer, FormContext $form): View
     {
         return $this->view(
-            '@app-admin/customer-edit',
+            'customers/edit',
             ['customer' => $customer, 'form' => $this->form->create($form, $customer)],
             $form->status,
         );
@@ -145,7 +145,7 @@ final class CustomersController extends DemoAdminController
                     'status',
                     $t->translate('common.status'),
                     filter: 'select',
-                    cellTemplate: '@admin/_list-status',
+                    cellTemplate: '@kaly-admin/_list-status',
                 ),
                 new ListColumn('updatedAt', $t->translate('common.updated'), format: 'datetime'),
             ],
