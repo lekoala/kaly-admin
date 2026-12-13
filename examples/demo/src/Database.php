@@ -27,18 +27,19 @@ final class Database
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]);
-        $pdo->exec('PRAGMA foreign_keys = ON');
 
-        self::migrate($pdo);
         $db = new KalyDatabase($pdo);
+        self::migrate($db);
         self::seed($db);
 
         return $db;
     }
 
-    private static function migrate(PDO $pdo): void
+    private static function migrate(KalyDatabase $db): void
     {
-        $pdo->exec(<<<'SQL'
+        $db->executeScript(<<<'SQL'
+            PRAGMA foreign_keys = ON;
+
             CREATE TABLE IF NOT EXISTS customers (
                 id TEXT PRIMARY KEY,
                 tenant TEXT NOT NULL,
@@ -47,12 +48,10 @@ final class Database
                 status TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 archived_at TEXT NULL
-            )
-            SQL);
-        $pdo->exec('CREATE INDEX IF NOT EXISTS customers_tenant_status ON customers (tenant, status)');
-        $pdo->exec('CREATE INDEX IF NOT EXISTS customers_tenant_name ON customers (tenant, name)');
+            );
+            CREATE INDEX IF NOT EXISTS customers_tenant_status ON customers (tenant, status);
+            CREATE INDEX IF NOT EXISTS customers_tenant_name ON customers (tenant, name);
 
-        $pdo->exec(<<<'SQL'
             CREATE TABLE IF NOT EXISTS tasks (
                 id TEXT PRIMARY KEY,
                 tenant TEXT NOT NULL,
@@ -61,19 +60,15 @@ final class Database
                 attempts INTEGER NOT NULL,
                 last_error TEXT NULL,
                 updated_at TEXT NOT NULL
-            )
-            SQL);
-        $pdo->exec('CREATE INDEX IF NOT EXISTS tasks_tenant_status ON tasks (tenant, status)');
+            );
+            CREATE INDEX IF NOT EXISTS tasks_tenant_status ON tasks (tenant, status);
 
-        $pdo->exec(<<<'SQL'
             CREATE TABLE IF NOT EXISTS settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL,
                 updated_at TEXT NOT NULL
-            )
-            SQL);
+            );
 
-        $pdo->exec(<<<'SQL'
             CREATE TABLE IF NOT EXISTS products (
                 id TEXT PRIMARY KEY,
                 tenant TEXT NOT NULL,
@@ -84,10 +79,10 @@ final class Database
                 updated_at TEXT NOT NULL,
                 deactivated_at TEXT NULL,
                 UNIQUE (tenant, sku)
-            )
+            );
+            CREATE INDEX IF NOT EXISTS products_tenant_status ON products (tenant, status);
+            CREATE INDEX IF NOT EXISTS products_tenant_name ON products (tenant, name);
             SQL);
-        $pdo->exec('CREATE INDEX IF NOT EXISTS products_tenant_status ON products (tenant, status)');
-        $pdo->exec('CREATE INDEX IF NOT EXISTS products_tenant_name ON products (tenant, name)');
     }
 
     private static function seed(KalyDatabase $db): void

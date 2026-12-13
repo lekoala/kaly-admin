@@ -8,6 +8,9 @@ use Kaly\Admin\List\ListPage;
 use Kaly\Admin\List\ListQuery;
 use Kaly\Admin\List\ListSpec;
 use Kaly\Db\Database;
+use Kaly\Db\Sql;
+use Kaly\Db\SqlFragment;
+use Kaly\Db\Table;
 use LogicException;
 use PDOException;
 use RuntimeException;
@@ -61,24 +64,12 @@ final readonly class ProductRepository
 
     public function list(string $tenant, ListQuery $query): ListPage
     {
-        [$where, $params] = $this->where($tenant, $query);
-        $total = (int) $this->db->fetchValue(
-            'SELECT COUNT(*) FROM products WHERE ' . implode(' AND ', $where),
-            $params,
-        );
-
-        $sql =
-            'SELECT id, tenant, sku, name, price_cents, status, updated_at, deactivated_at'
-            . ' FROM products WHERE '
-            . implode(' AND ', $where)
-            . ' ORDER BY '
-            . $this->orderBy($query)
-            . ' LIMIT :limit OFFSET :offset';
-
-        $listParams = [...$params, 'limit' => $query->pageSize, 'offset' => $query->offset()];
+        $where = $this->where($tenant, $query);
+        $products = $this->products();
+        $total = $products->count($where);
 
         $rows = [];
-        foreach ($this->db->fetchAll($sql, $listParams, $this->hydrate(...)) as $product) {
+        foreach ($products->fetchBy($where, $this->orderBy($query), $query->pageSize, $query->offset()) as $product) {
             $rows[] = $product->toArray();
         }
 
@@ -87,32 +78,28 @@ final readonly class ProductRepository
 
     public function countAll(string $tenant): int
     {
-        return $this->db->table('products')->count(['tenant' => $tenant]);
+        return $this->products()->count(['tenant' => $tenant]);
     }
 
     public function find(string $id, string $tenant): ?Product
     {
-        $row = $this->db->table('products')->fetchOneBy(['id' => $id, 'tenant' => $tenant]);
-
-        return $row === null ? null : $this->hydrate($row);
+        return $this->products()->fetchOneBy(['id' => $id, 'tenant' => $tenant]);
     }
 
     public function create(string $tenant, string $sku, string $name, int $priceCents): Product
     {
         $id = 'p-' . bin2hex(random_bytes(4));
         try {
-            $this->db
-                ->table('products')
-                ->insert([
-                    'id' => $id,
-                    'tenant' => $tenant,
-                    'sku' => $sku,
-                    'name' => $name,
-                    'price_cents' => $priceCents,
-                    'status' => 'active',
-                    'updated_at' => gmdate('Y-m-d\TH:i:s\Z'),
-                    'deactivated_at' => null,
-                ]);
+            $this->products()->insert([
+                'id' => $id,
+                'tenant' => $tenant,
+                'sku' => $sku,
+                'name' => $name,
+                'price_cents' => $priceCents,
+                'status' => 'active',
+                'updated_at' => gmdate('Y-m-d\TH:i:s\Z'),
+                'deactivated_at' => null,
+            ]);
         } catch (PDOException $e) {
             if (self::isUniqueViolation($e)) {
                 throw new DuplicateSkuException(previous: $e);
@@ -131,7 +118,7 @@ final readonly class ProductRepository
     public function update(string $id, string $tenant, string $sku, string $name, int $priceCents): bool
     {
         try {
-            $affected = $this->db->table('products')->update([
+            $affected = $this->products()->update([
                 'sku' => $sku,
                 'name' => $name,
                 'price_cents' => $priceCents,
@@ -163,24 +150,22 @@ final readonly class ProductRepository
         ]) > 0;
     }
 
-    /**
-     * @return array{0:list<string>,1:array<string,string>}
-     */
-    private function where(string $tenant, ListQuery $query): array
+    private function where(string $tenant, ListQuery $query): SqlFragment
     {
-        $where = ['tenant = :tenant'];
-        $params = ['tenant' => $tenant];
+        $conditions = [Sql::expr('tenant = ?', [$tenant])];
 
         if ($query->search !== '') {
-            $where[] = "(sku LIKE :search ESCAPE '\\' OR name LIKE :search ESCAPE '\\')";
-            $params['search'] = '%' . self::escapeLike($query->search) . '%';
+            $search = '%' . self::escapeLike($query->search) . '%';
+            $conditions[] = Sql::or(
+                Sql::expr("sku LIKE ? ESCAPE '!'", [$search]),
+                Sql::expr("name LIKE ? ESCAPE '!'", [$search]),
+            );
         }
 
         foreach ($query->filters as $filter) {
             $column = self::FILTER_COLUMNS[$filter->field] ?? throw new LogicException(
                 "Unmapped product filter '{$filter->field}'",
             );
-            $parameter = 'filter_' . $filter->field;
             $value = $filter->value;
 
             switch ($filter->operator) {
@@ -189,28 +174,30 @@ final readonly class ProductRepository
                     if (!is_string($value)) {
                         throw new LogicException('A scalar filter needs a string value');
                     }
-                    $where[] = $column . ($filter->operator === 'eq' ? ' = ' : ' != ') . ':' . $parameter;
-                    $params[$parameter] = $value;
+                    $conditions[] = Sql::expr($column . ($filter->operator === 'eq' ? ' = ?' : ' != ?'), [$value]);
                     break;
                 case 'contains':
                 case 'startsWith':
                     if (!is_string($value)) {
                         throw new LogicException('A pattern filter needs a string value');
                     }
-                    $where[] = "{$column} LIKE :{$parameter} ESCAPE '\\'";
-                    $params[$parameter] = $filter->operator === 'contains'
+                    $pattern = $filter->operator === 'contains'
                         ? '%' . self::escapeLike($value) . '%'
                         : self::escapeLike($value) . '%';
+                    $conditions[] = Sql::expr("{$column} LIKE ? ESCAPE '!'", [$pattern]);
                     break;
                 default:
                     throw new LogicException("Unsupported product filter operator '{$filter->operator}'");
             }
         }
 
-        return [$where, $params];
+        return Sql::and(...$conditions);
     }
 
-    private function orderBy(ListQuery $query): string
+    /**
+     * @return array<string,string>
+     */
+    private function orderBy(ListQuery $query): array
     {
         $order = [];
         $hasId = false;
@@ -219,14 +206,21 @@ final readonly class ProductRepository
                 "Unmapped product sort '{$sort->field}'",
             );
             $hasId = $hasId || $sort->field === 'id';
-            $direction = $sort->direction === 'desc' ? 'DESC' : 'ASC';
-            $order[] = "{$column} {$direction}";
+            $order[$column] ??= $sort->direction === 'desc' ? 'DESC' : 'ASC';
         }
         if (!$hasId) {
-            $order[] = 'id ASC';
+            $order['id'] = 'ASC';
         }
 
-        return implode(', ', $order);
+        return $order;
+    }
+
+    /**
+     * @return Table<Product>
+     */
+    private function products(): Table
+    {
+        return $this->db->table('products', map: $this->hydrate(...));
     }
 
     /**
@@ -248,7 +242,7 @@ final readonly class ProductRepository
 
     private static function escapeLike(string $value): string
     {
-        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+        return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);
     }
 
     /**

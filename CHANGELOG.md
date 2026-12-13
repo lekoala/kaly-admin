@@ -63,9 +63,9 @@ First release candidate. Not tagged or published; see the release checklist in
   worth it, so per-resource list templates disappeared; nothing broader was
   justified.
 - The demo's repositories use `lekoala/kaly-db` as a strict PDO companion:
-  simple equality CRUD goes through `Table`, while dynamic filters, upserts and
-  domain-specific updates remain handwritten SQL. The package itself still has
-  no database dependency.
+  simple equality CRUD goes through `Table`, filtered lists compose explicit
+  SQL predicate fragments, and upserts or domain-specific updates remain
+  handwritten SQL. The package itself still has no database dependency.
 
 ### Requires
 

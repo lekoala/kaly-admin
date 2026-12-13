@@ -242,8 +242,9 @@ It rejects unknown keys, fields, operators and directions with a 400. It caps
 columns, adds the tenant to every `WHERE` (the count included), binds every
 value, and returns a `ListPage` with projected rows and the scoped total. The
 demo uses `lekoala/kaly-db` for this persistence boundary: simple equality CRUD
-uses `Table`, while filtered list queries remain explicit SQL. Kaly Admin does
-not require that choice.
+uses `Table`, while filtered list queries compose one explicit SQL predicate
+fragment reused by the scoped count and page read. Kaly Admin does not require
+that choice.
 
 **Describe and serve the list.** One controller answers both the page and the
 data endpoint:
