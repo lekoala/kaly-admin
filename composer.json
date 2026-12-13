@@ -10,7 +10,7 @@
         }
     ],
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "lekoala/kaly": "^0.20.0",
         "lekoala/kaly-contracts": "^1.2",
         "lekoala/kaly-di": "^0.7.0",
@@ -19,6 +19,7 @@
     },
     "require-dev": {
         "carthage-software/mago": "1.63.2",
+        "lekoala/kaly-db": "^0.2",
         "lekoala/kaly-tests": "^0.14",
         "masterminds/html5": "^2.8",
         "nyholm/psr7": "^1.8.3",

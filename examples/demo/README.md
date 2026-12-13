@@ -11,6 +11,15 @@ make serve   # http://127.0.0.1:8080/
 
 The first boot seeds `temp/demo.sqlite`. Delete that file to start over.
 
+## Persistence
+
+Repositories use `lekoala/kaly-db` as a strict PDO companion, not as an ORM or
+query builder. Simple equality reads and writes use `Table`; filtered lists
+compose explicit SQL predicate fragments reused by `count()` and `fetchBy()`.
+Upserts, conditional updates and the dashboard unions remain native SQL with
+bound parameters. The package itself has no database dependency: persistence
+stays application-owned.
+
 ## Profiles
 
 | Profile | Tenant | Can |

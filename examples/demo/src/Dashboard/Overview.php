@@ -7,7 +7,7 @@ namespace Demo\Dashboard;
 use Demo\Invoices\FakeInvoiceSource;
 use Demo\Invoices\InvoiceSourceException;
 use InvalidArgumentException;
-use PDO;
+use Kaly\Db\Database;
 
 /**
  * Dashboard read model: a handful of tenant-scoped counts and the latest
@@ -18,7 +18,7 @@ use PDO;
 final readonly class Overview
 {
     public function __construct(
-        private PDO $pdo,
+        private Database $db,
         private FakeInvoiceSource $invoices,
     ) {}
 
@@ -33,14 +33,12 @@ final readonly class Overview
             'tasks' => 'SELECT status, COUNT(*) AS n FROM tasks WHERE tenant = :tenant GROUP BY status',
             default => throw new InvalidArgumentException("No status counts for '{$table}'"),
         };
-        $statement = $this->pdo->prepare($sql);
-        $statement->execute([':tenant' => $tenant]);
+        /** @var array<int|string,int|string> $pairs */
+        $pairs = $this->db->fetchPairs($sql, ['tenant' => $tenant]);
 
-        /** @var list<array{status:string,n:int|string}> $rows */
-        $rows = $statement->fetchAll();
         $counts = [];
-        foreach ($rows as $row) {
-            $counts[$row['status']] = (int) $row['n'];
+        foreach ($pairs as $status => $count) {
+            $counts[(string) $status] = (int) $count;
         }
 
         return $counts;
@@ -63,20 +61,16 @@ final readonly class Overview
      */
     public function recentActivity(string $tenant, int $limit = 6): array
     {
-        $statement = $this->pdo->prepare(
-            "SELECT 'customer' AS kind, id, name, status, updated_at FROM customers WHERE tenant = :t1"
-            . " UNION ALL SELECT 'product', id, name, status, updated_at FROM products WHERE tenant = :t2"
-            . " UNION ALL SELECT 'task', id, name, status, updated_at FROM tasks WHERE tenant = :t3"
-            . ' ORDER BY updated_at DESC, id ASC LIMIT :limit',
-        );
-        $statement->bindValue(':t1', $tenant);
-        $statement->bindValue(':t2', $tenant);
-        $statement->bindValue(':t3', $tenant);
-        $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
-        $statement->execute();
-
         /** @var list<array{kind:string,id:string,name:string,status:string,updated_at:string}> $rows */
-        $rows = $statement->fetchAll();
+        $rows = $this->db->fetchAll("SELECT 'customer' AS kind, id, name, status, updated_at FROM customers WHERE tenant = :t1"
+        . " UNION ALL SELECT 'product', id, name, status, updated_at FROM products WHERE tenant = :t2"
+        . " UNION ALL SELECT 'task', id, name, status, updated_at FROM tasks WHERE tenant = :t3"
+        . ' ORDER BY updated_at DESC, id ASC LIMIT :limit', [
+            't1' => $tenant,
+            't2' => $tenant,
+            't3' => $tenant,
+            'limit' => $limit,
+        ]);
         $events = [];
         foreach ($rows as $row) {
             $events[] = [

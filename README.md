@@ -45,7 +45,7 @@ identity, permissions, tenant scope, SQL and business operations.
 
 ## Try the demo
 
-Requirements: PHP ≥ 8.3 with `pdo_sqlite`, Composer and Make. No Node, no
+Requirements: PHP ≥ 8.4 with `pdo_sqlite`, Composer and Make. No Node, no
 database server.
 
 ```sh

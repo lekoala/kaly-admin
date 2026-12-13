@@ -16,10 +16,11 @@ a version.
 | Actual CSS | 0.22.0 | vendored asset, MIT | `actual.full.min.css` + `actual.full.js`, byte-identical to npm |
 | data-grid | 3.12.0 | vendored asset, MIT | `data-grid.min.js/css` + `theme-actual.css` |
 | Tabler Icons | 3.55.0 | vendored asset, MIT | Outline subset sprite, built by `tools/icons/build-sprite.php` |
+| lekoala/kaly-db | ^0.2 | dev (demo) | Strict PDO companion used by the demo repositories; not a package runtime dependency |
 | lekoala/kaly-tests | ^0.14 | dev | Test runner, native Markdown catalog and experimental semantic web client |
 | carthage-software/mago | 1.63.2 | dev | Format, lint, analyze, guard |
 | nyholm/psr7, psr7-server | ^1.8.3, ^1.1 | dev (demo) | 1.8.3 avoids a PHP 8.5 deprecation under `--prefer-lowest` |
-| masterminds/html5 | ^2.8 | dev, transitive floor | 2.8 avoids a PHP 8.3 deprecation under `--prefer-lowest` |
+| masterminds/html5 | ^2.8 | dev, transitive floor | HTML parsing for test assertions |
 | symfony/browser-kit, dom-crawler, css-selector | ^7.4 \|\| ^8.0 | dev, web-client pilot only | Browser-independent form/document semantics for the pilot |
 | Playwright | see `tools/browser/package.json` | dev, optional | Browser harness only |
 
@@ -94,6 +95,25 @@ and run the browser harness.
 - Flat field names only. An unchecked checkbox sends nothing, so declare it
   `bool $x = false` in the DTO. CSRF is a hidden `_csrf` field filled from the
   state.
+
+### kaly-db 0.2
+
+- The demo uses it as a PDO companion only. There is no ORM, query builder,
+  active record, schema runtime or implicit entity hydration.
+- `Database::fetch*()`/`execute()` keep SQL and bound parameters separate.
+  `executeScript()` runs the demo's trusted multi-statement SQLite DDL.
+  Named parameter arrays omit the leading colon; scalar binding is strict, so
+  SQLite comparisons must use matching value types.
+- `Table` covers simple equality/`IS NULL` CRUD. Reads may instead take one
+  trusted positional `SqlFragment` predicate; the demo composes list filters
+  with `Sql::and()`/`Sql::or()` and reuses the same fragment for `count()` and
+  `fetchBy()`. Writes, `CASE` updates, upserts, unions and other
+  domain-specific SQL stay handwritten.
+- `Sql::expr()` is for trusted developer-authored expressions and predicates,
+  never request input. The application still owns identifier allowlists and
+  `LIKE` pattern escaping. Mappers remain ordinary PHP methods.
+- kaly-db is a dev dependency because only the example application uses it;
+  consumers of `Kaly\Admin` may choose any persistence mechanism.
 
 ### data-grid 3.12
 
